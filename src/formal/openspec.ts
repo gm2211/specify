@@ -39,7 +39,12 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
     if (
       ['Dependency', 'Caller', 'Decision'].includes(kind) &&
       (!/[/.]/.test(body.split(/\s+/)[0]) ||
-        /^(?:[Nn]ode\.js|(?:Express|Next|Vue|Nuxt)\.js|v?\d+(?:\.\d+)+)$/.test(body))
+        /^(?:[Nn]ode|Express|Next|Vue|Nuxt)\.js$/.test(body) ||
+        (/^v?\d+\./.test(body) &&
+          body
+            .split('.')
+            .slice(1)
+            .every((part) => /^\d+$/.test(part))))
     )
       return;
   }
