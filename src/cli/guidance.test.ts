@@ -6,6 +6,7 @@ import { delimiter, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { writeLock } from '../formal/gate.js';
+import { template } from '../formal/capture.js';
 import { BACKENDS, COMMANDS } from './commands-manifest.js';
 import { checkExample, checkRegistry, checkSkill } from './guidance-docs.js';
 import { WORKFLOWS } from './guidance.js';
@@ -62,6 +63,18 @@ function fixture(root: string, command: string) {
   if (command === 'doctor' || command === 'upgrade') {
     run(root, 'specify init');
   }
+  if (command === 'capture') {
+    writeFileSync(join(root, 'src/test_queue.py'), 'def test_duplicate(): pass\n');
+    writeFileSync(
+      join(root, 'finding.json'),
+      JSON.stringify({
+        ...run(root, 'specify guide --format json --fields template'),
+        implementation: ['src/queue.py'],
+        tests: ['src/test_queue.py'],
+        formal: ['none (covered by native regression)'],
+      }),
+    );
+  }
 }
 
 test('the guide rejects stale options, commands and topics', () => {
@@ -77,7 +90,10 @@ test('the guide rejects stale options, commands and topics', () => {
 test('guide topics work without a project and reject misspellings', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'specify-guide-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  assert.equal(run(root, 'specify guide').topic, 'general');
+  const overview = run(root, 'specify guide --root .');
+  assert.equal(overview.topic, 'general');
+  assert.equal(overview.project.maturity, 'empty');
+  assert.deepEqual(overview.template, template);
   for (const { topic } of WORKFLOWS) {
     const output = run(root, 'specify guide ' + topic);
     assert.equal(output.topic, topic);
@@ -137,17 +153,30 @@ for (const { name, examples } of COMMANDS) {
         assert.equal(report.applied, false);
         break;
       case 'status':
-      case 'drift':
         assert.equal(report.requirements[0].id, 'queue/Delivery');
         assert.equal(report.requirements[0].observed, 'unknown');
+        assert.equal(report.formalExecution, 'not run');
+        break;
+      case 'drift':
+        assert.equal(report.status, 'unknown');
+        assert.equal(report.adoption.requirements[0].id, 'queue/Delivery');
         assert.equal(report.formalExecution, 'not run');
         break;
       case 'impact':
         assert.deepEqual(report.requirements[0].affected, ['src/queue.py']);
         break;
       case 'discover':
-        assert.ok(report.sources.includes('src/queue.py'));
+        assert.ok(report.inventory.sources.includes('src/queue.py'));
         assert.equal(existsSync(join(root, 'formal')), false);
+        break;
+      case 'investigate':
+        assert.equal(report.requirements[0].requirementId, 'queue/Delivery');
+        assert.ok(report.requirements[0].action);
+        break;
+      case 'capture':
+        assert.equal(report.written, false);
+        assert.ok(report.delta.includes(template.statement));
+        assert.equal(existsSync(join(root, 'openspec/changes')), false);
         break;
       default:
         assert.fail('Add a behavioral assertion for ' + name);

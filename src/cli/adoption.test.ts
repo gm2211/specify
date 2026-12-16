@@ -191,3 +191,33 @@ test('adoption/Incremental coverage refuses an inherited gap after a bound imple
   assert.match(run(1, 'gate').failures.join(' '), /coverage gap/);
   run(10, 'baseline', '--refresh');
 });
+
+test('adoption/Source budget distinguishes confidential file exclusions from production code', (t) => {
+  const { put, run, init, git } = project(t);
+  init();
+  const paths = ['src/auth/token.ts', 'src/env.ts', 'src/build/deps/target/password.rb'];
+  for (const file of paths) put(file, '// Data never printed');
+  for (const inGit of [false, true]) {
+    if (inGit) git('init', '-q');
+    const result = run(1, 'gate');
+    for (const file of paths) assert.ok(result.failures.some((s: string) => s.includes(file)));
+  }
+});
+
+test('adoption/Impact tolerates preexisting decision prose and repairs invalid historical bindings', (t) => {
+  const { put, run, init, git, save } = project(t);
+  git('init', '-q');
+  const prose =
+    '## Purpose\nDependency: Redis\n\n' +
+    legacy +
+    waiver +
+    '- Decision: use a queue: FIFO\n- Decision: use SQLite\n';
+  put(spec, prose);
+  init();
+  run(0, 'gate');
+  put(spec, prose + '- Caller: ../invalid.ts\n');
+  save();
+  run(10, 'gate');
+  put(spec, prose);
+  run(0, 'gate', '--base', 'HEAD');
+});

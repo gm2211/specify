@@ -12,54 +12,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - name: Rebuild the embedded Rust verdict and compare bytes
-        run: |
-          rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
-          scripts/build-verdict.sh --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
       - run: npm ci
-      - run: npm run quality
-      - name: Check installation, guidance and adoption on Specify
+      - name: Install tools for the shared checks
         run: |
-          ./specify doctor
-          ./specify upgrade --dry-run
-          ./specify capabilities --quiet
-          ./specify guide discover --quiet
-          ./specify discover --format text
-          ./specify status --format text
-          ./specify impact --file src/formal/debt-policy.ts --format text
-          ./specify drift --format text
-          ./specify baseline --refresh --quiet
-          git diff --exit-code -- formal/specify.baseline.json
-          bash scripts/eval-adoption.sh
-      - name: Install pinned tools for TypeScript regression tests
-        run: bash scripts/install-lemmascript.sh
-      - name: Verify the self-review lemma
-        run: dafny verify formal/Verdict.dfy
-      - name: Test (JUnit report for the gate's Verify lines)
-        env:
-          SPECIFY_REAL_LEMMASCRIPT: '1'
-        run: >-
-          mkdir -p reports && npm test -- --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=junit --test-reporter-destination=reports/junit.xml
-      - name: Replay Quint traces against native Rust and reject the faulty consumer
-        run: |
+          bash scripts/install-lemmascript.sh
           npm install --prefix "$RUNNER_TEMP/replay" --ignore-scripts --no-audit @informalsystems/quint@0.33.1
-          export PATH="$RUNNER_TEMP/replay/node_modules/.bin:$PATH"
-          rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
+          echo "$RUNNER_TEMP/replay/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: npm run check:core
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-reports
           path: reports/
-      - name: Validate OpenSpec specs
-        env:
-          OPENSPEC_TELEMETRY: '0'
-        run: npx --yes @fission-ai/openspec@1.16.0 validate --specs --strict
   # Specify gates itself with real tools and fresh results on every run.
   gate-self:
     needs: check
@@ -69,10 +42,10 @@ jobs:
       tools: quint,lean,ael,verus,lemmascript
       cache: false
       test-reports-artifact: test-reports
-      specify-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      specify-ref: ${{ github.sha }}
   formal-example:
     uses: ./.github/workflows/formal.yml
     with:
       root: examples/counter
       gate-table-artifact: specify-example-gate-table
-      specify-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      specify-ref: ${{ github.sha }}

@@ -8,6 +8,7 @@ import { version } from '../version.js';
 import { start, inspect } from './commands/adoption.js';
 import { guide, capabilities, registry } from './guidance.js';
 import { doctor, upgrade } from './commands/init.js';
+import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
@@ -102,6 +103,14 @@ async function main(args: string[]): Promise<number> {
   );
   const get = (key: string): string | undefined => options.get(key);
   switch (command.name) {
+    case 'guide':
+      return topic ? guide(topic, ctx) : workflow(command.name, options, ctx);
+    case 'discover':
+    case 'status':
+    case 'investigate':
+    case 'drift':
+    case 'capture':
+      return workflow(command.name, options, ctx);
     case 'audit':
       return audit(
         {
@@ -130,8 +139,6 @@ async function main(args: string[]): Promise<number> {
         },
         ctx,
       );
-    case 'guide':
-      return guide(topic, ctx);
     case 'capabilities':
       return capabilities(ctx);
     case 'doctor':
@@ -145,11 +152,8 @@ async function main(args: string[]): Promise<number> {
         },
         ctx,
       );
-    case 'discover':
     case 'baseline':
-    case 'status':
     case 'impact':
-    case 'drift':
       return inspect(
         command.name,
         {

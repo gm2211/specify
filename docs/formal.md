@@ -184,11 +184,15 @@ each active OpenSpec change, then applies four rules. `formal/specify.json` sets
 | Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red         |
 | Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal |
 
-Under `strict` each rule fails the gate. Under `warn` (the default without a config file) they are
-listed as warnings; failed checks and invalid lines fail under either policy. `specify init` writes
-`strict` for an empty project and `incremental` for existing work. With a baseline, new or changed
-unbound sources fail. Incremental treats unchanged recorded policy gaps as warnings. See
-[adoption](adoption.md) for review and retirement rules.
+Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
+rules produce warnings. Failed formal checks and malformed links block all policies. Under
+`incremental` only unchanged coverage gaps recorded in the baseline get a warning. Missing or
+failing linked tests still block the full gate.
+
+`specify init` preserves existing settings. For first-time setup it selects `strict` in an empty
+project and `incremental` for existing work, an existing `openspec/` directory or an incomplete
+scan. With a baseline, new or changed source files need an `Implementation:` link under any policy.
+See [incremental adoption](adoption.md) for review and retirement rules.
 
 ```bash
 specify gate --format text                 # traceability table, then every reason it is closed
@@ -267,13 +271,13 @@ the pull request's base branch, so committing does not hide it.
 
 ### Hooks
 
-`specify init` installs two hooks that run `gate --changed --skip-verify`:
+`specify init` can install two hooks. Both run `gate --changed --skip-verify`.
 
-- A Claude Code Stop hook in `.claude/settings.json` (`--hook stop`). When the gate is closed it
-  exits 2 and the agent receives the report and keeps working. It blocks once per attempt to finish,
-  so an agent cannot loop forever on a failure it cannot fix; CI remains the hard gate.
-- `.git/hooks/pre-push` (`--hook pre-push`), only when the project has no pre-push hook and no
-  `core.hooksPath`. Otherwise add the command to your own hook.
+- When Claude Code is selected, `init` adds a Stop hook to `.claude/settings.json` (`--hook stop`).
+  A closed gate exits 2 so the agent receives the report and can keep working. The hook blocks only
+  once per attempt to finish. CI still enforces the full gate.
+- `init` adds `.git/hooks/pre-push` (`--hook pre-push`) only in a local `.git` directory without a
+  custom pre-push hook or `core.hooksPath`. Otherwise add the command to your own hook.
 
 In hook mode a check whose tool is not installed is a warning, not a failure.
 
@@ -292,14 +296,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
     with: # all optional
       root: .
       tools: auto
-      policy: '' # strict, incremental or warn; empty uses formal/specify.json
+      policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.1 # keep equal to the tag above
+      specify-ref: v0.13.2 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -311,12 +315,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.2
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -343,15 +347,17 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
     with: { test-reports-artifact: test-reports }
 ```
 
 ## Tools
 
 Install the tools yourself; Specify does not download them. TLC and Apalache need Java 17 or newer.
-Quint may download Apalache or TLC jars on first use. Apalache may bind a temporary server; run
-checks only on trusted models and in an environment whose network exposure is acceptable.
+Quint may download Apalache or TLC jars on first use. Both backends use Apalache, including
+compilation to TLA+ for TLC. Specify requests a fresh local server port for each verification.
+Apalache may bind a temporary server; run checks only on trusted models and in an environment whose
+network exposure is acceptable.
 
 Lean checks compile the named file and inspect the theorem's transitive axioms. `propext`,
 `Classical.choice` and `Quot.sound` are accepted; `sorry` and custom axioms fail.

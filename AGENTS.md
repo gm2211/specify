@@ -45,7 +45,18 @@ For follow-up work discovered along the way, file a new issue and reference the 
 Agents may merge their own PRs in this repository once CI is green and no review threads are open,
 without asking first (Giulio, 2026-11-04: "do it all, merge without asking for specify").
 
+## README maintenance
+
+When changing user-visible behavior, check the README against the changed requirements and the real
+CLI. Keep the first example short. Review the rendered page at desktop and phone widths, including
+the decision table, image contrast, captions and code wrapping. Report any remaining gaps. Run
+`npm run lint:readme` for fast feedback. See [maintainer checks](docs/checks.md).
+
 ## Build & Test
+
+After `npm ci`, run `npm run check` locally before pushing, even when cloud CI is unavailable. Use
+`SPECIFY_BASE` for a fetched target other than `origin/main`. Keep core checks in the shared script
+and formal jobs in the CI workflow.
 
 For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
 before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
@@ -103,11 +114,16 @@ CI runs the gate on the repository root and on `examples/counter`.
 ## Formal properties (Specify)
 
 Use `./specify capabilities` and `./specify guide` for current commands and examples. Run
-`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. Review
-inferred properties with the owner. Update OpenSpec requirements before changing behavior. Link code
-with `Implementation:` and tests with `Verify: test`. Explain any `Formal: none` waiver. For
-positive Quint properties include a negative case with `expect=fails`. Distinguish observed results
-from hypothetical counterexamples. Run native tests to refresh reports.
+`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. Run
+`./specify investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
+counterexample through a production caller and keep a passing control. Preview
+`./specify capture --input finding.json` before writing a proposal. Review changed paths with
+`./specify drift`.
+
+Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
+Link code with `Implementation:` and tests with `Verify: test`. Explain any `Formal: none` waiver.
+For positive Quint properties include a negative case with `expect=fails`. Distinguish observed
+results from hypothetical counterexamples. Run native tests to refresh reports.
 
 Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
 scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to

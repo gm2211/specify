@@ -4,7 +4,8 @@ import { adoptionReport, formatAdoption, type InspectOptions } from '../../forma
 import { BASELINE, writeBaseline } from '../../formal/baseline.js';
 import { CONFIG_FILE } from '../../formal/config.js';
 import { writeLock } from '../../formal/gate.js';
-import { inventory, formatInventory } from '../../formal/inventory.js';
+import { discover } from '../../formal/discovery.js';
+import { inventory } from '../../formal/inventory.js';
 import { LOCK_FILE } from '../../formal/lock.js';
 import { projectFile } from '../../init/installation.js';
 import type { CliContext } from '../types.js';
@@ -19,11 +20,19 @@ export function start(options: InitOptions, ctx: CliContext) {
   const baseline = projectFile(root, BASELINE);
   const inv = inventory(root);
   return init(options, ctx, {
-    policy: inv.existing ? 'incremental' : 'strict',
+    policy:
+      inv.existing ||
+      fs.existsSync(path.join(root, 'openspec')) ||
+      inv.truncated ||
+      discover(root).truncated
+        ? 'incremental'
+        : 'strict',
     afterInit: () => {
-      fs.mkdirSync(path.dirname(placeholder), { recursive: true });
-      if (!fs.readdirSync(path.dirname(placeholder)).length)
-        fs.writeFileSync(placeholder, '', { flag: 'wx' });
+      if (!options.skipOpenspec) {
+        fs.mkdirSync(path.dirname(placeholder), { recursive: true });
+        if (!fs.readdirSync(path.dirname(placeholder)).length)
+          fs.writeFileSync(placeholder, '', { flag: 'wx' });
+      }
       if (!fresh) return { preserved: true };
       const debt = fs.existsSync(baseline) ? undefined : writeBaseline(root, false);
       if (!fs.existsSync(lock)) writeLock(root);
@@ -46,10 +55,7 @@ export function inspect(
 ) {
   const root = path.resolve(options.root ?? '.');
   const human = !ctx.fields && (ctx.outputFormat === 'text' || ctx.outputFormat === 'markdown');
-  if (command === 'discover') {
-    const inv = inventory(root);
-    writeOutput(human ? formatInventory(inv) : inv, ctx);
-  } else if (command === 'baseline') {
+  if (command === 'baseline') {
     projectFile(root, BASELINE);
     writeOutput(writeBaseline(root, !!options.refresh), ctx);
   } else {

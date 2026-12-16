@@ -139,7 +139,9 @@ export async function checkQuint(
   const evidence = evidenceForQuint(ref);
   const scope = scopeForQuint(ref);
   let port: number | undefined;
-  if (ref.mode === 'verify' && ref.backend === 'apalache') {
+  // TLC also starts an Apalache server to translate Quint. Concurrent worktrees
+  // otherwise contend for the default port even when checks are serial locally.
+  if (ref.mode === 'verify') {
     try {
       port = await (options.allocatePort ?? allocateLoopbackPort)();
     } catch (error) {

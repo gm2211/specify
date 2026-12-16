@@ -112,14 +112,22 @@ function inspect(options: UpgradeOptions, ctx: CliContext, upgrading: boolean): 
     const plan = planInstallation(root, version, options);
     const apply = upgrading && !options.dryRun;
     if (apply) plan.apply();
-    const ok = plan.findings.length === 0 && (upgrading || plan.changes.length === 0);
+    const ok = upgrading || (plan.findings.length === 0 && plan.changes.length === 0);
+    const next = [];
+    if (plan.findings.length) next.push('Review version pins in project-owned workflows.');
+    if (!upgrading && plan.changes.length)
+      next.push('Review installation drift with upgrade --dry-run.');
+    if (!apply && plan.localSetup.length) next.push('Run init to install the local pre-push hook.');
     writeOutput(
       {
         root,
         ...plan,
         ok,
         applied: apply,
-        ...(ok ? {} : { next: 'Review installation drift with upgrade --dry-run.' }),
+        ...(!apply && plan.localSetup.length
+          ? { hooks: { ...plan.hooks, prePush: 'missing' } }
+          : {}),
+        ...(next.length ? { next: next.join(' ') } : {}),
       },
       ctx,
     );

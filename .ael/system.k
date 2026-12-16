@@ -50,3 +50,10 @@ impl.Bind(ref.component("cli")) {
 }
 impl.Bind(ref.component("verification")) { owns = [impl.glob("src/formal/**"), impl.glob("verification/quint-connect/**")] }
 impl.Bind(ref.component("setup")) { owns = [impl.glob("src/init/**")] }
+
+ael.Component("maintenance") {
+    title = "Repository checks"
+    statement = "Maintainer scripts run examples and gates through the public CLI."
+}
+
+impl.Bind(ref.component("maintenance")) { owns = [impl.glob("scripts/*.mjs")] }

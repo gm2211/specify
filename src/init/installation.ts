@@ -11,11 +11,13 @@ import { UPDATE_TEMPLATE, UPDATE_WORKFLOW } from './updater.js';
 export const INSTALL_FILE = 'formal/specify.install.json';
 export const DEFAULT_TOOLS = 'claude,codex';
 const WORKFLOW = '.github/workflows/specify.yml';
+const WORKFLOW_MARKER = '# Managed by Specify.';
 const CLAUDE_SETTINGS = '.claude/settings.json';
 const SKILL = 'skills/specify-sdd/SKILL.md';
 const LEGACY = 'skills/specify-formal-properties/SKILL.md';
-// All four versions of the old bundled skill. Never remove an edited copy.
+// Known versions of the old bundled skill. Never remove an edited copy.
 const LEGACY_DIGESTS = new Set([
+  '00f698b0f6ca5de1e6f64946a83878ada9cc05b5461beae95d09d85c0eb1f904',
   '4da363c7411891bd74f7e6ead30c2e153b8d8bc987529c4bef1b8be0b4f7fa4c',
   'b60b38a6cbdfc83db8eafd8bcbff27265692d406f275c60c6307b08916508037',
   'f85f55e1e04010ca44c3a55570f9f4d80e5debea458e1516a98ba9f20ebb2f20',
@@ -107,7 +109,8 @@ function checkVersion(from: string, to: string, allowBreaking: boolean | undefin
 }
 
 function workflow(version: string): string {
-  return `# Managed by Specify. Supply a test-reports-artifact when requirements reference tests.
+  return `${WORKFLOW_MARKER} Remove this line before customizing the workflow.
+# To link test reports, add a test job and pass its test-reports-artifact to the formal job.
 name: Specify
 on: [pull_request, push]
 permissions:
@@ -165,6 +168,25 @@ interface Edit {
   executable?: boolean;
 }
 
+function instructionsPath(root: string, name: string): string {
+  const target = path.join(root, 'AGENTS.md');
+  if (
+    path.resolve(root, name) === target &&
+    fs.lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()
+  ) {
+    const destination = path.resolve(root, fs.readlinkSync(target));
+    if (
+      destination === path.join(root, 'CLAUDE.md') &&
+      fs.lstatSync(destination, { throwIfNoEntry: false })?.isFile()
+    ) {
+      throw new Error(
+        'AGENTS.md links to CLAUDE.md. Run init --agents CLAUDE.md to manage the target and preserve the link.',
+      );
+    }
+  }
+  return path.relative(root, projectFile(root, name));
+}
+
 export function planInstallation(root: string, version: string, options: Options = {}) {
   const previous = previousInstall(root);
   if (previous) checkVersion(previous.cliVersion, version, options.allowBreaking);
@@ -172,10 +194,7 @@ export function planInstallation(root: string, version: string, options: Options
   const skill = bundledSkill();
   const tools =
     options.tools?.split(',').map((t) => t.trim()) ?? previous?.tools ?? DEFAULT_TOOLS.split(',');
-  const agents = path.relative(
-    root,
-    projectFile(root, options.agents ?? previous?.agents ?? 'AGENTS.md'),
-  );
+  const agents = instructionsPath(root, options.agents ?? previous?.agents ?? 'AGENTS.md');
   if (
     agents.split(path.sep).includes('.git') ||
     agents.endsWith('/SKILL.md') ||
@@ -208,15 +227,23 @@ export function planInstallation(root: string, version: string, options: Options
   ): void {
     const current = read(root, file);
     if (current !== undefined && current !== render(version) && sha256(current) !== priorDigest) {
+      if (file === WORKFLOW) {
+        throw new Error(
+          `Preserving customized ${file}. Remove its first "${WORKFLOW_MARKER}" line to manage this workflow yourself.`,
+        );
+      }
       throw new Error(`Preserving customized ${file}. Review and migrate it manually.`);
     }
     update(file, render(version), executable);
   }
   if (command === './formal/specify')
     generated('formal/specify', launcher, previous?.launcherSha256, true);
+  let managedWorkflow = false;
   if (metadata.ci) {
+    const starter = read(root, WORKFLOW);
+    managedWorkflow = starter === undefined || starter.startsWith(WORKFLOW_MARKER);
     metadata.updaterSha256 = sha256(UPDATE_TEMPLATE);
-    generated(WORKFLOW, workflow, previous?.workflowSha256);
+    if (managedWorkflow) generated(WORKFLOW, workflow, previous?.workflowSha256);
     generated(UPDATE_WORKFLOW, () => UPDATE_TEMPLATE, previous?.updaterSha256);
   }
   const current = read(root, agents) ?? '';
@@ -255,8 +282,11 @@ export function planInstallation(root: string, version: string, options: Options
   if (prePush === 'installed') update(PRE_PUSH, prePushScript(command), true);
   if (JSON.stringify(previous) !== JSON.stringify(metadata))
     update(INSTALL_FILE, JSON.stringify(metadata, null, 2) + '\n');
-  const findings = checkCI(root, version, metadata.ci);
-  const changes = edits.map((edit) => edit.file);
+  const findings = checkCI(root, version, managedWorkflow);
+  // Hooks live in .git and are absent on fresh clones. Keep local setup out of project drift.
+  const localSetup =
+    prePush === 'installed' && !fs.existsSync(path.join(root, PRE_PUSH)) ? [PRE_PUSH] : [];
+  const changes = edits.map((edit) => edit.file).filter((file) => !localSetup.includes(file));
   if (new Set(changes).size !== changes.length) throw new Error('Conflicting installation targets');
   return {
     command,
@@ -267,6 +297,7 @@ export function planInstallation(root: string, version: string, options: Options
     from: previous?.cliVersion ?? null,
     to: version,
     changes,
+    localSetup,
     findings,
     apply() {
       for (const edit of edits) {

@@ -11,6 +11,11 @@ export function agentsBody(command: string): string {
 
 Use \`${command} capabilities\` and \`${command} guide\` for current commands and examples.
 Run \`${command} discover\` to inventory existing evidence and \`${command} status\` to choose one gap.
+Run \`${command} investigate --deep\` to examine a suspected bug. Confirm intent, reproduce the
+counterexample through a production caller and keep a passing control. Preview
+\`${command} capture --input finding.json\` before writing a proposal. Review changed paths with
+\`${command} drift\`.
+
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
 Link code with \`Implementation:\` and tests with \`Verify: test\`. Explain any \`Formal: none\` waiver.
 For positive Quint properties include a negative case with \`expect=fails\`.

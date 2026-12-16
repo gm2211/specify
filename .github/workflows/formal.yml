@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -28,7 +28,7 @@ on:
         type: string
         default: auto
       policy:
-        description: strict, incremental or warn; empty uses formal/specify.json
+        description: strict, incremental or warn (empty uses formal/specify.json)
         type: string
         default: ''
       test-reports-artifact:
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.1
+        default: v0.13.2
       quint-version:
         type: string
         default: 0.33.1

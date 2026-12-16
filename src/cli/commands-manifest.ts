@@ -125,8 +125,21 @@ const gateOptions = [
 ];
 const requirement = string('--requirement', 'OpenSpec capability/requirement');
 const file = string('--file', 'Project-relative source file');
-const inspectOptions = [root, string('--base', 'Git ref for change comparison'), requirement];
+const comparisonBase = string('--base', 'Git ref for change comparison (default HEAD)');
+const inspectOptions = [root, comparisonBase, requirement];
 
+const scope = [
+  root,
+  string('--area', 'File or directory under the project root'),
+  flag('--changed', 'Inspect changed and untracked paths'),
+  string('--base', 'Git base for change review (implies --changed)'),
+  flag('--deep', 'Expand the bounded inventory and candidate search'),
+];
+const focus = [
+  requirement,
+  string('--test-report', 'Read this native JUnit or TAP report instead of configured reports'),
+  string('--change', 'Overlay an active OpenSpec change'),
+];
 /** Public surface: the gate and formal checks for OpenSpec requirements, plus project setup. */
 export const COMMANDS: CommandDefinition[] = [
   {
@@ -240,7 +253,7 @@ export const COMMANDS: CommandDefinition[] = [
     limits: 'Observed files are leads. They cannot establish intent or prove that checks pass.',
     failure:
       'Confirm the project root and inspect unrecognized build, spec and test conventions manually.',
-    parameters: [root],
+    parameters: scope,
   },
   {
     name: 'status',
@@ -251,7 +264,7 @@ export const COMMANDS: CommandDefinition[] = [
     evidence: 'An overview of existing links and gaps.',
     limits: 'Inventory alone cannot tell whether a test exercises the intended behavior.',
     failure: 'Verify the selected requirement and review malformed or absent links.',
-    parameters: inspectOptions,
+    parameters: [root, comparisonBase, ...focus],
   },
   {
     name: 'impact',
@@ -279,14 +292,46 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'guide',
-    description: 'Get the workflow that matches this CLI version',
+    description: 'Get current workflow guidance and a finding template for capture',
     when: 'Starting work or choosing how to investigate, implement or verify a requirement.',
     prerequisites: 'Only the Specify CLI.',
     examples: ['specify guide discover'],
     evidence: 'Instructions and examples for the selected task.',
-    limits: 'Guidance does not inspect or modify the repository.',
+    limits: 'Guidance does not modify the repository or verify claims.',
     failure: 'Run the guide without a topic to list available topics.',
-    parameters: [string('topic', 'Optional workflow topic')],
+    parameters: [string('topic', 'Optional workflow topic'), root],
+  },
+  {
+    name: 'investigate',
+    description: 'Prioritize counterexample searches using evidence, gaps and Git changes',
+    when: 'Prioritizing behaviors to challenge before or after a change.',
+    prerequisites:
+      'Read access to the project. Include a change or native test report to focus the investigation.',
+    examples: ['specify investigate --requirement queue/Delivery'],
+    evidence:
+      'A prioritized review of requirements, candidate properties, test results and Git drift.',
+    limits: 'A lead needs independent confirmation. No test or verifier is executed.',
+    failure:
+      'Check the selected requirement and change. If history is unavailable, inspect the affected files directly.',
+    parameters: [...scope, ...focus],
+  },
+  {
+    name: 'capture',
+    description: 'Preview or write an OpenSpec proposal for a regression',
+    when: 'A reproduced regression reveals a missing requirement.',
+    prerequisites:
+      'Adapt the finding template from the guide. Include intent, reproduction, control and existing evidence files.',
+    examples: ['specify capture --input finding.json'],
+    evidence:
+      'A preview of the proposal and added requirement. Opt in to write a new OpenSpec change.',
+    limits: 'The draft cannot validate the finding, run checks or modify an existing requirement.',
+    failure:
+      'Check paths, change IDs and evidence links. For an existing requirement, propose a MODIFIED delta retaining prior links.',
+    parameters: [
+      root,
+      string('--input', 'JSON finding file, see specify guide', true),
+      flag('--write', 'Write a new proposal and delta without replacing existing requirements'),
+    ],
   },
   {
     name: 'capabilities',

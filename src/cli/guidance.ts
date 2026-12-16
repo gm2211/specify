@@ -29,6 +29,7 @@ export const WORKFLOWS: Workflow[] = [
     purpose: 'Find valuable properties without assuming existing behavior is correct',
     steps: [
       'Run `specify discover` before writing files. Inspect repository instructions and map each subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan omissions manually.',
+      'Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review, try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is partial, narrow the area or use `specify discover --deep`.',
       'For an empty project, start from a user goal and one observable success and failure scenario. For untested code, characterize a high-risk path before refactoring it.',
       'For tested code, reuse native tests and reports. For partially verified systems, inspect proof assumptions, model boundaries and production callers. In mixed repositories, choose the approach independently per subsystem.',
       'Trace each candidate to sources. Keep intended requirements and decisions separate from observed behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs, assertions, schemas, retries and state changes.',
@@ -36,7 +37,7 @@ export const WORKFLOWS: Workflow[] = [
       'Record the evidence location, affected code, proposed statement and uncertainty. Show the current result, intended result and any hypothetical failing result separately. Test equality and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision before promoting a hypothesis into an OpenSpec requirement.',
       'Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence first. Keep unrelated gaps visible.',
     ],
-    commands: ['discover', 'status', 'init', 'audit'],
+    commands: ['discover', 'investigate', 'status', 'init', 'audit'],
   },
   {
     topic: 'implement',
@@ -46,11 +47,12 @@ export const WORKFLOWS: Workflow[] = [
       'For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent, open a change proposal naming the affected requirement. Include edge cases, exclusions and expected failures. Validate the specs with OpenSpec.',
       'Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked decision reaches users.',
       'Add a native regression that fails on the old path. Use a stable report name and add `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test command.',
+      'For a newly discovered rule, save the output of `specify guide --format json --fields template` as `finding.json`. Replace the example with the original revision, reproduction, control case and expected and observed results. Preview `specify capture --input finding.json`. Review the draft before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For existing requirements, use a MODIFIED delta and preserve prior evidence.',
       'Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link on its own list item. Use project-relative paths.',
       'Prefer contracts on the actual implementation. For a model, document the state and action mapping and replay traces through the production API. Test propagation of the result through callers, including a deliberately wrong return value.',
       'Implement the smallest change, rerun the regression and inspect the final diff for untracked behavior changes. Update the lock after reviewing link and property changes.',
     ],
-    commands: ['impact', 'formal check', 'trace export', 'lock'],
+    commands: ['impact', 'capture', 'formal check', 'trace export', 'lock'],
   },
   {
     topic: 'verify',
@@ -164,20 +166,24 @@ function human(ctx: CliContext): boolean {
   return (ctx.outputFormat === 'text' || ctx.outputFormat === 'markdown') && !ctx.fields;
 }
 
-export function guide(topic = 'general', ctx: CliContext): number {
+export function guideReport(topic = 'general') {
   const flow = WORKFLOWS.find((entry) => entry.topic === topic);
   if (!flow) {
     throw new Error(
       'Unknown guide topic. Choose ' + WORKFLOWS.map((entry) => entry.topic).join(', '),
     );
   }
-  const report = {
+  return {
     version,
     ...flow,
     topics: registry().topics,
     ...(topic === 'verify' ? { backends: BACKENDS } : {}),
   };
-  const output = [renderWorkflow(flow)];
+}
+
+export function guide(topic: string, ctx: CliContext): number {
+  const report = guideReport(topic);
+  const output = [renderWorkflow(report)];
   if (topic === 'verify') {
     output.push('', ...renderBackends());
   }

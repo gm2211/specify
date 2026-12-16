@@ -3,8 +3,13 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileAtRef, workingFiles } from './git.js';
-import { inventory, isProductionSource } from './inventory.js';
-import { scanOpenSpec, type OpenSpecScan, type OpenSpecRequirement } from './openspec.js';
+import { sourcePaths, isProductionSource } from './inventory.js';
+import {
+  scanSpecMarkdown,
+  scanOpenSpec,
+  type OpenSpecScan,
+  type OpenSpecRequirement,
+} from './openspec.js';
 import { evaluatePolicy, type PolicyFinding } from './policy.js';
 
 export const BASELINE = 'formal/specify.baseline.json';
@@ -58,12 +63,12 @@ function unboundSources(root: string, scan: OpenSpecScan) {
     ),
   );
   const files = workingFiles(root);
-  const fallback = files ? undefined : inventory(root);
-  if (fallback?.pathsTruncated)
+  const fallback = files ? undefined : sourcePaths(root);
+  if (fallback?.truncated && fs.existsSync(path.join(root, BASELINE)))
     throw new Error('Incomplete file inventory. Initialize Git before baselining this project.');
-  return (files?.filter(isProductionSource) ?? fallback?.sources ?? []).filter(
-    (f) => !bound.has(f) && isLocalFile(root, f),
-  );
+  return (files ?? fallback?.files ?? [])
+    .filter((f) => isProductionSource(f))
+    .filter((f) => !bound.has(f) && isLocalFile(root, f));
 }
 
 function outstanding(root: string, scan: OpenSpecScan): Debt {
@@ -137,7 +142,12 @@ export function writeBaseline(root: string, refresh: boolean) {
         ? 'Baseline exists. Use --refresh to retire resolved gaps.'
         : 'No existing baseline to refresh',
     );
-  const current = outstanding(root, scanOpenSpec(root));
+  const current = outstanding(
+    root,
+    fs.existsSync(path.join(root, 'openspec/specs'))
+      ? scanOpenSpec(root)
+      : scanSpecMarkdown('', '.', ''),
+  );
   const saved = fileAtRef(root, 'HEAD', BASELINE);
   const errors = [
     ...(previous ? expansion(previous, current) : []),

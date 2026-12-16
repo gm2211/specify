@@ -25,9 +25,21 @@ export interface Binding {
 }
 
 function parseBinding(item: string, source: FormalSource): Binding | undefined {
-  const match = /^(Implementation|Dependency|Test-source|Caller|Decision):(.*)$/.exec(item);
+  const match = /^(Implementation|Dependency|Test-source|Test-file|Caller|Decision):(.*)$/.exec(
+    item,
+  );
   if (!match) return;
-  const file = unquote(match[2].trim());
+  const value = match[2].trim();
+  // Ordinary bullets such as "Decision: use SQLite" remain prose. Require a
+  // recognizable file path or explicit backticks for these generic labels.
+  if (
+    !value.startsWith('`') &&
+    ['Decision', 'Dependency', 'Caller'].includes(match[1]) &&
+    (!/[/.]/.test(value) || /\s/.test(value))
+  )
+    return;
+  if (!value.startsWith('`') && /\s/.test(value) && !/[/.]/.test(value)) return;
+  const file = unquote(value);
   if (
     !file ||
     /[\\:\x00-\x1f]/.test(file) ||
@@ -35,11 +47,12 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
   ) {
     throw new Error(`${source.file}:${source.line}: invalid ${match[1]} path`);
   }
-  return { kind: match[1] as Binding['kind'], file };
+  return { kind: match[1] === 'Test-file' ? 'Test-source' : (match[1] as Binding['kind']), file };
 }
 
 export interface OpenSpecRequirement {
   bindings?: Binding[];
+  bindingErrors?: string[];
   requirementId: string;
   source: FormalSource;
   /** Prose and scenarios without the requirement heading or evidence links. */
@@ -88,7 +101,11 @@ export function findSpecFiles(specsDir: string): string[] {
  * change adds or modifies replaces the main one's links, and one it removes disappears.
  */
 export function scanOpenSpec(root: string, change?: string): OpenSpecScan {
-  const main = scanSpecsDir(root, path.join(root, 'openspec', 'specs'));
+  const specs = path.join(root, 'openspec', 'specs');
+  const main =
+    !fs.existsSync(specs) && fs.existsSync(path.join(root, 'formal', 'specify.baseline.json'))
+      ? scanSpecMarkdown('', '.', '')
+      : scanSpecsDir(root, specs);
   if (!change) return main;
   if (!/^[\w.-]+$/.test(change) || change === 'archive') {
     throw new Error(`Invalid change name: ${change}`);
@@ -209,12 +226,17 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
-    const binding = parseBinding(item, source);
-    if (binding && !removedSection) {
-      if (!section) throw new Error(`${file}:${source.line}: binding outside a requirement`);
-      section.bindings ??= [];
-      section.bindings.push(binding);
-      continue;
+    if (section && /^\s*[-*+]\s+/.test(line)) {
+      try {
+        const binding = parseBinding(item, source);
+        if (binding) {
+          section.bindings ??= [];
+          section.bindings.push(binding);
+        }
+      } catch (error) {
+        section.bindingErrors ??= [];
+        section.bindingErrors.push((error as Error).message);
+      }
     }
     const verify = VERIFY.exec(item);
     if (verify) {

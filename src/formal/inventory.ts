@@ -74,7 +74,7 @@ interface Budget {
   truncated: boolean;
 }
 
-function walk(root: string, budget: Budget): string[] {
+function walk(root: string, budget: Budget, coverage = false): string[] {
   const files: string[] = [];
   function visit(folder: string, depth: number) {
     if (depth > 30 || budget.entries <= 0) {
@@ -91,7 +91,7 @@ function walk(root: string, budget: Budget): string[] {
             budget.truncated = true;
             return;
           }
-          if (skip(entry.name)) {
+          if (coverage ? excludeFromCoverage(entry.name) : skip(entry.name)) {
             continue;
           }
           const file = posix.join(folder, entry.name);
@@ -262,9 +262,31 @@ function classify(file: string): Category[] {
   return [];
 }
 
+// Discovery avoids sampling sensitive paths. The gate still fingerprints source files
+// under auth, token, env, build, target and similar names, without printing contents.
+function excludeFromCoverage(part: string) {
+  return (
+    !part ||
+    part.startsWith('.') ||
+    /^(node_modules|vendor|third_party|dist|coverage|venv|__pycache__|_apalache-out)$/i.test(
+      part,
+    ) ||
+    /(?:^|[-_.])(?:generated|min)(?:[-_.]|$)/i.test(part) ||
+    /\.(?:key|pem|pfx|p12|crt|tfvars|tfstate|log|db|sqlite|map|class|pyc|jar|wasm|o|so|exe|dll|dylib|zip|gz|tar|pdf|svg|png|jpe?g|gif|woff2?|mp[34])$/i.test(
+      part,
+    )
+  );
+}
+
+export function sourcePaths(root: string) {
+  const budget: Budget = { entries: 20000, bytes: 0, buffer: Buffer.alloc(0), truncated: false };
+  const files = walk(root, budget, true);
+  return { files, truncated: budget.truncated };
+}
+
 // Also classify changed paths beyond the scan budget, including deleted files.
 export function isProductionSource(file: string): boolean {
-  if (file.split('/').some((part) => !part || skip(part))) {
+  if (file.split('/').some((part) => excludeFromCoverage(part))) {
     return false;
   }
   return classify(file).includes('sources');

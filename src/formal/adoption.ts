@@ -82,6 +82,8 @@ function inferred(edges: { from: string; to: string }[], files: string[]) {
 
 export interface InspectOptions {
   base?: string;
+  change?: string;
+  report?: string;
   file?: string;
   requirement?: string;
 }
@@ -93,9 +95,9 @@ export function adoptionReport(root: string, opts: InspectOptions) {
   const edits = new Set(opts.file ? [opts.file] : changed);
   const config = loadConfig(root);
   const scan = fs.existsSync(path.join(root, 'openspec/specs'))
-    ? scanOpenSpec(root)
+    ? scanOpenSpec(root, opts.change)
     : scanSpecMarkdown('', '.', '');
-  const changes = requirementChanges(root, scan, changed, base).filter(
+  const changes = requirementChanges(root, scan, opts.change ? undefined : changed, base).filter(
     (change) =>
       !opts.file ||
       change.file === opts.file ||
@@ -123,6 +125,7 @@ export function adoptionReport(root: string, opts: InspectOptions) {
           });
       })
     : [];
+  if (opts.report) config.testReports = [opts.report];
   const reports = config.testReports.filter(
     (f) => !path.isAbsolute(f) && !f.split(/[\\/]/).includes('..') && isLocalFile(root, f),
   );

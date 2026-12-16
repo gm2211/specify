@@ -19,6 +19,7 @@ jobs:
     outputs:
       patch: \${{ steps.update.outputs.patch }}
       tag: \${{ steps.update.outputs.tag }}
+      findings: \${{ steps.update.outputs.findings }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +49,7 @@ jobs:
           cli="$temp/package/dist/src/cli/index.js"
           test "v$(node "$cli" --version)" = "$tag"
           node "$cli" upgrade --dry-run --format json | tee "$temp/plan.json"
+          echo "findings=$(jq -c '.findings' "$temp/plan.json")" >> "$GITHUB_OUTPUT"
           node "$cli" upgrade
           jq -j '.changes[] | select(. != ".git/hooks/pre-push") | ., "\\u0000"' "$temp/plan.json" > "$temp/paths"
           git --literal-pathspecs add -f --pathspec-from-file="$temp/paths" --pathspec-file-nul
@@ -83,6 +85,7 @@ jobs:
         env:
           GH_TOKEN: \${{ secrets.SPECIFY_UPGRADE_TOKEN }}
           TAG: \${{ needs.preview.outputs.tag }}
+          FINDINGS: \${{ needs.preview.outputs.findings }}
         shell: bash
         run: |
           set -euo pipefail
@@ -94,5 +97,9 @@ jobs:
           branch="specify/upgrade-$TAG"
           if [[ -n "$(gh pr list --state all --head "$branch" --json number --jq '.[].number')" ]]; then exit 0; fi
           git -c core.hooksPath=/dev/null -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$branch"
-          gh pr create --head "$branch" --title "Upgrade Specify to $TAG" --body "Review the migration and run your project checks before merging."
+          {
+            echo "Review the migration and run your project checks before merging."
+            echo
+            jq -r '.[] | "    " + @json' <<< "$FINDINGS"
+          } | gh pr create --head "$branch" --title "Upgrade Specify to $TAG" --body-file -
 `;

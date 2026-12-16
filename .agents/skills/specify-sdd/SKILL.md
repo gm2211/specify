@@ -15,6 +15,9 @@ commands named specify.
    contracts, models and gaps. Treat inferred properties as candidates until reviewed.
 2. For new adoption follow `guide` and run `init`. For existing installations run `doctor` and
    `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
-3. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
+3. For a suspected bug run `investigate --deep`. Confirm intent, reproduce the failure through its
+   production caller and keep a passing control. Preview `capture --input finding.json` before
+   proposing a change. Use `drift` to review changed paths.
+4. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
    requirement first, and link evidence from the production path. Run the project's tests and
    `gate`. Report proof scope, tests, assumptions and gaps separately. Preserve existing checks.

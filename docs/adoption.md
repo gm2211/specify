@@ -22,9 +22,13 @@ Run `specify discover` and `specify status` before setup. In an installed projec
   callers of proved functions. Keep existing external checkers in CI. A file extension alone says
   nothing about the result of a proof.
 
-The inventory samples source and local Git history. Results point to paths and lines or commits.
-`truncated` signals a partial result. Heuristics can miss unfamiliar layouts, generated code, hidden
-directories, dynamics and external callers. Inspect exclusions before drawing conclusions.
+The inventory samples source and local Git history. Full `discover --json` includes the
+cross-project inventory under `inventory` alongside the scoped discovery results. Use
+`discover --area path` and `investigate --deep` for a focused investigation. Preview a regression
+proposal with `capture --input finding.json` before using `--write`. See
+[investigation](investigation.md). Results point to paths and lines or commits. `truncated` signals
+a partial result. Heuristics can miss unfamiliar layouts, generated code, hidden directories,
+dynamics and external callers. Inspect exclusions before drawing conclusions.
 
 ## Set the starting point
 
@@ -75,10 +79,11 @@ alone cannot detect a change already committed.
    - **THEN** the API rejects it and the size stays unchanged
    ```
 
-   Use one root-relative file per binding. Bind every production file to its own obligation with
-   `Implementation:`. A caller or dependency edge alone does not discharge its coverage obligation.
-   Use a relevant formal link where appropriate. [Verification guidance](formal.md) explains before
-   models, mutation controls and code-level contracts.
+   Use one root-relative file per binding. Wrap paths containing spaces or extensionless names in
+   backticks. Bind every production file to its own obligation with `Implementation:`. A caller or
+   dependency edge alone does not discharge its coverage obligation. Use a relevant formal link
+   where appropriate. [Verification guidance](formal.md) explains before models, mutation controls
+   and code-level contracts.
 
 3. Exercise the public entry point. Check equality and adjacent cases. Mutate the comparison and
    confirm the regression test fails. Restore the condition and rerun the native suite.
@@ -99,17 +104,22 @@ records a claim about a path. Review the path and test its return value independ
 
 ## Keep installations current
 
-Run `doctor` to check the installed copy against the running CLI. For an update, run the desired new
-release's `upgrade --dry-run` from the project root and inspect the plan. Apply with `upgrade`.
-Review major migrations before passing `--allow-breaking`. Unknown schema versions, downgrades and
-customized generated files require manual resolution. CLI version, installation schema, policy
-schema and baseline version are tracked separately.
+After cloning, run `init` to restore a missing local pre-push hook. For a project with `AGENTS.md`
+symlinked to `CLAUDE.md`, use `init --agents CLAUDE.md`. Run `doctor` to check the installed copy
+against the running CLI. For an update, run the desired new release's `upgrade --dry-run` from the
+project root and inspect the plan. Apply with `upgrade`. Review major migrations before passing
+`--allow-breaking`. Unknown schema versions, downgrades and customized generated files require
+manual resolution. CLI version, installation schema, policy schema and baseline version are tracked
+separately.
 
-`init --ci` adds starter GitHub workflows. For tests, use a project-owned workflow and pass its
-report artifact to the [reusable gate](formal.md). The generated updater checks weekly or on manual
-dispatch. It previews a verified release on a read-only checkout and proposes a scoped PR from a
-separate job when `SPECIFY_UPGRADE_TOKEN` is configured with contents, workflows and pull request
-write access. Without that secret it leaves a summary. Review and merge upgrades normally.
+`init --ci` adds starter GitHub workflows. Remove the first `# Managed by Specify.` header before
+customizing the starter gate in place. Doctor still flags stale pins for manual review. Upgrades
+preserve project-owned workflows and include findings in the update PR. For tests, use a
+project-owned workflow and pass its report artifact to the [reusable gate](formal.md). The generated
+updater checks weekly or on manual dispatch. It previews a verified release on a read-only checkout
+and proposes a scoped PR from a separate job when `SPECIFY_UPGRADE_TOKEN` is configured with
+contents, workflows and pull request write access. Without that secret it leaves a summary. Review
+and merge upgrades normally.
 
 When changing Specify, update the command and backend metadata, guide and fixture expectations
 together. Regenerate [the reference](commands.md) with

@@ -1,13 +1,63 @@
 import { spawnSync } from 'node:child_process';
 
-function git(root: string, args: string[]): string | undefined {
-  const result = spawnSync('git', ['-C', root, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-    maxBuffer: 16 * 1024 * 1024,
-  });
+export function advisoryGit(
+  root: string,
+  args: string[],
+  overrides: string[] = [],
+): string | undefined {
+  const result = spawnSync(
+    'git',
+    ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...overrides, '-C', root, ...args],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' },
+      maxBuffer: 16 * 1024 * 1024,
+      timeout: 10_000,
+    },
+  );
   return result.status === 0 ? result.stdout : undefined;
 }
+
+/** Enumerate NUL-separated changed paths without configured filter, diff or submodule helpers. */
+export function gitPathDiff(
+  root: string,
+  revisions: string[],
+  workingTree: boolean,
+): string | undefined {
+  const overrides: string[] = [];
+  if (workingTree) {
+    // A name-only working-tree diff can still clean file contents to compare them with the index.
+    const config = advisoryGit(root, ['config', '--null', '--name-only', '--list']);
+    if (config === undefined) return undefined;
+    const keys = [...new Set(config.split('\0'))].filter((key) => {
+      const setting = key.split('.').at(-1);
+      return key.startsWith('filter.') && ['clean', 'process', 'required'].includes(setting ?? '');
+    });
+    if (keys.length > 128 || keys.some((key) => key.includes('='))) return undefined;
+    for (const key of keys)
+      overrides.push('-c', `${key}=${key.endsWith('.required') ? 'false' : ''}`);
+  }
+  return advisoryGit(
+    root,
+    [
+      'diff',
+      '--no-ext-diff',
+      '--no-textconv',
+      '--ignore-submodules=all',
+      '--no-renames',
+      '--name-only',
+      '-z',
+      '--relative',
+      ...revisions,
+      '--',
+      '.',
+    ],
+    overrides,
+  );
+}
+
+const git = advisoryGit;
 
 function lines(output: string | undefined): string[] {
   return (output ?? '').split('\0').filter(Boolean);
@@ -22,16 +72,7 @@ export function changedFiles(root: string, base?: string): Set<string> | undefin
   if (base !== undefined && !ref) throw new Error(`Unknown git base: ${base}`);
   if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') return undefined;
   if (!ref) return new Set(workingFiles(root));
-  const tracked = git(root, [
-    'diff',
-    '--name-only',
-    '-z',
-    '--no-renames',
-    '--relative',
-    ref,
-    '--',
-    '.',
-  ]);
+  const tracked = gitPathDiff(root, [ref], true);
   const extra = git(root, ['ls-files', '-z', '--others', '--exclude-standard', '--', '.']);
   if (tracked === undefined || extra === undefined) throw new Error('Cannot enumerate Git changes');
   return new Set([...lines(tracked), ...lines(extra)]);

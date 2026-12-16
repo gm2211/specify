@@ -111,7 +111,7 @@ function run(fixture, dir) {
   }
 
   const before = snapshot(dir);
-  const inv = JSON.parse(specify(dir, ['discover', '--root', dir, '--json']));
+  const inv = JSON.parse(specify(dir, ['discover', '--root', dir, '--json'])).inventory;
   assert.equal(inv.maturity, fixture.maturity);
   assert.equal(inv.truncated, false);
   for (const path of Object.keys(fixture.files)) assert.ok(inv.files.includes(path), 'Undetected fixture file');

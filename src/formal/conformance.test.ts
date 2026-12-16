@@ -97,6 +97,26 @@ test('formal-check/Expected outcomes: matchesExpectation agrees with every Verdi
   for (const status of ['error', 'timeout', 'unavailable']) assert.ok(seen.has(status), status);
 });
 
+test('formal-check/Verdict outcome matrix covers every status and expectation pair', () => {
+  const outcomes = {
+    holds: { holds: true, fails: false },
+    fails: { holds: false, fails: true },
+    error: { holds: false, fails: false },
+    timeout: { holds: false, fails: false },
+    unavailable: { holds: false, fails: false },
+  } satisfies Record<FormalStatus, Record<Expectation, boolean>>;
+
+  for (const [status, row] of Object.entries(outcomes)) {
+    for (const expectation of ['holds', 'fails'] as const) {
+      assert.equal(
+        matchesExpectation(status as FormalStatus, expectation),
+        row[expectation],
+        `${status}/${expectation}`,
+      );
+    }
+  }
+});
+
 test('formal-check/Report and exit status: isValidRun agrees with every Verdict trace state', () => {
   let empty = 0;
   for (const trace of traces('Verdict')) {
@@ -107,6 +127,16 @@ test('formal-check/Report and exit status: isValidRun agrees with every Verdict 
     }
   }
   assert.ok(empty > 0, 'traces include the empty run');
+});
+
+test('formal-check/Verdict run matrix covers every Boolean vector of length zero through three', () => {
+  for (let length = 0; length <= 3; length++) {
+    const combinations = 2 ** length;
+    for (let mask = 0; mask < combinations; mask++) {
+      const flags = Array.from({ length }, (_, index) => Boolean(mask & (1 << index)));
+      assert.equal(isValidRun(flags), mask > 0 && mask === combinations - 1, JSON.stringify(flags));
+    }
+  }
 });
 
 test('init/Managed agent instructions: installing the region from every ManagedRegion trace state leaves exactly one', () => {
@@ -150,15 +180,4 @@ test('the repository exercises every supported verifier in its own main specs', 
     'approved witness link must remain on one line',
   );
   assert.ok(checks.some((c) => c?.tool === 'verus' && c.mutation));
-});
-
-test('formal-check/Expected outcomes exhausts statuses and every verdict through three results', () => {
-  for (const status of ['holds', 'fails', 'error', 'timeout', 'unavailable'] as const)
-    for (const expect of ['holds', 'fails'] as const)
-      assert.equal(matchesExpectation(status, expect), status === expect);
-  for (let length = 0; length <= 3; length++)
-    for (let bits = 0; bits < 2 ** length; bits++) {
-      const results = Array.from({ length }, (_, index) => !!(bits & (1 << index)));
-      assert.equal(isValidRun(results), length > 0 && bits === 2 ** length - 1);
-    }
 });

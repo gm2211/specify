@@ -84,6 +84,9 @@ export function checkSkill(markdown: string) {
   for (const command of [
     'capabilities',
     'discover',
+    'investigate',
+    'capture',
+    'drift',
     'guide',
     'init',
     'doctor',

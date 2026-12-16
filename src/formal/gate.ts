@@ -201,6 +201,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     (strict ? failures : warnings).push(message);
   };
   for (const req of bindings) {
+    if (req.bindingErrors?.length) throw new Error(req.bindingErrors.join(', '));
     for (const binding of req.bindings ?? []) {
       if (!isLocalFile(root, binding.file))
         policyProblem(`${req.requirementId}: missing ${binding.kind} ${binding.file}`);

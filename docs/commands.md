@@ -23,26 +23,30 @@ Related commands include `specify discover`, `specify doctor`, `specify guide`,
 1. Run `specify discover` before writing files. Inspect repository instructions and map each
    subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan
    omissions manually.
-2. For an empty project, start from a user goal and one observable success and failure scenario. For
+2. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
+   try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is
+   partial, narrow the area or use `specify discover --deep`.
+3. For an empty project, start from a user goal and one observable success and failure scenario. For
    untested code, characterize a high-risk path before refactoring it.
-3. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
+4. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
    assumptions, model boundaries and production callers. In mixed repositories, choose the approach
    independently per subsystem.
-4. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
+5. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
    behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs,
    assertions, schemas, retries and state changes.
-5. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
+6. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
    boundary case and an independent oracle. For example, a duplicate delivery test suggests
    idempotence. Check whether the guarantee survives a process restart and whether the requirement
    actually promises that.
-6. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
+7. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
    result, intended result and any hypothetical failing result separately. Test equality and
    neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
    before promoting a hypothesis into an OpenSpec requirement.
-7. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
+8. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
    first. Keep unrelated gaps visible.
 
-Related commands include `specify discover`, `specify status`, `specify init`, `specify audit`.
+Related commands include `specify discover`, `specify investigate`, `specify status`,
+`specify init`, `specify audit`.
 
 ## Change the requirement and its production implementation together
 
@@ -57,17 +61,22 @@ Related commands include `specify discover`, `specify status`, `specify init`, `
 4. Add a native regression that fails on the old path. Use a stable report name and add
    `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test
    command.
-5. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
+5. For a newly discovered rule, save the output of `specify guide --format json --fields template`
+   as `finding.json`. Replace the example with the original revision, reproduction, control case and
+   expected and observed results. Preview `specify capture --input finding.json`. Review the draft
+   before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
+   existing requirements, use a MODIFIED delta and preserve prior evidence.
+6. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
    specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link
    on its own list item. Use project-relative paths.
-6. Prefer contracts on the actual implementation. For a model, document the state and action mapping
+7. Prefer contracts on the actual implementation. For a model, document the state and action mapping
    and replay traces through the production API. Test propagation of the result through callers,
    including a deliberately wrong return value.
-7. Implement the smallest change, rerun the regression and inspect the final diff for untracked
+8. Implement the smallest change, rerun the regression and inspect the final diff for untracked
    behavior changes. Update the lock after reviewing link and property changes.
 
-Related commands include `specify impact`, `specify formal check`, `specify trace export`,
-`specify lock`.
+Related commands include `specify impact`, `specify capture`, `specify formal check`,
+`specify trace export`, `specify lock`.
 
 ## Check the evidence behind each requirement
 
@@ -264,6 +273,10 @@ Inventory the repository before choosing what to specify
 - **On failure** Confirm the project root and inspect unrecognized build, spec and test conventions
   manually.
 - `--root` — Project root containing openspec/ (default: current directory)
+- `--area` — File or directory under the project root
+- `--changed` — Inspect changed and untracked paths
+- `--base` — Git base for change review (implies --changed)
+- `--deep` — Expand the bounded inventory and candidate search
 
 ### specify status
 
@@ -276,8 +289,10 @@ Inspect current coverage and remaining gaps
 - **Limits** Inventory alone cannot tell whether a test exercises the intended behavior.
 - **On failure** Verify the selected requirement and review malformed or absent links.
 - `--root` — Project root containing openspec/ (default: current directory)
-- `--base` — Git ref for change comparison
+- `--base` — Git ref for change comparison (default HEAD)
 - `--requirement` — OpenSpec capability/requirement
+- `--test-report` — Read this native JUnit or TAP report instead of configured reports
+- `--change` — Overlay an active OpenSpec change
 
 ### specify impact
 
@@ -291,7 +306,7 @@ Find requirements to review for a change
 - **On failure** Check the base ref and path. Trace indirect effects through callers and tests
   manually.
 - `--root` — Project root containing openspec/ (default: current directory)
-- `--base` — Git ref for change comparison
+- `--base` — Git ref for change comparison (default HEAD)
 - `--requirement` — OpenSpec capability/requirement
 - `--file` — Project-relative source file
 
@@ -307,20 +322,60 @@ Look for discrepancies between requirements and implementation evidence
 - **On failure** Identify the intended behavior, reproduce the discrepancy and fix code or propose a
   spec change.
 - `--root` — Project root containing openspec/ (default: current directory)
-- `--base` — Git ref for change comparison
+- `--base` — Git ref for change comparison (default HEAD)
 - `--requirement` — OpenSpec capability/requirement
 
 ### specify guide
 
-Get the workflow that matches this CLI version
+Get current workflow guidance and a finding template for capture
 
 - **When** Starting work or choosing how to investigate, implement or verify a requirement.
 - **Prerequisites** Only the Specify CLI.
 - **Examples** `specify guide discover`
 - **Evidence** Instructions and examples for the selected task.
-- **Limits** Guidance does not inspect or modify the repository.
+- **Limits** Guidance does not modify the repository or verify claims.
 - **On failure** Run the guide without a topic to list available topics.
 - `topic` — Optional workflow topic
+- `--root` — Project root containing openspec/ (default: current directory)
+
+### specify investigate
+
+Prioritize counterexample searches using evidence, gaps and Git changes
+
+- **When** Prioritizing behaviors to challenge before or after a change.
+- **Prerequisites** Read access to the project. Include a change or native test report to focus the
+  investigation.
+- **Examples** `specify investigate --requirement queue/Delivery`
+- **Evidence** A prioritized review of requirements, candidate properties, test results and Git
+  drift.
+- **Limits** A lead needs independent confirmation. No test or verifier is executed.
+- **On failure** Check the selected requirement and change. If history is unavailable, inspect the
+  affected files directly.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--area` — File or directory under the project root
+- `--changed` — Inspect changed and untracked paths
+- `--base` — Git base for change review (implies --changed)
+- `--deep` — Expand the bounded inventory and candidate search
+- `--requirement` — OpenSpec capability/requirement
+- `--test-report` — Read this native JUnit or TAP report instead of configured reports
+- `--change` — Overlay an active OpenSpec change
+
+### specify capture
+
+Preview or write an OpenSpec proposal for a regression
+
+- **When** A reproduced regression reveals a missing requirement.
+- **Prerequisites** Adapt the finding template from the guide. Include intent, reproduction, control
+  and existing evidence files.
+- **Examples** `specify capture --input finding.json`
+- **Evidence** A preview of the proposal and added requirement. Opt in to write a new OpenSpec
+  change.
+- **Limits** The draft cannot validate the finding, run checks or modify an existing requirement.
+- **On failure** Check paths, change IDs and evidence links. For an existing requirement, propose a
+  MODIFIED delta retaining prior links.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--input` — JSON finding file, see specify guide
+- `--write` — Write a new proposal and delta without replacing existing requirements
 
 ### specify capabilities
 

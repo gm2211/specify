@@ -33,7 +33,7 @@ do it".
 Specify SHALL enforce spec-driven development rather than only report on it: one gate covers the
 chain from requirement to model to test, and agents, git hooks and CI run it. Specify SHALL read a
 project's test reports and MUST NOT run application tests. New projects start `strict`; existing
-ones start `warn`.
+ones start `incremental` unless a prior configuration is present.
 
 - Formal: none (product decision)
 
@@ -132,6 +132,56 @@ Source (2026-12-16, approving the five proposed integrations) "do it".
 
 - **WHEN** a project has no Rust or TypeScript
 - **THEN** it can use independent models and its native test reports
+
+### Requirement: Agent independent adoption
+
+Specify SHALL let agents investigate behavioral bugs and propose reviewable requirements with formal
+checks and native regressions.
+
+- Formal: none (product direction)
+
+#### Scenario: Incremental adoption
+
+- **WHEN** an agent enters a project at any stage
+- **THEN** it can investigate before initializing or replacing any existing checks
+
+Source (2026-12-16)
+
+> I should be able to ask any agent on any repo to start using specify and it should work regardless
+> of whether it's a new repo just getting started, an repo with different and varying levels of
+> formal validation and/or testing - let's talk through what you think that should look like
+
+> I should be able to ask any agent to find bugs in a repo by using specify and it should be able to
+> proceed in a principled way + capture invariants both formally and in human intelligible spec for
+> review and to prevent regressions
+
+> do this - test against argos repo (or grove, whichever easiest)
+
+### Requirement: README stays current
+
+Specify SHALL lint README commands, options, release pins, local links, example contracts,
+screenshot alternatives and reading length. Reviewers SHALL check the rendered page and the meaning
+of the claims when changing user-visible behavior.
+
+- Formal: none (Markdown consistency and presentation are checked by tests and visual review)
+- Verify: test product-direction/README stays current
+
+#### Scenario: The example changes
+
+- **WHEN** a reviewed row or formal link differs from the README, or the demo output no longer
+  matches the reviewed screenshots' transcripts
+- **THEN** repository checks fail until the example and its documentation agree
+
+#### Scenario: A new command ships
+
+- **WHEN** the public manifest gains a command with no mention in the README
+- **THEN** README lint reports the missing command
+
+#### Scenario: Source of the decision
+
+- **WHEN** a reader asks why these checks exist
+- **THEN** the record is the request of 2026-12-16, "this should turn into a linter / requirement
+  itself: as we update specify, the readme should match (and be easy to the eye)"
 
 ### Requirement: Continuous discovery and incremental adoption
 

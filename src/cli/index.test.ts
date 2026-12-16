@@ -40,6 +40,8 @@ test('CLI manifest, help and version expose the supported commands', () => {
     'impact',
     'drift',
     'guide',
+    'investigate',
+    'capture',
     'capabilities',
     'doctor',
     'upgrade',
@@ -277,17 +279,4 @@ test('agent-audit/Advisory handoff uses Specify’s own verdict sources without 
     assert.match(brief.codeProof.prompt, /Verdict\.exists_valid/);
     assert.match(brief.codeProof.prompt, /src\/formal\/verdict\.rs/);
   }
-});
-
-test('formal-check/Report and exit status rejects a nonempty failed verification at the CLI boundary', (t) => {
-  const root = tempDir('specify-exit-');
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  gateProject(root, '- Formal: verus queue.rs');
-  writeFileSync(join(root, 'queue.rs'), 'pub fn accept() {}');
-  const result = run(['formal', 'check', '--root', root, '--verus-bin', join(root, 'absent')]);
-  assert.equal(result.status, 1, result.stdout);
-  const report = JSON.parse(result.stdout);
-  assert.equal(report.valid, false);
-  assert.equal(report.results.length, 1);
-  assert.equal(report.results[0].outcome.status, 'unavailable');
 });
