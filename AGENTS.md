@@ -69,6 +69,17 @@ then run `bash scripts/observe-exits.sh`, `bash scripts/test-refinement.sh`,
 `./specify receipt > reports/receipt.json` before the gate.
 `./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
+## Adoption and guidance
+
+Run `./specify discover`, `./specify status`, `./specify impact --base origin/main` and
+`./specify drift` to review changes. Add `Implementation:` bindings for new production paths. Retire
+resolved historical debt with `./specify baseline --refresh`. Never expand the baseline. Keep
+command metadata, guide workflows and examples together. Regenerate the command reference with
+`node --import tsx src/cli/guidance-docs.ts --write`. After a version change run
+`./specify upgrade`, check `./specify doctor` and commit the reviewed installation changes. Run
+`bash scripts/eval-adoption.sh` and the fresh-agent trials in `docs/agent-evals.md` before a major
+release.
+
 ## Architecture and scope
 
 Specify is a spec-driven development gate for [OpenSpec](https://github.com/Fission-AI/OpenSpec).
@@ -105,58 +116,33 @@ CI runs the gate on the repository root and on `examples/counter`.
 
 ## Formal properties (Specify)
 
-OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
-work on the result.
+Use `./specify capabilities` and `./specify guide` for current commands and examples. Run
+`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. Run
+`./specify investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
+counterexample through a production caller and keep a passing control. Preview
+`./specify capture --input finding.json` before writing a proposal. Review changed paths with
+`./specify drift`.
 
-- Start with `specify guide --workflow adopt` in unfamiliar projects. Choose `design`,
-  `investigate`, `develop` or `reconcile` for the task at hand.
-- For feature discussions, show one plain rule and contrasting examples per decision. Keep
-  assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
-  with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
-  `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
-- Run `./specify guide` and `./specify investigate --deep` to investigate behavior. Confirm intent,
-  reproduce through the caller and keep a passing control. Preview
-  `./specify capture --input finding.json` before writing a proposal. Use `./specify drift` to
-  review changed paths.
-- For an HTML walkthrough, run `./specify investigate --walkthrough --deep`. Use the brief to write
-  one offline HTML file. Trace a real user action through design choices, requirements, callers and
-  counterexamples. Cite sources, distinguish declared checks from results, and flag gaps.
-- Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
-  plain lines):
-  - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`
-  - `- Formal: lean formal/<File>.lean <Namespace.theorem>`
-  - `- Formal: lean formal/P.lean P.valid challenge=formal/Approved.lean witness=P.example` compares
-    standalone proofs and a witness with a reviewed challenge.
-  - `- Formal: lemmascript src/policy.ts` checks standalone TypeScript contracts via Dafny.
-  - `- Formal: verus src/lib.rs mutation=formal/guard.json` checks a single replacement after
-    verifying the original.
-  - `- Formal: verus <source.rs>` checks a standalone Rust library with Verus contracts.
-  - `- Formal: ael .ael` checks project architecture with AEL in strict mode.
-  - `- Formal: none (<reason>)` waives a requirement that should not be modeled, such as pure
-    input/output behavior.
-- Paths are relative to the project root. Keep models and proofs in `formal/`.
-- For every Quint property that must hold, link the same property on a "before" model or mutation
-  with `expect=fails`, so a property that can never fail is caught.
-- Write liveness as a temporal property with fairness (`weakFair`). TLC is the default backend and
-  explores every reachable state within the model's constants; `backend=apalache` is bounded by
-  `max-steps`.
-- Tie each model to the code: write a conformance test that replays the traces from
-  `./specify trace export` against the implementation, and name it under the requirement with
-  `- Verify: test <test name>`. Specify reads the test reports listed in `formal/specify.json`; it
-  does not run tests.
-- Run `./specify gate` before finishing. Under the `strict` policy it fails when a check differs
-  from its expectation, a requirement has neither a link nor a waiver, a Quint property has no
-  `expect=fails` link, a `Verify:` test is missing or red, or `formal/specify.lock` is out of date.
-- After changing links or properties, run `./specify lock` and commit `formal/specify.lock`.
-  Removing a link, flipping `expect` or editing a linked property needs an OpenSpec change proposal
-  that names the requirement; never do it just to make a check pass.
-- Run `specify impact --base origin/main` to find affected requirements. Bind callers with
-  `Implementation:`, native harnesses with `Test-source:` and imported contracts with `Dependency:`.
-  Review `discover` candidates against independent intent. Attach checked `Evidence:` lines for
-  `conform`, `refine` or `mutate`. Regenerate configured receipts after fresh native runs. Change
-  intent, selectors, bounds or bindings through a matching OpenSpec delta in the same diff.
-- Use `specify audit` for independent claim review or a Meta code-proof handoff. Replay findings in
-  native tests. Keep advisory output separate from gate evidence.
-- Use any application language. Report model results, checked Rust and TypeScript contracts, static
-boundaries and tests separately. None certifies the application as a whole.
+For an offline HTML walkthrough, run `./specify investigate --walkthrough --deep`. Trace one user
+action through requirements, callers and counterexamples. Cite sources, distinguish declared checks
+from results and flag evidence gaps.
+
+Use `./specify guide --workflow design` to review contrasting examples, decisions and open
+questions. Save Markdown drafts with `./specify design --area <area> --change <name> --save`.
+Propose them for review before accepting an agreed revision with its decision source.
+
+Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
+Use `./specify impact --base origin/main` with the project's target branch to find affected
+requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,
+imported contracts with `Dependency:` and tests with `Verify: test`. Attach checked `Evidence:` for
+`conform`, `refine` or `mutate`. Include a matching OpenSpec delta in the same diff when changing
+intent, selectors, bounds or bindings. Explain any `Formal: none` waiver. For positive Quint
+properties include a negative case with `expect=fails`. Distinguish observed results from
+hypothetical counterexamples. Run native tests to refresh reports. Regenerate configured receipts
+with `./specify receipt` after fresh runs.
+
+Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
+scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to
+check installation drift.
+
 <!-- specify:end:formal-workflow -->

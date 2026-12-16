@@ -19,6 +19,8 @@ reconciliation before setup, treating discovered files as leads only.
 - **WHEN** an agent asks how to get started
 - **THEN** it receives local signals and steps for checking their meaning
 
+- Implementation: src/cli/commands/guide.ts
+
 ### Requirement: Behavior review
 
 Specify SHALL compare English rules and scenarios by OpenSpec identity and flag incomplete examples,
@@ -31,6 +33,8 @@ placeholders and inconsistent outcomes for identical inputs.
 
 - **WHEN** two examples give different outcomes for the same context and event
 - **THEN** review flags the conflict for clarification
+
+- Implementation: src/formal/design-review.ts
 
 ### Requirement: Design iterations
 
@@ -45,6 +49,8 @@ edits and leave omitted requirements alone.
 
 - **WHEN** an agent narrows a proposed exception
 - **THEN** review shows the earlier and new behavior separately from verification links
+
+- Implementation: src/cli/commands/design.ts
 
 ### Requirement: Acceptance guards
 

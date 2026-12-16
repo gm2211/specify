@@ -43,3 +43,6 @@ observed sample.
 
 - **WHEN** no event reaches a rule's premise
 - **THEN** the command reports an unwitnessed rule and exits nonzero
+
+- Implementation: src/cli/commands/observations.ts
+- Implementation: scripts/observe-exits.sh

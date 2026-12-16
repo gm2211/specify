@@ -1,0 +1,24 @@
+---
+name: specify-sdd
+description:
+  Adopt or maintain gm2211/Specify in any language. Use for OpenSpec requirements, evidence
+  discovery, formal checks, incremental adoption, and drift between code and specs.
+---
+
+Use the project's `./formal/specify` from its root. In the Specify source repository use
+`./specify`. For a new installation use the official
+[Specify release](https://github.com/gm2211/specify/releases), check the tarball against its
+SHA256SUMS, extract it and run `node package/dist/src/cli/index.js` with Node 22+. Avoid unrelated
+commands named specify.
+
+1. Read repository instructions. Run `capabilities`, then `discover`. Inspect the detected tests,
+   contracts, models and gaps. Treat inferred properties as candidates until reviewed.
+2. For new adoption follow `guide` and run `init`. For existing installations run `doctor` and
+   `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
+3. For a suspected bug run `investigate --deep`. Confirm intent, reproduce the failure through its
+   production caller and keep a passing control. Preview `capture --input finding.json` before
+   proposing a change. Use `drift` to review changed paths. For offline HTML walkthroughs, run
+   `investigate --walkthrough --deep` and follow the brief.
+4. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
+   requirement first, and link evidence from the production path. Run the project's tests and
+   `gate`. Report proof scope, tests, assumptions and gaps separately. Preserve existing checks.

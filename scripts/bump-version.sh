@@ -25,3 +25,6 @@ writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
 writeFileSync('package-lock.json', JSON.stringify(lock, null, 2) + '\n');
 console.log(next);
 JS
+node --import tsx src/cli/index.ts upgrade --quiet
+node_modules/.bin/prettier --write formal/specify.install.json >/dev/null
+node --import tsx src/cli/index.ts doctor --quiet

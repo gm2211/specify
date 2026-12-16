@@ -32,3 +32,6 @@ inconclusive or surviving cases MUST fail. The command SHALL read files only.
 
 - **WHEN** a planned mutant has no result or a linked input changes after recording
 - **THEN** the evidence cannot pass
+
+- Implementation: src/cli/commands/mutate.ts
+- Implementation: scripts/test-caller-mutations.sh

@@ -149,7 +149,11 @@ function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
     const verify = scan.verifies.filter((item) => matches(item));
     const content = requirementText(section);
     const evidence = (section.bindings ?? []).filter(
-      (b) => b.kind === 'Dependency' || b.kind === 'Evidence',
+      (b) =>
+        b.kind === 'Decision' ||
+        b.kind === 'Caller' ||
+        b.kind === 'Dependency' ||
+        b.kind === 'Evidence',
     );
     const evidenceFiles = evidence.flatMap((b) =>
       b.kind === 'Evidence' ? [b.file, b.report] : [b.file],

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sources": {
+    "eslint.config.js": "b9b5bc782fb8dbf1663107c69ffbb04685acbfe7d4fdc3406cc04227d312219c",
+    "examples/audit/clamp.mjs": "75d6c1657c50950c086ef0ebf16edf7ca7a2bd583f2a70fd44b0dc68b6a2311e",
+    "scripts/build-verdict.sh": "acd768befc155916b2780606df6d82932007796c0a2537c6d898feca8be12076",
+    "scripts/install-lemmascript.sh": "4cb3b853dab3e3cb99ba77103555f4a7574fe8fdd1a064a9ead2b49a15a96388",
+    "scripts/lint-all.sh": "507a86aa1f2c3e8a3e89bd8c04c3217cb3b5e2aabb5a8665f988b584e9c64d8c"
+  },
+  "findings": {}
+}

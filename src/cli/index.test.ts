@@ -30,15 +30,8 @@ test('CLI manifest, help and version expose the supported commands', () => {
   const names = JSON.parse(manifest.stdout).commands.map((c: { name: string }) => c.name);
   assert.deepEqual(names, [
     'init',
-    'guide',
     'design',
-    'discover',
-    'status',
-    'investigate',
-    'drift',
-    'capture',
     'audit',
-    'impact',
     'conform',
     'refine',
     'mutate',
@@ -47,6 +40,18 @@ test('CLI manifest, help and version expose the supported commands', () => {
     'gate',
     'lock',
     'trace export',
+    'discover',
+    'status',
+    'impact',
+    'drift',
+    'guide',
+    'investigate',
+    'capture',
+    'capabilities',
+    'doctor',
+    'upgrade',
+    'baseline',
+    'verify',
   ]);
   assert.equal(run(['--version']).stdout, version + '\n');
   const help = run(['--help']);
@@ -67,6 +72,8 @@ test('CLI fails closed on unknown, duplicate and malformed options', () => {
     ['--format', 'garbage', 'formal', 'check'],
     ['formal', 'check', '--timeout-ms', '0'],
     ['formal', 'check', '--tool', 'tla'],
+    ['discover', '--requirement', 'queue/Delivery'],
+    ['conform', '--observations', 'events.jsonl'],
     ['gate', '--policy', 'loose'],
     ['gate', '--hook', 'commit'],
     ['gate', '--base', 'a b'],
@@ -125,7 +132,7 @@ test('init runs openspec init, creates formal/, and manages one AGENTS.md region
     ]);
     assert.ok(existsSync(join(dir, 'formal', 'README.md')));
 
-    const second = run(['init', '--root', dir, '--openspec-bin', fake]);
+    const second = run(['init', '--root', dir, '--openspec-bin', fake, '--tools', 'claude,codex']);
     assert.equal(second.status, 0, second.stderr);
     assert.equal(JSON.parse(second.stdout).openspec, 'existing');
 
@@ -136,11 +143,12 @@ test('init runs openspec init, creates formal/, and manages one AGENTS.md region
     assert.match(agents, /Keep me\./);
     assert.match(agents, /investigate --walkthrough --deep/);
     assert.match(agents, /expect=fails/);
-    assert.match(agents, /Run `specify gate`/);
+    assert.match(agents, /Run `\.\/formal\/specify gate`/);
     assert.match(agents, /Formal: none/);
 
     // The first run initialized OpenSpec, so the project starts strict; later runs keep the file.
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'formal', 'specify.json'), 'utf8')), {
+      schemaVersion: 1,
       policy: 'strict',
       testReports: [],
     });
@@ -156,12 +164,14 @@ test('init runs openspec init, creates formal/, and manages one AGENTS.md region
     assert.deepEqual(merged.env, { A: '1' });
     assert.deepEqual(merged.hooks.Stop, [
       {
-        hooks: [{ type: 'command', command: 'specify gate --hook stop --changed --skip-verify' }],
+        hooks: [
+          { type: 'command', command: './formal/specify gate --hook stop --changed --skip-verify' },
+        ],
       },
     ]);
     assert.match(
-      readFileSync(join(dir, '.claude', 'skills', 'specify-formal-properties', 'SKILL.md'), 'utf8'),
-      /name: specify-formal-properties/,
+      readFileSync(join(dir, '.claude', 'skills', 'specify-sdd', 'SKILL.md'), 'utf8'),
+      /name: specify-sdd/,
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -193,7 +203,7 @@ function gateProject(dir: string, formalLine: string): void {
   writeFileSync(join(dir, 'formal', 'specify.json'), '{"policy":"strict"}');
 }
 
-test('gate and lock: a waived project passes once locked, and an existing project gets warn and a pre-push hook', () => {
+test('gate and lock: a waived project passes once locked, and an existing project gets incremental policy and a pre-push hook', () => {
   const dir = tempDir('specify-gate-cli-');
   try {
     gateProject(dir, '- Formal: none (covered by tests)');
@@ -214,7 +224,7 @@ test('gate and lock: a waived project passes once locked, and an existing projec
     assert.equal(JSON.parse(init.stdout).hooks.prePush, 'installed');
     assert.match(
       readFileSync(join(dir, '.git', 'hooks', 'pre-push'), 'utf8'),
-      /exec specify gate --hook pre-push --changed --skip-verify/,
+      /exec \.\/formal\/specify gate --hook pre-push --changed --skip-verify/,
     );
     assert.equal(run(['init', '--root', dir, '--skip-openspec']).status, 0);
     const again = run(['init', '--root', dir, '--skip-openspec', '--tools', 'none']);

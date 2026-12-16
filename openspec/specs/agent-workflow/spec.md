@@ -16,12 +16,14 @@ truncation.
 - Verify: test agent-workflow/Inspect a project before adoption
 - Verify: test discovery inventories
 - Implementation: src/formal/discovery.ts
+- Implementation: src/cli/commands/workflow.ts
 - Test-source: src/formal/discovery.test.ts
 
 #### Scenario: Existing project
 
 - **WHEN** a repository has tests but no OpenSpec
-- **THEN** agents can inspect candidates and the existing project starts with warning policy on init
+- **THEN** agents can inspect candidates and the existing project starts with incremental policy on
+  init
 
 ### Requirement: Capture a candidate and inspect native regression evidence
 

@@ -42,8 +42,9 @@ Restore the guard and all four cases pass. Here are the links under `Start a job
 - Verify: test worker/Start a job
 ```
 
-Why is `fails` green? The [old model](examples/snooze/formal/Worker.qnt) must produce a
-counterexample. If the rule lets that bug through, the gate closes too.
+Why is `fails` green? The rule must hold on `Worker` and produce a counterexample on the
+[old model](examples/snooze/formal/Worker.qnt) (`Before`). With that counterexample and all four
+test cases passing, the strict gate opens.
 
 ![Strict gate open. The rule holds on Worker, fails on Before and the implementation test passes.](docs/images/snooze-open.png)
 
@@ -79,14 +80,23 @@ declared dependencies. Review their meaning when they change.
 
 ## Start in your repo
 
+Ask your agent to “start using gm2211/Specify here. Map existing checks and choose one behavior to
+adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an agent that needs setup
+instructions.
+
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.2/specify-0.13.2.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.3/specify-0.13.3.tgz
+specify discover    # read-only, works before setup
 specify init
 ```
 
-Use the GitHub release above. The npm package named `specify` is unrelated. New projects start with
-`strict`. Projects with an existing `openspec/` start with `warn` so you can adopt one requirement
-at a time.
+Use the GitHub release above. The npm package named `specify` is unrelated. After setup, use the
+project's pinned `./formal/specify` in place of `specify`. Run `specify capabilities` to check its
+[commands and tools](docs/commands.md).
+
+Empty projects start with `strict`. Existing work starts with `incremental`, which keeps historical
+coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
+[Adopt one behavior at a time](docs/adoption.md) and keep your native tests and proofs.
 
 **Ask your agent to plan a feature**
 
@@ -102,10 +112,9 @@ Run `specify guide --workflow design` to [iterate on examples](docs/feature-desi
 > the smallest failure and a nearby passing case. Keep the failure as a regression test. Flag
 > inferred rules for review.
 
-Before setup, `specify discover` inventories the repo. Narrow the search with
-`specify investigate --area src/orders`. Use `specify capture --input finding.json` to
-[preview a proposal](docs/investigation.md), `specify status` to find gaps and
-`specify drift --base origin/main` to see what changed.
+Narrow the search with `specify investigate --area src/orders`. Use
+`specify capture --input finding.json` to [preview a proposal](docs/investigation.md),
+`specify status` to find gaps and `specify drift --base origin/main` to see what changed.
 
 ### Check a production caller
 
@@ -115,9 +124,10 @@ returns. Use `specify discover --observations events.jsonl` to suggest rules, th
 [finite cases](docs/refinement.md) with `specify refine` and test
 [deliberate faults](docs/mutation.md) with `specify mutate`.
 
-Run `specify impact --base origin/main` to find affected requirements and tests.
-[Bind the caller and reports](docs/impact.md) in OpenSpec and use
-[`specify receipt`](docs/receipt.md) to detect stale results.
+Run `specify impact --base origin/main` to find affected requirements and tests, or
+`specify impact --file src/orders.py` to examine one file.
+[Bind the caller and reports](docs/impact.md) under the requirement in OpenSpec. For example,
+`- Implementation: src/orders.py` records the production path.
 
 **Ask for a [system walkthrough](docs/walkthrough.md)**
 
@@ -137,19 +147,31 @@ specify lock    # review and commit formal/specify.lock with the contract
 specify gate --policy strict --base origin/main --format text
 ```
 
-Use your fetched PR base in place of `origin/main`. [Local hooks](docs/formal.md#hooks) skip test
-reports. In [CI](docs/formal.md#ci), have your `test` job upload fresh reports as the `test-reports`
-artifact, then add this job alongside it.
+Use your fetched PR base in place of `origin/main`. During incremental adoption, omit
+`--policy strict` above and `policy: strict` below to use your project's configured policy.
+
+[Local hooks](docs/formal.md#hooks) skip test reports. In [CI](docs/formal.md#ci), have your `test`
+job upload fresh reports as the `test-reports` artifact. If you've configured
+[`specify receipt`](docs/receipt.md), run it in that job and include the receipt to detect stale
+results. Add this job alongside `test`.
 
 ```yaml
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
     with:
       policy: strict
       test-reports-artifact: test-reports
 ```
+
+### Keep coverage and guidance current
+
+- Use `specify status` to choose the next gap. After closing one, review and commit the reduction
+  from `specify baseline --refresh`. Run `specify verify` for the same checks as `specify gate`.
+- Check installed guidance with `specify doctor`. From a newer release, preview
+  `specify upgrade --dry-run` before applying an upgrade. For starter workflows and update checks
+  see [installation maintenance](docs/adoption.md#keep-installations-current).
 
 ## Go deeper
 

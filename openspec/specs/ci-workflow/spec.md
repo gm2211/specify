@@ -118,6 +118,8 @@ tagged `v<version>` with the packed `specify-<version>.tgz` and its `SHA256SUMS`
 install a pinned version globally.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Implementation: src/version.ts
+- Dependency: .github/workflows/release.yml
 
 #### Scenario: Version bump merged
 
@@ -144,3 +146,10 @@ test reports and the local checkout. Running it SHALL NOT require a GitHub Actio
 - **THEN** the record is the request of 2026-12-16, "remember CI sometimes is skipped because I run
   out of cloud minutes - this should be part of local checks too (in fact CI and local checks should
   stay in sync)"
+
+- Implementation: scripts/bump-version.sh
+- Implementation: scripts/check-core.sh
+- Implementation: scripts/check-gates.mjs
+- Implementation: scripts/check-demo.mjs
+- Implementation: examples/snooze/demo.mjs
+- Implementation: examples/snooze/worker.mjs

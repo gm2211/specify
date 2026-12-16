@@ -146,6 +146,11 @@ The separate [Quint Connect replay](../verification/quint-connect/README.md) sam
 traces against the native Rust source and checks that a caller discarding the verdict is detected.
 CI feeds the TAP result to the gate alongside JUnit. Replay is sample evidence.
 
+The [shared checks](../scripts/check-core.sh) also record the packaged CLI's exit statuses with a
+simulated verifier, compare production verdicts with a finite table and challenge callers with
+deliberate faults. The gate checks these reports under their requirements and validates a
+[receipt](receipt.md) against the current checkout. The real verifiers run separately.
+
 ## Why `expect=fails`
 
 A property that can never fail passes every check. For each Quint property that must hold, keep a
@@ -171,23 +176,29 @@ expected to hold fails, the report prints the counterexample states.
 ## The gate
 
 `specify gate` is the command agents, hooks and CI run. It runs every link in the main specs and in
-each active OpenSpec change, then applies four rules. `formal/specify.json` sets how strictly:
+each active OpenSpec change. The policy in `formal/specify.json` controls enforcement.
 
 ```json
 { "policy": "strict", "testReports": ["reports/junit.xml"] }
 ```
 
-| Rule                 | Fails when                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| Coverage             | A requirement has neither a `Formal:` link nor a waiver, or has both                        |
-| Before models        | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement     |
-| Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red         |
-| Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal |
+| Rule                 | Fails when                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Coverage             | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
+| Before models        | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
+| Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red          |
+| Bound evidence       | A declared path is missing, a linked evidence check fails or the configured receipt is stale |
+| Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal  |
 
-Under `strict` each rule fails the gate. Under `warn` (the default without a config file) they are
-listed as warnings; failed checks and invalid lines fail under either policy. `specify init` writes
-`strict` for a new project and `warn` for one with existing `openspec/`, recognized source, tests,
-specs or formal artifacts. An incomplete scan also starts in `warn`.
+Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
+rules produce warnings. Failed formal checks and malformed links block all policies. Under
+`incremental` only unchanged coverage gaps recorded in the baseline get a warning. Missing or
+failing linked tests still block the full gate.
+
+`specify init` preserves existing settings. For first-time setup it selects `strict` in an empty
+project and `incremental` for existing work, an existing `openspec/` directory or an incomplete
+scan. With a baseline, new or changed source files need an `Implementation:` link under any policy.
+See [incremental adoption](adoption.md) for review and retirement rules.
 
 ```bash
 specify gate --format text                 # traceability table, then every reason it is closed
@@ -231,6 +242,22 @@ out of formatters. The test reads each state and asserts the implementation agre
 specify trace export --traces 10 --max-steps 20 --seed 1
 ```
 
+### Evidence from production callers
+
+Use [`Implementation:` and `Test-source:` bindings](impact.md) to record the actual production path
+and the test that exercises it. Add an `Evidence:` line for a native report and a reviewed plan. For
+instance, Specify tests whether its CLI propagates the verified verdict to its exit code.
+
+```markdown
+- Evidence: conform formal/exit-rules.json reports/exit.jsonl
+```
+
+Your test job captures [observations](observations.md), [finite cases](refinement.md) or
+[mutations](mutation.md) in any application language. The gate checks those recorded executions
+against reviewed expectations. If you configure a [receipt](receipt.md), create it in the same job
+after the reports and transfer all of them together. The receipt can detect changes after capture.
+It cannot establish that the test exercised the right implementation.
+
 ### Caching and concurrency
 
 Verus, LemmaScript, Lean Comparator and AEL run uncached even with `--changed`. A passing Quint or
@@ -262,20 +289,20 @@ specs, and compares the specs with the lock at the base ref. Each of these is a 
 [Lock v2](impact.md) also tracks changes to intent, tests, reviewed plans, bindings, declared
 dependencies, whole Quint files and exploration parameters. Review and regenerate v1 locks once.
 
-A weakening is allowed only when an active or archived OpenSpec delta changed in the same diff names
-the requirement in its delta specs. That turns "the agent quietly relaxed the property" into a
-proposal a person reviews. Locally the base is `HEAD`, so uncommitted weakening is caught; CI passes
-the pull request's base branch, so committing does not hide it.
+A weakening requires an active or archived OpenSpec delta that names the requirement and changes in
+the same diff. Locally the default base is `HEAD`. Use `--base origin/main` to include committed
+changes. For pull requests the reusable workflow compares the proposed merge against its first
+parent, the base revision used for that merge.
 
 ### Hooks
 
-`specify init` installs two hooks that run `gate --changed --skip-verify`:
+`specify init` can install two hooks. Both run `gate --changed --skip-verify`.
 
-- A Claude Code Stop hook in `.claude/settings.json` (`--hook stop`). When the gate is closed it
-  exits 2 and the agent receives the report and keeps working. It blocks once per attempt to finish,
-  so an agent cannot loop forever on a failure it cannot fix; CI remains the hard gate.
-- `.git/hooks/pre-push` (`--hook pre-push`), only when the project has no pre-push hook and no
-  `core.hooksPath`. Otherwise add the command to your own hook.
+- When Claude Code is selected, `init` adds a Stop hook to `.claude/settings.json` (`--hook stop`).
+  A closed gate exits 2 so the agent receives the report and can keep working. The hook blocks only
+  once per attempt to finish. CI still enforces the full gate.
+- `init` adds `.git/hooks/pre-push` (`--hook pre-push`) only in a local `.git` directory without a
+  custom pre-push hook or `core.hooksPath`. Otherwise add the command to your own hook.
 
 In hook mode a check whose tool is not installed is a warning, not a failure.
 
@@ -294,14 +321,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
     with: # all optional
       root: .
       tools: auto
-      policy: '' # strict or warn; empty uses formal/specify.json
+      policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.2 # keep equal to the tag above
+      specify-ref: v0.13.3 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -313,12 +340,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.3
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -345,7 +372,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
     with: { test-reports-artifact: test-reports }
 ```
 

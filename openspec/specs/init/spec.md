@@ -8,11 +8,12 @@
 
 ### Requirement: Set up OpenSpec
 
-Init SHALL run `openspec init --tools <tools> .` (default `claude`) in the project root when
+Init SHALL run `openspec init --tools <tools> .` (default `claude,codex`) in the project root when
 `openspec/` does not exist, using `openspec` on PATH or a pinned `@fission-ai/openspec` through npx,
-and SHALL leave an existing `openspec/` untouched. `--skip-openspec` skips this step.
+and SHALL preserve existing specs. `--skip-openspec` skips this step.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Implementation: src/cli/commands/init.ts
 
 #### Scenario: New project
 
@@ -26,8 +27,8 @@ and SHALL leave an existing `openspec/` untouched. `--skip-openspec` skips this 
 
 ### Requirement: Formal folder
 
-Init SHALL create `formal/` with a short README explaining `Formal:` lines, without overwriting an
-existing README.
+Init SHALL create `formal/` with a short README pointing to the current guide, without overwriting
+an existing README.
 
 - Formal: none (file setup behavior, covered by unit tests)
 
@@ -56,36 +57,35 @@ SHALL cover links, waivers, before models, `Verify:` lines, the gate and the loc
 - **WHEN** AGENTS.md contains a `spec-workflow` region from Specify 0.7
 - **THEN** that region is removed and surrounding text is kept
 
+- Implementation: src/init/agents.ts
+- Implementation: src/init/managed-regions.ts
+
 ### Requirement: Claude Code skill
 
-When the OpenSpec tools include `claude` (the default) or `all`, init SHALL install the bundled
-`specify-formal-properties` skill at `.claude/skills/specify-formal-properties/SKILL.md`, replacing
-an older copy.
+By default init SHALL install `specify-sdd` in `.claude/skills` and `.agents/skills`. The portable
+skill SHALL consult the installed CLI. `--tools none` uses repository instructions alone for agent
+guidance.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Verify: test init/Portable bootstrap
 
 #### Scenario: Default tools
 
-- **WHEN** `specify init` runs without `--tools`
-- **THEN** the skill file exists under `.claude/skills/`
+- **WHEN** `specify init` runs without `--tools` on first installation
+- **THEN** the Claude and Codex skills match the packaged skill
 
 ### Requirement: Gate policy file
 
-Init SHALL create `formal/specify.json` when it is absent, with the `strict` policy for new projects
-and the `warn` policy when `openspec/` or recognizable source, test, spec or formal files already
-existed, and SHALL leave an existing file untouched.
+Init SHALL preserve existing configuration. A new configuration SHALL use version 1 with strict
+policy for empty projects and incremental policy when discovery finds existing work.
 
 - Formal: none (file setup behavior, covered by unit tests)
-
-#### Scenario: New project
-
-- **WHEN** init runs in an empty directory
-- **THEN** `formal/specify.json` sets `"policy": "strict"`
+- Verify: test adoption/Greenfield
 
 #### Scenario: Existing project
 
-- **WHEN** init runs where `openspec/` or project source already exists, or inventory is incomplete
-- **THEN** `formal/specify.json` sets `"policy": "warn"`
+- **WHEN** init runs on existing code without OpenSpec
+- **THEN** `formal/specify.json` sets `"policy": "incremental"`
 
 ### Requirement: Agent Stop hook
 
@@ -107,6 +107,7 @@ the project is a git repository with no pre-push hook and no `core.hooksPath`, a
 or edit an existing hook.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Implementation: src/init/hooks.ts
 
 #### Scenario: Project with its own hook
 
@@ -115,12 +116,13 @@ or edit an existing hook.
 
 ### Requirement: Agent command
 
-The managed instructions SHALL name the command agents run: `./specify` when the project has that
-wrapper, `npx specify` when `package.json` depends on `specify`, and `specify` otherwise.
+The managed instructions SHALL name `./specify` in Specify itself and use the pinned
+`./formal/specify` launcher for other projects.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Verify: test init/Release integrity
 
 #### Scenario: Global install
 
-- **WHEN** the project has neither the wrapper nor a dependency
-- **THEN** the instructions say to run `specify gate`
+- **WHEN** the project has no local CLI
+- **THEN** the instructions say to run `./formal/specify gate`

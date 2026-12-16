@@ -42,3 +42,6 @@ build artifact. Missing, stale or out-of-project inputs SHALL fail.
 
 - **WHEN** a caller or embedded module changes without regenerating the report
 - **THEN** the comparison fails even if the recorded outcomes still match
+
+- Implementation: src/cli/commands/refine.ts
+- Implementation: scripts/test-refinement.sh

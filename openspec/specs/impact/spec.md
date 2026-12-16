@@ -28,6 +28,8 @@ bindings, reviewed plans, dependencies, model helpers and exploration bounds, ev
 - **WHEN** an implementation or test file changes without a change to the contract
 - **THEN** impact requests fresh evidence and the contract can stay unchanged
 
+- Implementation: src/cli/commands/impact.ts
+
 ### Requirement: Fresh native evidence
 
 A strict gate SHALL reject missing bound files, unsuccessful requirement-specific evidence or a
@@ -45,3 +47,6 @@ validation until native tests have run.
 
 - **WHEN** a tester changes an implementation after writing the receipt
 - **THEN** the strict gate requests a fresh run
+
+- Implementation: src/formal/bindings.ts
+- Implementation: src/cli/commands/receipt.ts

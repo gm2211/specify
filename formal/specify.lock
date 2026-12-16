@@ -1,6 +1,36 @@
 {
   "version": 2,
   "requirements": {
+    "adoption/Agent evaluations": {
+      "waived": "fixture and agent evaluation"
+    },
+    "adoption/Greenfield": {
+      "waived": "setup and migration"
+    },
+    "adoption/Guidance stays current": {
+      "waived": "CLI documentation tests"
+    },
+    "adoption/Impact": {
+      "waived": "Git diff and report integration"
+    },
+    "adoption/Incremental coverage": {
+      "links": [
+        {
+          "link": "lemmascript src/formal/debt-policy.ts",
+          "expect": "holds",
+          "definition": "file:086e244c54418376"
+        }
+      ]
+    },
+    "adoption/Read-only discovery": {
+      "waived": "filesystem and history heuristics"
+    },
+    "adoption/Setup maintenance": {
+      "waived": "installation and release integration"
+    },
+    "adoption/Source budget": {
+      "waived": "Git and filesystem comparisons"
+    },
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
@@ -278,6 +308,9 @@
     "product-direction/Check production behavior": {
       "waived": "product decision"
     },
+    "product-direction/Continuous discovery and incremental adoption": {
+      "waived": "product direction"
+    },
     "product-direction/Encode properties formally": {
       "waived": "product decision"
     },
@@ -310,6 +343,135 @@
     }
   },
   "review": {
+    "adoption/Agent evaluations": {
+      "intent": "f73c8f7f432d9923",
+      "tests": [
+        "guide topics work without a project and reject misspellings",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation scripts/eval-adoption.sh",
+        "Test-source src/cli/guidance.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Greenfield": {
+      "intent": "5b1020f5cc6563e8",
+      "tests": [
+        "adoption/Greenfield",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Decision openspec/specs/product-direction/spec.md",
+        "Implementation src/cli/commands/adoption.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Guidance stays current": {
+      "intent": "c4583dd009d2e944",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "the guide rejects stale options, commands and topics"
+      ],
+      "bindings": [
+        "Implementation src/cli/commands-manifest.ts",
+        "Implementation src/cli/guidance-docs.ts",
+        "Implementation src/cli/guidance.ts",
+        "Implementation src/cli/types.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Impact": {
+      "intent": "364d40ea79b2975b",
+      "tests": [
+        "adoption/Impact",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Caller src/cli/commands/adoption.ts",
+        "Implementation src/formal/adoption.ts",
+        "Test-source src/cli/adoption.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Incremental coverage": {
+      "intent": "bbd3d9098b8c2b4e",
+      "tests": [
+        "adoption/Incremental coverage",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Caller src/formal/baseline.ts",
+        "Caller src/formal/gate.ts",
+        "Implementation src/formal/debt-policy.ts",
+        "Test-source src/cli/adoption.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Read-only discovery": {
+      "intent": "c8624b800c78fdbe",
+      "tests": [
+        "discovery ranks inferred properties and distinguishes evidence across subsystems",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/inventory-candidates.ts",
+        "Implementation src/formal/inventory.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Setup maintenance": {
+      "intent": "9ff8cc8c46c5295c",
+      "tests": [
+        "init/Installation drift",
+        "init/Release integrity",
+        "init/Upgrade safety",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/init/installation.ts",
+        "Implementation src/init/launcher.ts",
+        "Implementation src/init/updater.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Source budget": {
+      "intent": "fee78cc8165482a6",
+      "tests": [
+        "adoption/Source budget",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/baseline.ts",
+        "Implementation src/formal/git.ts",
+        "Test-source src/cli/adoption.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "agent-audit/Advisory handoff": {
       "intent": "d5c25118dd5bbe77",
       "tests": [
@@ -318,6 +480,9 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/audit.ts",
+        "Implementation src/formal/audit-brief.ts",
+        "Implementation src/formal/audit.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -357,7 +522,7 @@
       "models": []
     },
     "agent-workflow/Inspect a project before adoption": {
-      "intent": "8dbf99054531769c",
+      "intent": "80728de3a3a0db71",
       "tests": [
         "agent-workflow/Inspect a project before adoption",
         "discovery inventories",
@@ -365,6 +530,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/workflow.ts",
         "Implementation src/formal/discovery.ts",
         "Test-source src/formal/discovery.test.ts",
         "receipt: reports/receipt.json"
@@ -436,6 +602,12 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation examples/snooze/demo.mjs",
+        "Implementation examples/snooze/worker.mjs",
+        "Implementation scripts/bump-version.sh",
+        "Implementation scripts/check-core.sh",
+        "Implementation scripts/check-demo.mjs",
+        "Implementation scripts/check-gates.mjs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -451,7 +623,11 @@
     "ci-workflow/Release tarballs": {
       "intent": "64fb8f006377cc89",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Dependency .github/workflows/release.yml 2ab5bfed443a6923c609c028c03c720c0d30937fc4e6758a7cf311f081ce2b70",
+        "Implementation src/version.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -490,6 +666,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/guide.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -503,6 +680,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/formal/design-review.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -516,6 +694,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/design.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -529,6 +708,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/formal/comparator.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -542,6 +722,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Decision .ael/system.k",
+        "Implementation src/formal/ael.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -550,7 +732,10 @@
     "formal-check/Caller-owned tools": {
       "intent": "704629178a927f7e",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/process.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -570,6 +755,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Caller src/cli/commands/formal-check.ts",
+        "Dependency src/formal/verdict.generated.ts 39cf39321dac3e1e9e25dede658d149d059971be44eb74fe05d8e6d58b61fc1e",
         "Implementation src/formal/check.ts",
         "Implementation src/formal/verdict.rs",
         "Test-source scripts/test-caller-mutations.sh",
@@ -590,7 +777,11 @@
     "formal-check/Formal lines link checks to requirements": {
       "intent": "d216b107d11bbbbe",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/openspec.ts",
+        "Implementation src/formal/types.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -604,7 +795,10 @@
     "formal-check/Lean theorems": {
       "intent": "cf01178dd25dfdbb",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/lean.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -645,6 +839,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/formal/quint.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -661,6 +856,7 @@
       ],
       "bindings": [
         "Implementation src/cli/commands/formal-check.ts",
+        "Implementation src/cli/exit-codes.ts",
         "Implementation src/cli/index.ts",
         "Implementation src/formal/check.ts",
         "Implementation src/formal/verdict.rs",
@@ -668,6 +864,7 @@
         "Test-source scripts/test-caller-mutations.sh",
         "Test-source scripts/test-refinement.sh",
         "Test-source src/cli/exit.test.ts",
+        "Test-source src/cli/index.test.ts",
         "Test-source src/formal/conformance.test.ts",
         "conform formal/exit-rules.json reports/exit.jsonl 5fba96b9723b4037b9a99d586a8c708ddf7297f4fefd1c0d4143f58e6eb685b8",
         "mutate formal/mutations.json reports/mutations.json 18b2bf0cced44cadce13e91784647f40235b73447b25f854639af47427589cdc",
@@ -682,21 +879,32 @@
     "formal-check/Rust verification": {
       "intent": "5bc4baa1bbefec52",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/rust-source.ts",
+        "Implementation src/formal/verus.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "formal-check/TypeScript verification": {
       "intent": "034025ad68d79d5c",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/lemmascript.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Active changes are checked": {
       "intent": "ba2a33f81a8ae682",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Caller src/cli/commands/gate.ts",
+        "Implementation src/formal/gate.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -731,33 +939,45 @@
     "gate/Coverage policy": {
       "intent": "a1a21ee32d81432d",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/policy.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Drift lock": {
       "intent": "ef8067da2814c043",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/lock.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Hook mode": {
       "intent": "1ac7d7811f4f580e",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/cli/commands/gate.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Passing checks are cached": {
       "intent": "30022ca82ee2fe10",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/cache.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Policy strictness": {
-      "intent": "a94aca3628d486b1",
+      "intent": "838e195ffd0db563",
       "tests": [
         "Policy strictness puts invalid Verify links",
         "report: reports/junit.xml",
@@ -765,6 +985,9 @@
         "strict gate: closes on policy findings"
       ],
       "bindings": [
+        "Caller src/formal/gate.ts",
+        "Implementation src/formal/config.ts",
+        "Implementation src/formal/policy-strictness.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -778,6 +1001,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation verification/quint-connect/verdict.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -786,21 +1010,32 @@
     "gate/Trace export": {
       "intent": "2a5896611ef7c5f7",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/trace.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Traceability report": {
       "intent": "dcb1db5d2fcc9c5e",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/cli/field-selector.ts",
+        "Implementation src/cli/output.ts",
+        "Implementation src/formal/report.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Verify links read test reports": {
       "intent": "f3dbdb7b58afc501",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/formal/verify.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -819,6 +1054,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/impact.ts",
         "Implementation src/formal/impact.ts",
         "Implementation src/formal/lock.ts",
         "Test-source src/formal/impact.test.ts",
@@ -836,6 +1072,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/cli/commands/receipt.ts",
+        "Implementation src/formal/bindings.ts",
         "Implementation src/formal/evidence.ts",
         "Implementation src/formal/receipt.ts",
         "Test-source src/formal/impact.test.ts",
@@ -845,9 +1083,15 @@
       "models": []
     },
     "init/Agent command": {
-      "intent": "76efe7f51ad316c9",
-      "tests": [],
-      "bindings": [],
+      "intent": "c110e06b2f34505c",
+      "tests": [
+        "init/Release integrity",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -859,23 +1103,35 @@
       "models": []
     },
     "init/Claude Code skill": {
-      "intent": "04eddc63000e8a85",
-      "tests": [],
-      "bindings": [],
+      "intent": "afc9aabef2c61a8a",
+      "tests": [
+        "init/Portable bootstrap",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "init/Formal folder": {
-      "intent": "415d78565034c153",
+      "intent": "d6d0fea6dc5e88e1",
       "tests": [],
       "bindings": [],
       "bounds": [],
       "models": []
     },
     "init/Gate policy file": {
-      "intent": "8292e0c4218feba2",
-      "tests": [],
-      "bindings": [],
+      "intent": "75babbcd37a8c6e6",
+      "tests": [
+        "adoption/Greenfield",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -887,6 +1143,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/init/agents.ts",
+        "Implementation src/init/managed-regions.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -897,14 +1155,20 @@
     "init/Pre-push hook": {
       "intent": "31fcfacf0bdb8b6a",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/init/hooks.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "init/Set up OpenSpec": {
-      "intent": "e3c5a15299ef4457",
+      "intent": "1489f93b69b53604",
       "tests": [],
-      "bindings": [],
+      "bindings": [
+        "Implementation src/cli/commands/init.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -916,6 +1180,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation scripts/test-caller-mutations.sh",
+        "Implementation src/cli/commands/mutate.ts",
         "Implementation src/formal/mutants.ts",
         "Test-source src/formal/mutants.test.ts",
         "receipt: reports/receipt.json"
@@ -946,6 +1212,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation scripts/observe-exits.sh",
+        "Implementation src/cli/commands/observations.ts",
         "Implementation src/formal/observations.ts",
         "Test-source src/formal/observations.test.ts",
         "receipt: reports/receipt.json"
@@ -981,6 +1249,13 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Continuous discovery and incremental adoption": {
+      "intent": "832bcc2976ceaff6",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Encode properties formally": {
       "intent": "57434ee0ec44c3bf",
       "tests": [],
@@ -989,7 +1264,7 @@
       "models": []
     },
     "product-direction/Enforce spec-driven development": {
-      "intent": "cbca7ab6b0cb36f4",
+      "intent": "0606197ea237b1bb",
       "tests": [],
       "bindings": [],
       "bounds": [],
@@ -1051,6 +1326,8 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation scripts/test-refinement.sh",
+        "Implementation src/cli/commands/refine.ts",
         "Implementation src/formal/refinement.ts",
         "Test-source src/formal/refinement.test.ts",
         "receipt: reports/receipt.json"

@@ -20,22 +20,40 @@ export interface FormalReference {
 }
 
 export type Binding =
-  | { kind: 'Implementation' | 'Test-source' | 'Dependency'; file: string }
+  | { kind: 'Implementation' | 'Test-source' | 'Dependency' | 'Caller' | 'Decision'; file: string }
   | { kind: 'Evidence'; tool: 'refine' | 'mutate' | 'conform'; file: string; report: string };
 
 function parseBinding(item: string, source: FormalSource): Binding | undefined {
   const match =
-    /^(?:\*\*|__)?(Implementation|Test-source|Test-file|Dependency|Evidence):(?:\*\*|__)?\s*(.*)$/.exec(
+    /^(?:\*\*|__)?(Implementation|Test-source|Test-file|Dependency|Caller|Decision|Evidence):(?:\*\*|__)?\s*(.*)$/.exec(
       item,
     );
   if (!match) return;
-  const [, kind, body] = match;
+  const [, kind, raw] = match;
+  const body = raw.trim();
+  const file = unquote(body).replace(/^(\.\/)+/, '');
+  const quoted = body.startsWith('`') && body.endsWith('`');
+  if (kind !== 'Evidence' && !quoted) {
+    // Keep ordinary prose and external URLs out of the file graph.
+    if (/^[a-z]+:\/\//i.test(body) || (/\s/.test(body) && !/[/.]/.test(body))) return;
+    if (
+      ['Dependency', 'Caller', 'Decision'].includes(kind) &&
+      (!/[/.]/.test(body.split(/\s+/)[0]) ||
+        /^(?:[Nn]ode|Express|Next|Vue|Nuxt)\.js$/.test(body) ||
+        (/^v?\d+\./.test(body) &&
+          body
+            .split('.')
+            .slice(1)
+            .every((part) => /^\d+$/.test(part))))
+    )
+      return;
+  }
   if (kind === 'Implementation' || kind === 'Test-source' || kind === 'Test-file') {
     // Keep the investigation workflow's quoted paths and legacy Test-file spelling.
     // Drift must be able to report invalid paths. The gate validates them before reading.
     return {
       kind: kind === 'Implementation' ? kind : 'Test-source',
-      file: body.replace(/^`(.*)`$/, '$1'),
+      file,
     };
   }
   const fields = body.split(/\s+/);
@@ -51,8 +69,12 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
       safe(report)
     )
       return { kind, tool, file, report };
-  } else if (kind === 'Dependency' && fields.length === 1 && safe(body))
-    return { kind, file: body };
+  } else if (
+    (kind === 'Dependency' || kind === 'Caller' || kind === 'Decision') &&
+    (quoted || fields.length === 1) &&
+    safe(file)
+  )
+    return { kind, file };
   throw new Error(
     `${source.file}:${source.line}: invalid ${kind} binding, use project-relative file paths`,
   );
@@ -110,7 +132,11 @@ export function findSpecFiles(specsDir: string): string[] {
  * change adds or modifies replaces the main one's links, and one it removes disappears.
  */
 export function scanOpenSpec(root: string, change?: string): OpenSpecScan {
-  const main = scanSpecsDir(root, path.join(root, 'openspec', 'specs'));
+  const specs = path.join(root, 'openspec', 'specs');
+  const main =
+    !fs.existsSync(specs) && fs.existsSync(path.join(root, 'formal', 'specify.baseline.json'))
+      ? scanSpecMarkdown('', '.', '')
+      : scanSpecsDir(root, specs);
   if (!change) return main;
   if (!/^[\w.-]+$/.test(change) || change === 'archive') {
     throw new Error(`Invalid change name: ${change}`);

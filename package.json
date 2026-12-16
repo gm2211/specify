@@ -1,6 +1,6 @@
 {
   "name": "specify",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "description": "OpenSpec verification gate for Quint, Lean, Verus, LemmaScript, AEL and test reports",
   "type": "module",
   "bin": {
@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier . --check",
     "format:write": "prettier . --write",
-    "quality": "npm run typecheck && npm run lint && npm run format && npm run lint:readme",
+    "quality": "npm run typecheck && npm run lint && npm run format && node --import tsx src/cli/guidance-docs.ts --check && npm run lint:readme",
     "lint:readme": "node --test scripts/readme.test.mjs",
     "check:core": "bash scripts/check-core.sh",
     "check": "npm run check:core && node scripts/check-gates.mjs",

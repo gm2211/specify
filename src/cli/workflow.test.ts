@@ -142,7 +142,7 @@ test('agent-workflow/Inspect a project before adoption', (t) => {
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
   assert.equal(
     JSON.parse(fs.readFileSync(path.join(root, 'formal/specify.json'), 'utf8')).policy,
-    'warn',
+    'incremental',
   );
 });
 
@@ -383,7 +383,7 @@ test('agent-workflow/Inspect a project before adoption despite incomplete invent
   report(['init', '--root', root, '--skip-openspec', '--tools', 'none']);
   assert.equal(
     JSON.parse(fs.readFileSync(path.join(root, 'formal/specify.json'), 'utf8')).policy,
-    'warn',
+    'incremental',
   );
 });
 
@@ -413,7 +413,7 @@ test('agent-workflow/Inspect a project before adoption with an unreadable direct
     report(['init', '--root', root, '--skip-openspec', '--tools', 'none']);
     assert.equal(
       JSON.parse(fs.readFileSync(path.join(root, 'formal/specify.json'), 'utf8')).policy,
-      'warn',
+      'incremental',
     );
   } finally {
     fs.chmodSync(folder, 0o700);

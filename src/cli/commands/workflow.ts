@@ -1,5 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { guideReport, renderWorkflow } from '../guidance.js';
+import { adoptionReport, formatAdoption } from '../../formal/adoption.js';
+import { inventory as projectInventory, formatInventory } from '../../formal/inventory.js';
 import { capture, template } from '../../formal/capture.js';
 import { discover, type Discovery } from '../../formal/discovery.js';
 import { impact, type Impact } from '../../formal/drift.js';
@@ -69,11 +72,26 @@ export function workflow(name: string, options: Map<string, string>, ctx: CliCon
     );
     return 0;
   };
-  if (name === 'guide')
+  if (name === 'guide') {
+    const guide = guideReport();
+    const project = projectInventory(root);
+    const observation = {
+      maturity: project.maturity,
+      languages: project.languages,
+      existing: project.existing,
+      partial: project.truncated,
+    };
     return show(
-      { steps, template },
-      steps.join('\n\n') + '\n\nfinding.json\n' + JSON.stringify(template, null, 2),
+      { ...guide, project: observation, steps: [...guide.steps, ...steps], template },
+      renderWorkflow(guide) +
+        '\n\nProject: ' +
+        observation.maturity +
+        '\n\n' +
+        steps.join('\n\n') +
+        '\n\nfinding.json\n' +
+        JSON.stringify(template, null, 2),
     );
+  }
   if (!fs.statSync(root).isDirectory()) throw new Error('Expected a project directory');
   if (name === 'capture') {
     const input = options.get('--input');
@@ -97,14 +115,43 @@ export function workflow(name: string, options: Map<string, string>, ctx: CliCon
   }
   if (name === 'discover') {
     const data = discover(root, scope);
-    return show(data, inventoryText(data));
+    if (scope.area || scope.changed) return show(data, inventoryText(data));
+    const inventory = projectInventory(root);
+    return show(
+      {
+        ...data,
+        inventory,
+        maturity: inventory.maturity,
+        subsystems: inventory.subsystems,
+        truncated: inventory.truncated || data.truncated,
+      },
+      formatInventory(inventory) + '\n' + inventoryText(data),
+    );
   }
   if (name === 'drift') {
     const data = impact(root, base);
-    return show(data, driftText(data));
+    const adoption = adoptionReport(root, { base, requirement: focus.requirement });
+    const requirements = data.requirements
+      .filter((row) => !focus.requirement || row.requirementId === focus.requirement)
+      .map((row) => ({ ...adoption.requirements.find((r) => r.id === row.requirementId), ...row }));
+    const drift = { ...data, requirements, affectedIds: requirements.map((r) => r.requirementId) };
+    return show(
+      { ...adoption, ...drift, adoption },
+      driftText(drift) + '\n' + formatAdoption(name, adoption),
+    );
   }
   const state = status(root, focus);
-  if (name === 'status') return show(state, statusText(state));
+  if (name === 'status') {
+    const adoption = adoptionReport(root, { base, ...focus });
+    const requirements = state.requirements.map((row) => ({
+      ...adoption.requirements.find((r) => r.id === row.requirementId),
+      ...row,
+    }));
+    return show(
+      { ...adoption, ...state, requirements },
+      statusText(state) + '\n' + formatAdoption(name, adoption),
+    );
+  }
   const inventory = discover(root, scope);
   const result = investigate(
     state,

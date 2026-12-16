@@ -1,26 +1,25 @@
 #!/usr/bin/env node
-import { COMMANDS } from './commands-manifest.js';
+import { COMMANDS, globalValues, globalFlags } from './commands-manifest.js';
 import { detectOutputFormat } from './output.js';
 import { ExitCode } from './exit-codes.js';
 import type { CliContext, OutputFormat } from './types.js';
 
 import { version } from '../version.js';
+import { start, inspect } from './commands/adoption.js';
+import { guide, capabilities, registry } from './guidance.js';
+import { doctor, upgrade } from './commands/init.js';
 import { impact } from './commands/impact.js';
 import { receipt } from './commands/receipt.js';
 import { mutate } from './commands/mutate.js';
 import { refine } from './commands/refine.js';
 import { discover, conform } from './commands/observations.js';
-import { init } from './commands/init.js';
 import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
-import { guide } from './commands/guide.js';
+import { guide as projectGuide } from './commands/guide.js';
 import { design } from './commands/design.js';
 export { COMMANDS };
-
-const globalValues = new Set(['--format', '--output-format', '--fields']);
-const globalFlags = new Set(['--json', '--quiet', '-q']);
 
 function parse(args: string[], valueFlags: Set<string>, flags: Set<string>): Map<string, string> {
   const values = new Map<string, string>();
@@ -61,13 +60,7 @@ async function main(args: string[]): Promise<number> {
     return 0;
   }
   if (args.length === 0) {
-    process.stdout.write(
-      JSON.stringify({
-        commands: COMMANDS,
-        global_options: [...globalValues, ...globalFlags],
-        exit_codes: ExitCode,
-      }) + '\n',
-    );
+    process.stdout.write(JSON.stringify(registry()) + '\n');
     return 0;
   }
   if (args.includes('--help') || args.includes('-h')) {
@@ -105,6 +98,7 @@ async function main(args: string[]): Promise<number> {
   if (!command) {
     throw new Error(`Unknown or removed command: ${name}. See docs/migration-0.8.md`);
   }
+  const topic = name === 'guide' && rest[0] && !rest[0].startsWith('-') ? rest.shift() : undefined;
   const options = parse(
     rest,
     new Set(
@@ -118,8 +112,12 @@ async function main(args: string[]): Promise<number> {
   const selection = { root: get('--root'), requirement: get('--requirement') };
   switch (command.name) {
     case 'guide':
+      if (topic && options.has('--workflow')) {
+        throw new Error('Choose either a guide topic or --workflow.');
+      }
+      if (topic) return guide(topic, ctx);
       if (!options.size) return workflow(command.name, options, ctx);
-      return guide({ root: get('--root'), workflow: get('--workflow') }, ctx);
+      return projectGuide({ root: selection.root, workflow: get('--workflow') }, ctx);
     case 'design':
       return design(
         {
@@ -136,7 +134,7 @@ async function main(args: string[]): Promise<number> {
         ctx,
       );
     case 'impact':
-      return impact({ root: selection.root, base: get('--base') }, ctx);
+      return impact({ ...selection, base: get('--base'), file: get('--file') }, ctx);
     case 'receipt':
       return receipt({ root: selection.root }, ctx);
     case 'mutate':
@@ -190,6 +188,22 @@ async function main(args: string[]): Promise<number> {
         },
         ctx,
       );
+    case 'capabilities':
+      return capabilities(ctx);
+    case 'doctor':
+      return doctor({ root: get('--root') }, ctx);
+    case 'upgrade':
+      return upgrade(
+        {
+          root: get('--root'),
+          dryRun: options.has('--dry-run'),
+          allowBreaking: options.has('--allow-breaking'),
+        },
+        ctx,
+      );
+    case 'baseline':
+      return inspect({ root: selection.root, refresh: options.has('--refresh') }, ctx);
+    case 'verify':
     case 'gate':
       return gate(
         {
@@ -228,10 +242,11 @@ async function main(args: string[]): Promise<number> {
         ctx,
       );
     case 'init':
-      return init(
+      return start(
         {
           root: get('--root'),
           agents: get('--agents'),
+          ci: options.has('--ci'),
           tools: get('--tools'),
           openspecBin: get('--openspec-bin'),
           skipOpenspec: options.has('--skip-openspec'),

@@ -1,3 +1,4 @@
+import { assessBaseline } from './baseline.js';
 import { checkBindings, type BoundResult } from './evidence.js';
 import { checkReceipt } from './receipt.js';
 import { verifyFailureBlocksGate } from './policy-strictness.js';
@@ -93,11 +94,12 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const root = path.resolve(options.root);
   const config = loadConfig(root);
   const policy = options.policy ?? config.policy;
-  const strict = policy === 'strict';
+  const strict = policy !== 'warn';
   const scan = scanOpenSpec(root);
   const changed = changedFiles(root, options.base);
 
   // Main specs, then the delta specs of every active change.
+
   const pending: Array<{ ref: FormalReference; change?: string }> = scan.references.map((ref) => ({
     ref,
   }));
@@ -108,12 +110,19 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     const overlay = scanOpenSpec(root, change);
     const fromChange = <T extends { source: { file: string } }>(items: T[]): T[] =>
       items.filter((item) => item.source.file.startsWith(FROM_CHANGE));
+
     pending.push(...fromChange(overlay.references).map((ref) => ({ ref, change })));
     sections.push(...fromChange(overlay.requirements));
     verifyLinks.push(...fromChange(overlay.verifies));
     const known = new Set(findings.map((finding) => `${finding.rule}\n${finding.requirementId}`));
     for (const finding of evaluatePolicy(overlay)) {
-      if (!known.has(`${finding.rule}\n${finding.requirementId}`)) {
+      if (
+        (policy === 'incremental' &&
+          fromChange(overlay.requirements).some(
+            (r) => r.requirementId === finding.requirementId,
+          )) ||
+        !known.has(`${finding.rule}\n${finding.requirementId}`)
+      ) {
         findings.push({ ...finding, change });
       }
     }
@@ -200,8 +209,17 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     }
   }
 
-  const failures: string[] = [];
-  const warnings: string[] = [];
+  const baseline = assessBaseline(
+    root,
+    scan,
+    options.base ?? 'HEAD',
+    policy === 'incremental',
+    sections
+      .slice(scan.requirements.length)
+      .filter((r) => !findings.some((f) => f.change && f.requirementId === r.requirementId)),
+  );
+  const failures: string[] = [...baseline.errors];
+  const warnings: string[] = [...baseline.warnings];
   const policyProblem = (message: string): void => {
     (strict ? failures : warnings).push(message);
   };
@@ -227,7 +245,9 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   }
   for (const finding of findings) {
     const scope = finding.change ? ` (change ${finding.change})` : '';
-    policyProblem(`${finding.requirementId}${scope}: ${finding.message}`);
+    const message = `${finding.requirementId}${scope}: ${finding.message}`;
+    if (baseline.grandfathered(finding)) warnings.push('Baseline gap: ' + message);
+    else policyProblem(message);
   }
   for (const entry of verify) {
     if (entry.ok) continue;
@@ -252,6 +272,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const requirements = new Set(scan.requirementIds).size;
   if (
     requirements &&
+    policy !== 'incremental' &&
     !results.length &&
     !scan.waivers.length &&
     !(pending.length - byTool.length)

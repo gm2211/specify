@@ -144,3 +144,23 @@ export function fileAtRef(root: string, ref: string, file: string): string | und
   if (content === undefined) throw new Error('Cannot read ' + file + ' at ' + ref);
   return content;
 }
+
+export function revision(root: string, ref = 'HEAD'): string | undefined {
+  if (!/^[\w./@^~][\w./@^~-]*$/.test(ref)) return undefined;
+  return advisoryGit(root, ['rev-parse', '--verify', `${ref}^{commit}`])?.trim();
+}
+
+export function workingFiles(root: string): string[] | undefined {
+  if (advisoryGit(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') return;
+  const output = advisoryGit(root, [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    '.',
+  ]);
+  if (output === undefined) throw new Error('Could not enumerate project files');
+  return [...new Set(lines(output))].sort();
+}
