@@ -237,6 +237,9 @@
     "gate/Rust trace replay": {
       "waived": "trace sampling checks the Rust implementation"
     },
+    "gate/Shadow verification replay": {
+      "waived": "fixture replay exercises CLI and packaged decision paths without a live verifier"
+    },
     "gate/Trace export": {
       "waived": "input/output behavior, covered by unit tests"
     },
@@ -322,6 +325,9 @@
     },
     "product-direction/Enforce spec-driven development": {
       "waived": "product decision"
+    },
+    "product-direction/Experimental verification rollout": {
+      "waived": "rollout boundary exercised through both command entry points"
     },
     "product-direction/Language-independent self-verification": {
       "waived": "product decision enforced by the self-gate workflow"
@@ -1164,6 +1170,23 @@
       "bounds": [],
       "models": []
     },
+    "gate/Shadow verification replay": {
+      "intent": "2e76a4fdc2ef9c46",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "shadow pilot replays frozen observations"
+      ],
+      "bindings": [
+        "Implementation src/checks/shadow.rs",
+        "Implementation src/commands.json",
+        "Implementation src/main.rs",
+        "Test-source scripts/shadow.test.mjs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "gate/Trace export": {
       "intent": "2a5896611ef7c5f7",
       "tests": [
@@ -1527,6 +1550,20 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Experimental verification rollout": {
+      "intent": "dc0d15ff93b158e1",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "shadow pilot replays frozen observations"
+      ],
+      "bindings": [
+        "Test-source scripts/shadow.test.mjs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Language-independent self-verification": {
       "intent": "e0528d60782ca696",
       "tests": [
@@ -1551,7 +1588,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock e63e86fe1450a7ebc024f1d93cea3358138b16d52c39b044227b43f972e71631",
+        "Dependency Cargo.lock 6a07bc0088ef72d9b2746cb2eebddc20bde99bdc5e16675cad60a6316df52d06",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

@@ -16,6 +16,7 @@ mod evidence;
 mod lock;
 mod report;
 mod runner;
+pub(crate) mod shadow;
 pub use evidence::*;
 pub use lock::*;
 pub use runner::process;

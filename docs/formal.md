@@ -336,14 +336,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.6 # keep equal to the tag above
+      specify-ref: v0.13.7 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -355,12 +355,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.6
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.7
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -387,7 +387,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
     with: { test-reports-artifact: test-reports }
 ```
 
