@@ -216,7 +216,7 @@ test('definitionText finds the linked property inside its module', () => {
   const lean = 'theorem t (n : Nat) :\n  n + 0 = n := by simp\n';
   assert.equal(
     definitionText(lean, { tool: 'lean', file: 'C.lean', property: 'C.t', expect: 'holds' }),
-    'theorem t (n : Nat) : n + 0 = n :=',
+    lean,
   );
 });
 
@@ -609,5 +609,97 @@ test('test reports alone gate a project without implying model verification', as
     write('junit.xml', '<testcase name="counter/Never negative"><failure/></testcase>');
     const failed = await runGate({ root });
     assert.equal(failed.valid, false);
+  });
+});
+
+test('formal-check/Approved theorem comparison locks meaning and checks the separate witness', async () => {
+  await withProject(async ({ root, write }) => {
+    const link = '- Formal: lean Proof.lean V.correct';
+    const requirements = (line: string) =>
+      write(
+        'openspec/specs/counter/spec.md',
+        spec([line, '- Verify: test counter/Never negative']),
+      );
+    const good = 'def valid : Prop := True\ntheorem V.correct : valid → True := fun _ => trivial\n';
+    const vacuous = good.replace(':= True', ':= False');
+    requirements(link);
+    write('Proof.lean', good);
+    writeLock(root);
+    write('Proof.lean', vacuous);
+    assert.equal(writeLock(root).changed, true, 'theorem unchanged but predicate edited');
+    requirements(link + ' challenge=Approved.lean witness=V.example');
+    write('Approved.lean', good);
+    write('Proof.lean', good);
+    writeLock(root);
+    write(
+      'lake',
+      '#!' +
+        process.execPath +
+        `
+ const fs=require('node:fs');
+ const config=JSON.parse(fs.readFileSync('comparator.json','utf8'));
+ if(process.argv[2]!=='comparator'||config.theorem_names.join(',')!=='V.correct,V.example') process.exit(2);
+ if(!fs.readFileSync('Challenge.lean','utf8').includes('True'))process.exit(3);
+ if(fs.readFileSync('Solution.lean','utf8').includes('False'))process.exit(1);
+ console.log('Your solution is okay!');`,
+    );
+    fs.chmodSync(path.join(root, 'lake'), 0o700);
+    const options = { root, lakeBin: './lake' };
+    const accepted = await runGate(options);
+    assert.equal(accepted.valid, true, formatGate(accepted));
+    write('Proof.lean', vacuous);
+    const drift = await runGate(options);
+    assert.equal(drift.valid, false);
+    assert.equal(drift.cachedChecks, 0);
+    assert.equal(drift.results[0].outcome.evidence, 'lean-comparison');
+    assert.equal(
+      writeLock(root).changed,
+      false,
+      'candidate is checked against the locked challenge',
+    );
+    write('Approved.lean', vacuous);
+    assert.equal(writeLock(root).changed, true);
+  });
+});
+
+test('formal-check/Mutation controls reject broken baselines, stale edits, invalid code and surviving mutants', async () => {
+  await withProject(async ({ root, write }) => {
+    write(
+      'openspec/specs/counter/spec.md',
+      spec([
+        '- Formal: verus src.rs mutation=recipe.json',
+        '- Verify: test counter/Never negative',
+      ]),
+    );
+    write(
+      'verus',
+      '#!' +
+        process.execPath +
+        `
+ const source=require('node:fs').readFileSync(process.argv[2],'utf8');
+ if(source==='invalid')process.exit(1);
+ const failed=source.includes('broken');
+ console.log(JSON.stringify({'verification-results':{success:!failed,verified:failed?0:1,errors:failed?1:0,'encountered-error':failed,'encountered-vir-error':false,'is-verifying-entire-crate':true}}));
+ process.exitCode=failed?1:0;`,
+    );
+    const bin = path.join(root, 'verus');
+    fs.chmodSync(bin, 0o700);
+    for (const [source, to, status] of [
+      ['guard', 'broken', 'fails'],
+      ['guard', 'ok', 'holds'],
+      ['guard', 'invalid', 'error'],
+      ['broken guard', 'broken', 'error'],
+      ['guard guard', 'broken', 'error'],
+      ['absent', 'broken', 'error'],
+      ['guard', 'guard', 'error'],
+    ]) {
+      write('src.rs', source);
+      write('recipe.json', JSON.stringify({ from: 'guard', to }));
+      writeLock(root);
+      const gate = await runGate({ root, verusBin: bin });
+      assert.equal(gate.results[0].outcome.status, status, source + ' -> ' + to);
+      assert.equal(gate.valid, status === 'fails');
+      assert.equal(fs.readFileSync(path.join(root, 'src.rs'), 'utf8'), source);
+    }
   });
 });

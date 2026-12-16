@@ -8,6 +8,8 @@ export interface FormalCheckOptions {
   timeoutMs?: string;
   quintBin?: string;
   leanBin?: string;
+  lakeBin?: string;
+  lemmascriptBin?: string;
   verusBin?: string;
   aelBin?: string;
   tool?: string;
@@ -23,16 +25,19 @@ export async function formalCheck(options: FormalCheckOptions, ctx: CliContext):
     options.tool !== undefined &&
     options.tool !== 'quint' &&
     options.tool !== 'lean' &&
+    options.tool !== 'lemmascript' &&
     options.tool !== 'verus' &&
     options.tool !== 'ael'
   ) {
-    throw new Error('--tool must be quint, lean, verus or ael');
+    throw new Error('--tool must be quint, lean, lemmascript, verus or ael');
   }
   const report = await checkFormal({
     root: options.root ?? '.',
     timeoutMs: Number(timeout),
     quintBin: options.quintBin,
     leanBin: options.leanBin,
+    lakeBin: options.lakeBin,
+    lemmascriptBin: options.lemmascriptBin,
     verusBin: options.verusBin,
     aelBin: options.aelBin,
     tool: options.tool,

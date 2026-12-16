@@ -28,7 +28,7 @@ test('CLI manifest, help and version expose the supported commands', () => {
   const manifest = run([]);
   assert.equal(manifest.status, 0, manifest.stderr);
   const names = JSON.parse(manifest.stdout).commands.map((c: { name: string }) => c.name);
-  assert.deepEqual(names, ['init', 'formal check', 'gate', 'lock', 'trace export']);
+  assert.deepEqual(names, ['init', 'audit', 'formal check', 'gate', 'lock', 'trace export']);
   assert.equal(run(['--version']).stdout, version + '\n');
   const help = run(['--help']);
   assert.equal(help.status, 0);
@@ -228,5 +228,33 @@ test('gate --hook stop: exit 2 with the report on stderr, and silent once the ho
     assert.equal(push.status, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('agent-audit/Advisory handoff uses Specify’s own verdict sources without executing an agent', () => {
+  const requirement = 'formal-check/Report and exit status';
+  const args = ['audit', '--requirement', requirement, '--format', 'json'];
+  const mapping = run([
+    ...args,
+    '--file',
+    'formal/Verdict.dfy',
+    '--lemma',
+    'RunAcceptance',
+    '--fields',
+    'claimcheck.mapping',
+  ]);
+  assert.equal(mapping.status, 0, mapping.stderr);
+  const [claim] = JSON.parse(mapping.stdout);
+  assert.equal(claim.lemmaName, 'RunAcceptance');
+  assert.match(claim.requirement, /at least one check ran/);
+  for (const lane of [['breeze', '--semantics', 'wp'], ['flight']]) {
+    const handoff = run([...args, '--file', 'src/formal/verdict.rs', '--lane', ...lane]);
+    assert.equal(handoff.status, 0, handoff.stderr);
+    const brief = JSON.parse(handoff.stdout);
+    assert.equal(brief.mode, 'advisory');
+    assert.equal(brief.codeProof.status, 'prepared');
+    assert.match(brief.codeProof.prompt, /Challenge formal\/Approved\.lean \(SHA-256/);
+    assert.match(brief.codeProof.prompt, /Verdict\.exists_valid/);
+    assert.match(brief.codeProof.prompt, /src\/formal\/verdict\.rs/);
   }
 });

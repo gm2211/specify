@@ -48,5 +48,5 @@ ael.Component("setup") {
 impl.Bind(ref.component("cli")) {
     owns = [impl.glob("src/cli/**"), impl.glob("src/version.ts")]
 }
-impl.Bind(ref.component("verification")) { owns = [impl.glob("src/formal/**")] }
+impl.Bind(ref.component("verification")) { owns = [impl.glob("src/formal/**"), impl.glob("verification/quint-connect/**")] }
 impl.Bind(ref.component("setup")) { owns = [impl.glob("src/init/**")] }

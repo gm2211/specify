@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runAel } from './ael.js';
-import { runVerus } from './verus.js';
+import { compareLean } from './comparator.js';
+import { runLemmaScript } from './lemmascript.js';
+import { runMutation, runVerus } from './verus.js';
 import { verdictWasm } from './verdict.generated.js';
 import { evidenceScope } from './types.js';
 import { checkLean } from './lean.js';
@@ -21,6 +23,8 @@ export interface CheckFormalOptions {
   root: string;
   quintBin?: string;
   leanBin?: string;
+  lakeBin?: string;
+  lemmascriptBin?: string;
   verusBin?: string;
   aelBin?: string;
   timeoutMs?: number;
@@ -127,6 +131,12 @@ async function runReference(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const cwd = path.resolve(options.root);
   if (check.tool === 'ael') return runAel(cwd, options.aelBin ?? 'ael', timeoutMs);
+  if (check.tool === 'lemmascript')
+    return runLemmaScript(cwd, check.file, options.lemmascriptBin ?? 'lsc', timeoutMs);
+  if (check.tool === 'lean' && check.challenge)
+    return compareLean(cwd, check, check.challenge, options.lakeBin ?? 'lake', timeoutMs);
+  if (check.tool === 'verus' && check.mutation)
+    return runMutation(cwd, check.file, check.mutation, options.verusBin ?? 'verus', timeoutMs);
   if (check.tool === 'verus')
     return runVerus(cwd, check.file, options.verusBin ?? 'verus', timeoutMs);
   let isFile = false;

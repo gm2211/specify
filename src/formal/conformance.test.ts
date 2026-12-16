@@ -142,6 +142,12 @@ test('init/Managed agent instructions: installing the region from every ManagedR
 
 test('the repository exercises every supported verifier in its own main specs', () => {
   const tools = new Set(scanOpenSpec(repo).references.map((ref) => ref.check?.tool));
-  assert.deepEqual([...tools].sort(), ['ael', 'lean', 'quint', 'verus']);
+  assert.deepEqual([...tools].sort(), ['ael', 'lean', 'lemmascript', 'quint', 'verus']);
   assert.deepEqual(linkedTools(repo), [...tools].sort());
+  const checks = scanOpenSpec(repo).references.map(({ check }) => check);
+  assert.ok(
+    checks.some((c) => c?.tool === 'lean' && c.challenge && c.witness),
+    'approved witness link must remain on one line',
+  );
+  assert.ok(checks.some((c) => c?.tool === 'verus' && c.mutation));
 });

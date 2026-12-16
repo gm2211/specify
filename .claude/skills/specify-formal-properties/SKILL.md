@@ -1,10 +1,10 @@
 ---
 name: specify-formal-properties
 description:
-  Link Quint, Lean, Verus and AEL checks for OpenSpec requirements with Specify. Use when a
-  requirement involves state, concurrency, retries, ordering, permissions or liveness and should be
-  model-checked, or when adding, changing or debugging a `Formal:` link or a `specify formal check`
-  failure.
+  Link Quint, Lean, LemmaScript, Verus and AEL checks for OpenSpec requirements with Specify. Use
+  when a requirement involves state, concurrency, retries, ordering, permissions or liveness and
+  should be model-checked, or when adding, changing or debugging a `Formal:` link or a `specify
+  formal check` failure.
 ---
 
 # Formal properties for OpenSpec requirements
@@ -28,6 +28,7 @@ Pick the tool:
 | Something good eventually happens (liveness)              | Quint temporal + fairness | `- Formal: quint formal/x.qnt progress temporal` |
 | A property of a function or data structure for all inputs | Lean theorem              | `- Formal: lean formal/X.lean X.theorem`         |
 | Contracts on executable Rust in a standalone library      | Verus                     | `- Formal: verus src/library.rs`                 |
+| Contracts on standalone TypeScript                        | LemmaScript and Dafny     | `- Formal: lemmascript src/policy.ts`            |
 | Declared source architecture                              | AEL                       | `- Formal: ael .ael`                             |
 
 Choose only applicable tools. Projects in any language can link models and JUnit or TAP reports.
@@ -110,3 +111,24 @@ requirement in its delta specs. If a property really must change, write the prop
 - `sorry` and custom axioms fail the check; `propext`, `Classical.choice` and `Quot.sound` are
   allowed.
 - For a Lake project, run `lake build` first and then `lake env specify formal check --tool lean`.
+
+- For standalone files, add `challenge=formal/Approved.lean witness=X.exists_valid`. Review the
+  challenge and ensure the witness exercises the intended premise. Lake Comparator runs with Linux
+  bubblewrap by default. Preserve sandboxing for untrusted files.
+- For ordinary Lean links, the lock covers the whole source file. Review imported definitions
+  separately.
+
+## 8. Review the claim and test the caller
+
+- Use `specify audit --requirement 'capability/Title' --file path --format markdown`. Give a fresh
+  reviewer only the formal claim and definitions. Compare their reading to the original prose
+  separately. For a Dafny file add `--lemma Name --format json --fields claimcheck.mapping` to
+  prepare a ClaimCheck mapping. Check provider scope before sharing code.
+- For Meta code-proof use `--lane breeze --semantics wp` for sequential functions, `sc` for
+  sequential consistency or `--lane flight` for a call graph. Follow the installed skill's
+  preflight. Replay candidate counterexamples on unchanged source. Keep advisory work separate from
+  gate results.
+- For a standalone Rust file add `mutation=formal/guard.json` with a unique literal `from` and
+  replacement `to`. Require the original to verify and the mutant to fail verification. Use Quint
+  Connect or native tests to exercise how callers use results. Link JUnit or TAP reports under
+  `Verify:`.

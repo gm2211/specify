@@ -9,4 +9,7 @@ theorem valid_iff (checks : List Bool) :
     valid checks ↔ checks ≠ [] ∧ ∀ result ∈ checks, result = true := by
   simp [valid, List.count_eq_length, List.length_pos_iff]
 
+theorem exists_valid : ∃ checks, valid checks := by
+  exact ⟨[true], by simp [valid]⟩
+
 end Verdict

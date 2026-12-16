@@ -14,6 +14,9 @@ OpenSpec (\`openspec/\`) holds the requirements. Specify runs the checks linked 
 - Link a model under the \`### Requirement:\` it encodes, one list item per check (formatters join plain lines):
   - \`- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]\`
   - \`- Formal: lean formal/<File>.lean <Namespace.theorem>\`
+  - \`- Formal: lean formal/P.lean P.valid challenge=formal/Approved.lean witness=P.example\` compares standalone proofs and a witness with a reviewed challenge.
+  - \`- Formal: lemmascript src/policy.ts\` checks standalone TypeScript contracts via Dafny.
+  - \`- Formal: verus src/lib.rs mutation=formal/guard.json\` checks a single replacement after verifying the original.
   - \`- Formal: verus <source.rs>\` checks a standalone Rust library with Verus contracts.
   - \`- Formal: ael .ael\` checks project architecture with AEL in strict mode.
   - \`- Formal: none (<reason>)\` waives a requirement that should not be modeled, such as pure input/output behavior.
@@ -23,7 +26,8 @@ OpenSpec (\`openspec/\`) holds the requirements. Specify runs the checks linked 
 - Tie each model to the code: write a conformance test that replays the traces from \`${command} trace export\` against the implementation, and name it under the requirement with \`- Verify: test <test name>\`. Specify reads the test reports listed in \`formal/specify.json\`; it does not run tests.
 - Run \`${command} gate\` before finishing. Under the \`strict\` policy it fails when a check differs from its expectation, a requirement has neither a link nor a waiver, a Quint property has no \`expect=fails\` link, a \`Verify:\` test is missing or red, or \`formal/specify.lock\` is out of date.
 - After changing links or properties, run \`${command} lock\` and commit \`formal/specify.lock\`. Removing a link, flipping \`expect\` or editing a linked property needs an OpenSpec change proposal that names the requirement; never do it just to make a check pass.
-- Use any application language. Report model results, checked Rust contracts, static boundaries and tests separately. None certifies the application as a whole.`;
+- Use \`specify audit\` for independent claim review or a Meta code-proof handoff. Replay findings in native tests. Keep advisory output separate from gate evidence.
+- Use any application language. Report model results, checked Rust and TypeScript contracts, static boundaries and tests separately. None certifies the application as a whole.`;
 }
 
 /** Add or update the managed region, preserving all text outside it. */

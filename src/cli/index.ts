@@ -6,6 +6,7 @@ import type { CliContext, OutputFormat } from './types.js';
 
 import { version } from '../version.js';
 import { init } from './commands/init.js';
+import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
 export { COMMANDS };
@@ -107,6 +108,18 @@ async function main(args: string[]): Promise<number> {
   );
   const get = (key: string): string | undefined => options.get(key);
   switch (command.name) {
+    case 'audit':
+      return audit(
+        {
+          root: get('--root'),
+          requirement: get('--requirement'),
+          file: get('--file'),
+          lane: get('--lane'),
+          semantics: get('--semantics'),
+          lemma: get('--lemma'),
+        },
+        ctx,
+      );
     case 'formal check':
       return formalCheck(
         {
@@ -116,6 +129,8 @@ async function main(args: string[]): Promise<number> {
           timeoutMs: get('--timeout-ms'),
           quintBin: get('--quint-bin'),
           leanBin: get('--lean-bin'),
+          lakeBin: get('--lake-bin'),
+          lemmascriptBin: get('--lemmascript-bin'),
           verusBin: get('--verus-bin'),
           aelBin: get('--ael-bin'),
         },
@@ -133,6 +148,8 @@ async function main(args: string[]): Promise<number> {
           timeoutMs: get('--timeout-ms'),
           quintBin: get('--quint-bin'),
           leanBin: get('--lean-bin'),
+          lakeBin: get('--lake-bin'),
+          lemmascriptBin: get('--lemmascript-bin'),
           verusBin: get('--verus-bin'),
           aelBin: get('--ael-bin'),
           changed: options.has('--changed'),

@@ -40,9 +40,9 @@ download it into the root before the gate runs.
 
 ### Requirement: Checksum-pinned tools
 
-The workflow SHALL install pinned versions of Quint (registry tarball, sha512), Apalache, which also
-provides TLC (sha256), Lean, Verus and AEL (release archives, sha256) when selected, and MUST fail
-before running checks when a download does not match its checksum.
+The workflow SHALL install pinned versions of Quint and LemmaScript (registry tarballs, sha512),
+Apalache, which also provides TLC (sha256), Lean, Dafny, Verus and AEL (release archives, sha256)
+when selected, and MUST fail before running checks when a download does not match its checksum.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 

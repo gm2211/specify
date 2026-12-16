@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { runProcess } from './process.js';
 import type { FormalOutcome } from './types.js';
@@ -112,4 +113,72 @@ export async function runVerus(
     status: 'error',
     message: result.message ?? 'Verus did not report a valid whole-crate verification result',
   };
+}
+
+/** Verify the baseline and the single-site mutant from the same standalone source snapshot. */
+export async function runMutation(
+  root: string,
+  file: string,
+  recipe: string,
+  bin: string,
+  timeoutMs: number,
+): Promise<FormalOutcome> {
+  const started = performance.now();
+  const pending = {
+    evidence: 'mutation',
+    stdout: '',
+    stderr: '',
+    durationMs: 0,
+    exitCode: null,
+  } as const;
+  const dir = await mkdtemp(resolve(tmpdir(), 'specify-mutant-'));
+  try {
+    const source = await readFile(resolve(root, file), 'utf8');
+    const { from, to } = JSON.parse(await readFile(resolve(root, recipe), 'utf8')) as {
+      from: unknown;
+      to: unknown;
+    };
+    if (
+      typeof from !== 'string' ||
+      !from ||
+      typeof to !== 'string' ||
+      from === to ||
+      source.indexOf(from) < 0 ||
+      source.indexOf(from) !== source.lastIndexOf(from)
+    ) {
+      return {
+        ...pending,
+        status: 'error',
+        message: 'Mutation must change exactly one occurrence',
+      };
+    }
+    const path = resolve(dir, 'subject.rs');
+    await writeFile(path, source);
+    const baseline = await runVerus(root, path, bin, timeoutMs);
+    if (baseline.status !== 'holds')
+      return {
+        ...baseline,
+        evidence: 'mutation',
+        status: baseline.status === 'fails' ? 'error' : baseline.status,
+        message: 'Original did not verify: ' + (baseline.message ?? baseline.status),
+      };
+    await writeFile(
+      path,
+      source.replace(from, () => to),
+    );
+    const remaining = timeoutMs - (performance.now() - started);
+    if (remaining <= 0)
+      return { ...pending, status: 'timeout', message: 'Mutation check timed out' };
+    const mutant = await runVerus(root, path, bin, remaining);
+    return {
+      ...mutant,
+      evidence: 'mutation',
+      durationMs: performance.now() - started,
+      message: mutant.status === 'holds' ? 'Verus accepted the mutant' : mutant.message,
+    };
+  } catch (error) {
+    return { ...pending, status: 'error', message: 'Invalid mutation input: ' + String(error) };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }

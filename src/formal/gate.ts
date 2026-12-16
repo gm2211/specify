@@ -1,3 +1,4 @@
+import { verifyFailureBlocksGate } from './policy-strictness.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CheckCache, mapLimit } from './cache.js';
@@ -54,6 +55,8 @@ export interface MatrixRow {
   requirementId: string;
   model: string;
   rust?: string;
+  typescript?: string;
+  mutation?: string;
   architecture?: string;
   before: string;
   test: string;
@@ -117,6 +120,8 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
           ({ ref }) =>
             ref.check?.tool === 'ael' ||
             ref.check?.tool === 'verus' ||
+            ref.check?.tool === 'lemmascript' ||
+            (ref.check?.tool === 'lean' && ref.check.challenge !== undefined) ||
             changed.has(ref.source.file) ||
             (ref.check && changed.has(ref.check.file)),
         )
@@ -192,8 +197,9 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   for (const entry of verify) {
     if (entry.ok) continue;
     const label = `${entry.requirementId}: ${entry.message ?? entry.status}`;
-    if (entry.status === 'invalid') failures.push(label);
-    else if (!options.skipVerify) policyProblem(label);
+    if (verifyFailureBlocksGate(strict, entry.status === 'invalid', options.skipVerify ?? false))
+      failures.push(label);
+    else if (!options.skipVerify) warnings.push(label);
   }
   if (status === 'missing') {
     policyProblem(`${LOCK_FILE} is missing; run "specify lock" and commit it`);
@@ -249,12 +255,18 @@ function buildMatrix(
     const own = results.filter(
       (result) => result.requirementId === requirementId && !result.change,
     );
-    const rust = own.filter(({ check }) => check?.tool === 'verus');
+    const rust = own.filter(({ check }) => check?.tool === 'verus' && !check.mutation);
+    const mutation = own.filter(({ check }) => check?.tool === 'verus' && check.mutation);
+    const typescript = own.filter(({ check }) => check?.tool === 'lemmascript');
     const architecture = own.filter(({ check }) => check?.tool === 'ael');
     const holds = own.filter(
-      ({ check }) => check?.expect !== 'fails' && check?.tool !== 'ael' && check?.tool !== 'verus',
+      ({ check }) =>
+        check?.expect !== 'fails' &&
+        check?.tool !== 'ael' &&
+        check?.tool !== 'verus' &&
+        check?.tool !== 'lemmascript',
     );
-    const before = own.filter((result) => result.check?.expect === 'fails');
+    const before = own.filter(({ check }) => check?.tool === 'quint' && check.expect === 'fails');
     const tests = verify.filter((entry) => entry.requirementId === requirementId);
     const summarize = (items: FormalCheckResult[], empty: string): string =>
       items.length
@@ -264,6 +276,8 @@ function buildMatrix(
     return {
       requirementId,
       model: summarize(holds, waiver ? 'waived' : '-'),
+      ...(typescript.length ? { typescript: summarize(typescript, '-') } : {}),
+      ...(mutation.length ? { mutation: summarize(mutation, '-') } : {}),
       ...(rust.length ? { rust: summarize(rust, '-') } : {}),
       ...(architecture.length ? { architecture: summarize(architecture, '-') } : {}),
       before: summarize(before, '-'),

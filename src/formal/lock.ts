@@ -11,7 +11,7 @@ export interface LockLink {
   /** The link without its expectation, e.g. `quint formal/c.qnt safe invariant tlc main=Counter`. */
   link: string;
   expect: 'holds' | 'fails';
-  /** Hash of the property or theorem statement text (`file:` prefix: whole file). */
+  /** Hash of the property or approved input (`file:` prefix: whole file). */
   definition: string;
 }
 
@@ -71,15 +71,8 @@ function nesting(line: string): number {
 
 /** The text that defines a linked property, so edits to it show up in the lock. */
 export function definitionText(source: string, check: FormalCheck): string | undefined {
-  if (check.tool === 'lean') {
-    const short = check.property.split('.').at(-1) ?? check.property;
-    for (const match of source.matchAll(/\btheorem\s+([^\s:({[]+)/g)) {
-      if (match[1] !== short) continue;
-      const end = source.indexOf(':=', match.index);
-      return end === -1 ? undefined : squash(source.slice(match.index, end + 2));
-    }
-    return undefined;
-  }
+  // A theorem statement alone misses changes in the predicates it mentions.
+  if (check.tool === 'lean') return source;
   if (check.tool !== 'quint') return undefined;
   let lines = source.split(/\r?\n/);
   if (check.main) {
@@ -128,7 +121,13 @@ function definitionHash(root: string, check: FormalCheck): string {
         )
       );
     }
-    source = fs.readFileSync(path.resolve(root, check.file), 'utf8');
+    const file = check.tool === 'lean' && check.challenge ? check.challenge : check.file;
+    source = fs.readFileSync(path.resolve(root, file), 'utf8');
+    if (check.tool === 'verus' && check.mutation)
+      source = JSON.stringify([
+        source,
+        fs.readFileSync(path.resolve(root, check.mutation), 'utf8'),
+      ]);
   } catch {
     return 'missing';
   }
@@ -137,7 +136,18 @@ function definitionHash(root: string, check: FormalCheck): string {
 }
 
 function linkKey(check: FormalCheck): string {
-  if (check.tool === 'lean') return `lean ${check.file} ${check.property}`;
+  if (check.tool === 'lean')
+    return [
+      'lean',
+      check.file,
+      check.property,
+      check.challenge && 'challenge=' + check.challenge,
+      check.witness && 'witness=' + check.witness,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  if (check.tool === 'verus' && check.mutation)
+    return 'verus ' + check.file + ' mutation=' + check.mutation;
   if (check.tool !== 'quint') return `${check.tool} ${check.file}`;
   const backend = check.mode === 'simulate' ? 'simulate' : check.backend;
   const main = check.main ? ` main=${check.main}` : '';

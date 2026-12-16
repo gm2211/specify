@@ -18,6 +18,8 @@ const timeout = string('--timeout-ms', 'Deadline per check, 1–600000 milliseco
 const quintBin = string('--quint-bin', 'Quint executable (default quint on PATH)');
 const verusBin = string('--verus-bin', 'Verus executable (default verus on PATH)');
 const aelBin = string('--ael-bin', 'AEL executable (default ael on PATH)');
+const lakeBin = string('--lake-bin', 'Lake Comparator executable (default lake on PATH)');
+const lemmascriptBin = string('--lemmascript-bin', 'LemmaScript executable (default lsc on PATH)');
 const leanBin = string('--lean-bin', 'Lean executable (default lean on PATH)');
 
 /** Public surface: the gate and formal checks for OpenSpec requirements, plus project setup. */
@@ -34,15 +36,30 @@ export const COMMANDS: CommandDefinition[] = [
     ],
   },
   {
-    name: 'formal check',
-    description: 'Run the Quint, Lean, Verus and AEL checks linked from OpenSpec requirements',
+    name: 'audit',
+    description: 'Prepare an offline advisory review of requirements, claims and code',
     parameters: [
       root,
-      string('--tool', 'Filter by tool (quint, lean, verus or ael)'),
+      string('--requirement', 'OpenSpec capability/requirement'),
+      string('--file', 'Project-relative source file'),
+      string('--lane', 'Meta code-proof lane (breeze or flight)'),
+      string('--semantics', 'Breeze semantics (wp or sc)'),
+      string('--lemma', 'Dafny lemma for ClaimCheck'),
+    ],
+  },
+  {
+    name: 'formal check',
+    description:
+      'Run the Quint, Lean, Verus, LemmaScript and AEL checks linked from OpenSpec requirements',
+    parameters: [
+      root,
+      string('--tool', 'Filter by tool (quint, lean, lemmascript, verus or ael)'),
       string('--change', 'Include an OpenSpec change: its delta specs override the main specs'),
       timeout,
       quintBin,
       leanBin,
+      lakeBin,
+      lemmascriptBin,
       verusBin,
       aelBin,
     ],
@@ -54,7 +71,7 @@ export const COMMANDS: CommandDefinition[] = [
     parameters: [
       root,
       string('--policy', 'strict or warn (default: formal/specify.json, else warn)'),
-      flag('--changed', 'Skip unchanged Quint and Lean links, always run Verus and AEL'),
+      flag('--changed', 'Skip unchanged Quint and ordinary Lean links'),
       string('--base', 'Git ref the drift lock and --changed compare against (default HEAD)'),
       flag('--skip-verify', 'Do not require test results for Verify lines'),
       flag('--no-cache', 'Re-run every check instead of reusing cached passing results'),
@@ -64,10 +81,12 @@ export const COMMANDS: CommandDefinition[] = [
       ),
       string('--test-report', 'Comma-separated JUnit XML or TAP files (default: config)'),
       string('--hook', 'stop or pre-push: report on stderr; a missing tool does not block'),
-      string('--tool', 'Filter by tool (quint, lean, verus or ael)'),
+      string('--tool', 'Filter by tool (quint, lean, lemmascript, verus or ael)'),
       timeout,
       quintBin,
       leanBin,
+      lakeBin,
+      lemmascriptBin,
       verusBin,
       aelBin,
     ],

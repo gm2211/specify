@@ -40,12 +40,13 @@ same requirement links the same property with `expect=fails`.
 
 ### Requirement: Policy strictness
 
-The gate SHALL read the policy from `formal/specify.json` (`strict` or `warn`; `warn` when the file
-is absent), overridable with `--policy`. Policy findings, failing `Verify:` results and lock
-problems SHALL fail the gate under `strict` and be warnings under `warn`. Failed checks and invalid
-lines SHALL fail under either policy.
+The gate SHALL read `strict` or `warn` from `formal/specify.json` (default `warn`), overridable with
+`--policy`. Policy findings, failing `Verify:` results and lock problems SHALL fail under `strict`
+and warn under `warn`. Failed checks and invalid lines SHALL fail under either policy.
 
-- Formal: none (input/output behavior, covered by unit tests)
+- Formal: lemmascript src/formal/policy-strictness.ts
+- Verify: test Policy strictness puts invalid Verify links
+- Verify: test strict gate: closes on policy findings
 
 #### Scenario: Existing project
 
@@ -80,8 +81,8 @@ Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of th
 
 `specify lock` SHALL record each main requirement's waiver or links, expectations and hashes in
 `formal/specify.lock`. Hash whole Quint definitions through nested declarations and blank lines,
-Lean statements, linked Rust files and the AEL configuration. The gate SHALL report missing or stale
-locks.
+whole Lean files (the approved file for comparisons), linked Rust and TypeScript files, mutation
+recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
@@ -116,7 +117,7 @@ requirement.
 
 ### Requirement: Passing checks are cached
 
-For Quint and Lean, the gate SHALL reuse a passing check's stored outcome (under
+For Quint and Lean without a challenge, the gate SHALL reuse a passing check's stored outcome (under
 `.specify/cache/gate`) instead of running the tool, while the check, the model files and the tool's
 `--version` output are unchanged. Failing checks SHALL always re-run, an unreadable tool version
 SHALL disable caching, and `--no-cache` SHALL bypass it.
@@ -160,18 +161,18 @@ without a `--change` option.
 
 ### Requirement: Changed-only runs
 
-Verus and AEL SHALL always run uncached, including in changed-only runs, because dependencies can
-span the project. With `--changed`, the gate SHALL otherwise run only the links whose spec file or
-model file differs from the base ref or is uncommitted, and SHALL still apply the policy and the
-lock to every requirement. Outside a git work tree it SHALL run every link.
+Verus, LemmaScript, Lean Comparator and AEL SHALL always run uncached, including in changed-only
+runs, because dependencies can span the project. With `--changed`, the gate SHALL otherwise run only
+the links whose spec file or model file differs from the base ref or is uncommitted, and SHALL still
+apply the policy and the lock to every requirement. Outside a git work tree it SHALL run every link.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
 #### Scenario: Nothing changed
 
 - **WHEN** no spec or model file differs from the base ref
-- **THEN** the gate skips unchanged Quint and Lean checks, reports the count and still runs any
-  Verus and AEL checks
+- **THEN** the gate skips unchanged Quint and ordinary Lean checks, reports the count and still runs
+  any Verus, LemmaScript, Lean Comparator and AEL checks
 
 ### Requirement: Hook mode
 
@@ -217,8 +218,8 @@ conformance tests can replay them against the implementation and the files can b
 
 The gate's text output SHALL show one row per requirement with its model checks, its before models
 and its `Verify:` tests, followed by every reason the gate is closed, and SHALL state that results
-cover only the linked evidence. Rust and architecture checks SHALL be identified separately from
-model checks.
+cover only the linked evidence. TypeScript, Rust, mutation and architecture checks SHALL be
+identified separately from model checks.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
@@ -226,3 +227,16 @@ model checks.
 
 - **WHEN** a user runs `specify gate --format text`
 - **THEN** each requirement appears once with model, before-model and test columns
+
+### Requirement: Rust trace replay
+
+Specify's CI SHALL replay seeded Quint verdict traces against the executable Rust verdict via Quint
+Connect and check that discarding a result breaks conformance.
+
+- Formal: none (trace sampling checks the Rust implementation)
+- Verify: test gate/Rust trace replay
+
+#### Scenario: Incorrect consumer
+
+- **WHEN** the replay consumer discards the verdict
+- **THEN** the negative control detects the discrepancy

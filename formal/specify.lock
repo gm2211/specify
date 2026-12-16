@@ -1,6 +1,9 @@
 {
   "version": 1,
   "requirements": {
+    "agent-audit/Advisory handoff": {
+      "waived": "advisory agent workflow"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -25,12 +28,15 @@
     "ci-workflow/Reusable workflow": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "formal-check/Approved theorem comparison": {
+      "waived": "runner behavior covered by regression tests"
+    },
     "formal-check/Architecture checks": {
       "links": [
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:481d6e28e6d2d589"
+          "definition": "tree:cba2fac062cb6556"
         }
       ]
     },
@@ -78,6 +84,15 @@
     "formal-check/Lean theorems": {
       "waived": "input/output behavior, covered by unit tests"
     },
+    "formal-check/Mutation controls": {
+      "links": [
+        {
+          "link": "verus src/formal/verdict.rs mutation=formal/empty-run.json",
+          "expect": "fails",
+          "definition": "file:05c801df56308b21"
+        }
+      ]
+    },
     "formal-check/OpenSpec change overlay": {
       "links": [
         {
@@ -98,9 +113,9 @@
     "formal-check/Report and exit status": {
       "links": [
         {
-          "link": "lean formal/Verdict.lean Verdict.valid_iff",
+          "link": "lean formal/Verdict.lean Verdict.valid_iff challenge=formal/Approved.lean witness=Verdict.exists_valid",
           "expect": "holds",
-          "definition": "83fc9183565a5bff"
+          "definition": "781832a7a3ca11c5"
         },
         {
           "link": "quint formal/Verdict.qnt noVacuousPass invariant tlc main=Verdict",
@@ -116,6 +131,9 @@
     },
     "formal-check/Rust verification": {
       "waived": "tool integration covered by runner tests and the verdict proof"
+    },
+    "formal-check/TypeScript verification": {
+      "waived": "adapter behavior covered by tests"
     },
     "gate/Active changes are checked": {
       "waived": "input/output behavior, covered by unit tests"
@@ -145,7 +163,16 @@
       "waived": "input/output behavior, covered by unit tests"
     },
     "gate/Policy strictness": {
-      "waived": "input/output behavior, covered by unit tests"
+      "links": [
+        {
+          "link": "lemmascript src/formal/policy-strictness.ts",
+          "expect": "holds",
+          "definition": "file:3d08bee053439d96"
+        }
+      ]
+    },
+    "gate/Rust trace replay": {
+      "waived": "trace sampling checks the Rust implementation"
     },
     "gate/Trace export": {
       "waived": "input/output behavior, covered by unit tests"
@@ -204,6 +231,9 @@
       "waived": "product decision enforced by the self-gate workflow"
     },
     "product-direction/OpenSpec formal companion": {
+      "waived": "product decision"
+    },
+    "product-direction/Proof review and conformance": {
       "waived": "product decision"
     },
     "product-direction/Results visible in a UI": {

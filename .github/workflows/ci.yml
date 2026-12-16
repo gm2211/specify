@@ -27,11 +27,16 @@ jobs:
         run: >-
           mkdir -p reports && npm test -- --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=junit --test-reporter-destination=reports/junit.xml
+      - name: Replay Quint traces against native Rust and reject the faulty consumer
+        run: |
+          npm install --prefix "$RUNNER_TEMP/replay" --ignore-scripts --no-audit @informalsystems/quint@0.33.1
+          export PATH="$RUNNER_TEMP/replay/node_modules/.bin:$PATH"
+          rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-reports
-          path: reports/junit.xml
+          path: reports/
       - name: Validate OpenSpec specs
         env:
           OPENSPEC_TELEMETRY: '0'
@@ -42,7 +47,7 @@ jobs:
     uses: ./.github/workflows/formal.yml
     with:
       root: .
-      tools: quint,lean,ael,verus
+      tools: quint,lean,ael,verus,lemmascript
       cache: false
       test-reports-artifact: test-reports
       specify-ref: ${{ github.event.pull_request.head.sha || github.sha }}

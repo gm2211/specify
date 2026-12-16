@@ -25,6 +25,8 @@ export interface LeanFormalCheck {
   tool: 'lean';
   /** Relative to the project root. */
   file: string;
+  challenge?: string;
+  witness?: string;
   /** Public, fully qualified theorem name. */
   property: string;
   expect: 'holds';
@@ -33,13 +35,18 @@ export interface LeanFormalCheck {
 export type FormalCheck =
   | QuintFormalCheck
   | LeanFormalCheck
-  | { tool: 'verus'; file: string; property: 'crate'; expect: 'holds' }
+  | { tool: 'verus'; file: string; property: 'crate'; expect: 'holds'; mutation?: never }
+  | { tool: 'verus'; file: string; property: 'crate'; expect: 'fails'; mutation: string }
+  | { tool: 'lemmascript'; file: string; property: 'module'; expect: 'holds' }
   | { tool: 'ael'; file: '.ael'; property: 'architecture'; expect: 'holds' };
 
 export type EvidenceScope = 'formal-models-only' | 'linked-checks-only' | 'test-reports-only';
 
 export function evidenceScope(results: FormalCheckResult[]): EvidenceScope {
-  return results.some(({ check }) => check?.tool === 'verus' || check?.tool === 'ael')
+  return results.some(
+    ({ check }) =>
+      check?.tool === 'lemmascript' || check?.tool === 'verus' || check?.tool === 'ael',
+  )
     ? 'linked-checks-only'
     : 'formal-models-only';
 }
@@ -52,6 +59,9 @@ export type FormalEvidence =
   | 'exhaustive-model-check'
   | 'proof'
   | 'architecture'
+  | 'lean-comparison'
+  | 'mutation'
+  | 'typescript-verification'
   | 'rust-verification';
 
 export interface FormalScope {
@@ -73,6 +83,7 @@ export interface FormalOutcome {
   message?: string;
   axioms?: string[];
   statement?: string;
+  sandboxed?: boolean;
   scope?: FormalScope;
   /** The counterexample trace the tool printed, when one was found. */
   trace?: string;
