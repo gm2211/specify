@@ -45,10 +45,11 @@ specify investigate --change add-retry-limit --test-report reports/after.tap
 specify gate --policy strict --test-report reports/after.tap
 ```
 
-Capture creates an **ADDED** delta and a proposal. It validates links and paths, never executes the
-reproduction command, and leaves approval to reviewers. For an existing rule use OpenSpec's
-**MODIFIED** section and preserve every relevant scenario and check. A proposal participates in the
-gate while active. It enters the main specification only after acceptance and archive.
+Preview works before setup. Writing requires `openspec/specs/`. Capture creates an **ADDED** delta
+and a proposal. It validates links and paths, never executes the reproduction command, and leaves
+approval to reviewers. For an existing rule use OpenSpec's **MODIFIED** section and preserve every
+relevant scenario and check. A proposal participates in the gate while active. It enters the main
+specification only after acceptance and archive.
 
 Test selectors are substrings. Choose a unique name and inspect the match count. Regenerate reports
 for each revision and keep before and after separate. A green report says nothing about its age.

@@ -376,3 +376,46 @@ test('agent-workflow/Investigate Git drift for changed requirements from a share
   assert.deepEqual(result.drift.affectedIds, []);
   assert.deepEqual(result.drift.unmappedFiles, ['branch.go']);
 });
+
+test('agent-workflow/Inspect a project before adoption despite incomplete inventory', (t) => {
+  const root = fixture(t);
+  write(root, 'README.md', 'x'.repeat(18000));
+  report(['init', '--root', root, '--skip-openspec', '--tools', 'none']);
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(root, 'formal/specify.json'), 'utf8')).policy,
+    'warn',
+  );
+});
+
+test('agent-workflow/Reject capture path escapes and collisions before writing scaffolding', (t) => {
+  const root = fixture(t);
+  const data = deliveryProject(root);
+  fs.renameSync(path.join(root, 'openspec'), path.join(root, 'old'));
+  write(root, 'finding.json', JSON.stringify(data));
+  const args = ['capture', '--root', root, '--input', 'finding.json'];
+  assert.equal(report<CapturePreview>(args).written, false);
+  reject([...args, '--write'], /specify init/);
+  assert.equal(fs.existsSync(path.join(root, 'openspec')), false);
+  fs.renameSync(path.join(root, 'old'), path.join(root, 'openspec'));
+  write(root, 'finding.json', JSON.stringify({ ...data, name: 'Existing delivery rule' }));
+  reject([...args, '--write'], /Already specified/);
+  assert.equal(fs.existsSync(path.join(root, 'openspec/changes')), false);
+});
+
+test('agent-workflow/Inspect a project before adoption with an unreadable directory', (t) => {
+  if (process.platform === 'win32' || process.getuid?.() === 0)
+    return t.skip('Requires Unix directory permissions');
+  const root = fixture(t);
+  const folder = path.join(root, 'data');
+  fs.mkdirSync(folder, { mode: 0o000 });
+  try {
+    assert.equal(report<Discovery>(['discover', '--root', root]).truncated, true);
+    report(['init', '--root', root, '--skip-openspec', '--tools', 'none']);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(root, 'formal/specify.json'), 'utf8')).policy,
+      'warn',
+    );
+  } finally {
+    fs.chmodSync(folder, 0o700);
+  }
+});

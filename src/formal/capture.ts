@@ -108,14 +108,10 @@ function validateDelta(root: string, data: typeof template, delta: string) {
   return scan.requirementIds[0];
 }
 
-function directory(parent: string, name: string, write: boolean) {
+function directory(parent: string, name: string) {
   const target = path.join(parent, name);
-  if (!fs.existsSync(target)) {
-    if (!write) return target;
-    fs.mkdirSync(target);
-  }
-  if (!fs.lstatSync(target).isDirectory())
-    throw new Error('Expected a project directory at ' + target);
+  const entry = fs.lstatSync(target, { throwIfNoEntry: false });
+  if (entry && !entry.isDirectory()) throw new Error('Expected a project directory at ' + target);
   return target;
 }
 
@@ -164,9 +160,9 @@ Review ${data.implementation.join(', ')} and ${data.tests.join(', ')} together. 
 `;
   const base = 'openspec/changes/' + data.change;
   const spec = base + '/specs/' + data.capability + '/spec.md';
-  const openspec = directory(root, 'openspec', write);
-  const specs = directory(openspec, 'specs', write);
-  const changes = directory(openspec, 'changes', write);
+  const openspec = directory(root, 'openspec');
+  const specs = directory(openspec, 'specs');
+  const changes = directory(openspec, 'changes');
   const folder = path.join(changes, data.change);
   if (fs.existsSync(folder)) throw new Error('Change already exists: ' + data.change);
   if (fs.existsSync(specs)) {
@@ -178,6 +174,11 @@ Review ${data.implementation.join(', ')} and ${data.tests.join(', ')} together. 
     }
   }
   if (write) {
+    if (!fs.existsSync(specs))
+      throw new Error(
+        'Missing openspec/specs/. Run specify init for a new project or restore the missing specs directory in an existing checkout.',
+      );
+    if (!fs.existsSync(changes)) fs.mkdirSync(changes);
     fs.mkdirSync(folder);
     try {
       fs.mkdirSync(path.dirname(path.join(root, spec)), { recursive: true });

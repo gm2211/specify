@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileAtRef, git, gitPathDiff } from './git.js';
+import { advisoryGit, gitPathDiff } from './git.js';
 import { scanOpenSpec, scanSpecMarkdown, type OpenSpecScan } from './openspec.js';
 
 export type ImpactKind =
@@ -232,9 +232,9 @@ export function impact(root: string, base = 'HEAD', change?: string): Impact {
     requirements: [],
     unmappedFiles: [],
   });
-  if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true')
+  if (advisoryGit(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true')
     return unknown('The project is outside a Git working tree.');
-  const commit = git(root, [
+  const commit = advisoryGit(root, [
     'rev-parse',
     '--verify',
     '--end-of-options',
@@ -245,8 +245,15 @@ export function impact(root: string, base = 'HEAD', change?: string): Impact {
     throw new Error(`Invalid Git base ref: ${JSON.stringify(base)}`);
   }
   const tracked = gitPathDiff(root, [commit], true);
-  const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', '.']);
-  const baseTree = git(root, ['ls-tree', '-r', '-z', commit, '--', SPECS]);
+  const untracked = advisoryGit(root, [
+    'ls-files',
+    '--others',
+    '--exclude-standard',
+    '-z',
+    '--',
+    '.',
+  ]);
+  const baseTree = advisoryGit(root, ['ls-tree', '-r', '-z', commit, '--', SPECS]);
   if (tracked === undefined || untracked === undefined || baseTree === undefined)
     return unknown('Git could not read the comparison.');
 
@@ -263,7 +270,7 @@ export function impact(root: string, base = 'HEAD', change?: string): Impact {
   if (!baseFiles.length && !current?.requirementIds.length)
     return unknown('No OpenSpec main specs were found.');
   for (const file of baseFiles) {
-    const text = fileAtRef(root, commit, file);
+    const text = advisoryGit(root, ['show', commit + ':./' + file]);
     if (text === undefined) return unknown('Git could not read the base OpenSpec specs.');
     const capability = path.posix.dirname(file.slice(SPECS.length + 1));
     collect(scanSpecMarkdown(text, capability, file), before);

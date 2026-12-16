@@ -43,7 +43,8 @@ Status SHALL distinguish declared links from reported test outcomes.
 
 ### Requirement: Reject capture path escapes and collisions
 
-Capture SHALL refuse invalid paths, duplicate requirements and existing change directories.
+Capture SHALL refuse invalid paths, duplicate requirements and existing change directories. Writing
+SHALL require OpenSpec specs to be initialized first.
 
 - Formal: none (filesystem validation)
 - Verify: test agent-workflow/Reject capture path escapes and collisions

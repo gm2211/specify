@@ -53,9 +53,11 @@ export function init(options: InitOptions, ctx: CliContext): number {
   }
 
   const hadSpecs = fs.existsSync(path.join(root, 'openspec'));
+  const inventory = hadSpecs ? undefined : discover(root);
   const existing =
-    hadSpecs ||
-    discover(root).files.some((file) => ['source', 'test', 'formal', 'spec'].includes(file.kind));
+    !inventory ||
+    inventory.truncated ||
+    inventory.files.some((file) => ['source', 'test', 'formal', 'spec'].includes(file.kind));
   let openspec: 'initialized' | 'existing' | 'skipped' = 'skipped';
   if (!options.skipOpenspec) {
     if (hadSpecs) {

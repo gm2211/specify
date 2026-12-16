@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-unsafe-regex -- Match only short path components and bounded evidence lines. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { git, gitPathDiff } from './git.js';
+import { advisoryGit, gitPathDiff } from './git.js';
 
 export interface DiscoveryOptions {
   area?: string;
@@ -204,20 +204,20 @@ const MANIFESTS = new Set([
 const MAX_PATH = 512;
 
 function changedPaths(root: string, base: string | undefined) {
-  if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') {
+  if (advisoryGit(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') {
     throw new Error('Changed discovery requires a Git worktree.');
   }
-  const head = git(root, ['rev-parse', '--verify', 'HEAD'])?.trim();
+  const head = advisoryGit(root, ['rev-parse', '--verify', 'HEAD'])?.trim();
   let comparisonCommit = head;
   if (base !== undefined) {
-    const commit = git(root, [
+    const commit = advisoryGit(root, [
       'rev-parse',
       '--verify',
       '--end-of-options',
       `${base}^{commit}`,
     ])?.trim();
     if (!commit) throw new Error('Discovery base must resolve to a Git commit.');
-    const mergeBase = head && git(root, ['merge-base', commit, head])?.trim();
+    const mergeBase = head && advisoryGit(root, ['merge-base', commit, head])?.trim();
     if (!mergeBase) throw new Error('Discovery base and HEAD must have a common ancestor.');
     comparisonCommit = mergeBase;
   }
@@ -225,7 +225,7 @@ function changedPaths(root: string, base: string | undefined) {
     comparisonCommit
       ? gitPathDiff(root, [comparisonCommit], true)
       : gitPathDiff(root, ['--cached'], false),
-    git(root, ['ls-files', '-z', '--others', '--exclude-standard']),
+    advisoryGit(root, ['ls-files', '-z', '--others', '--exclude-standard']),
   ];
   if (!head) listing.push(gitPathDiff(root, [], true));
   const changed = new Set<string>();
@@ -434,12 +434,8 @@ function evidence(
       ) ?? /^(?:test|it|t\.Run|test\.it)\s*\(\s*['"`]([^'"`]+)['"`]/.exec(text);
     const name = match?.[1] ?? match?.[2];
     const namedFunction = /^(?:(?:async|public)\s+)?(?:def|fn|func|function|void|fun)\s/.test(text);
-    if (
-      name &&
-      (testAnnotation || !namedFunction || /(?:^[Tt]est|_test$)/.test(name)) &&
-      safeLabel(name)
-    ) {
-      return { kind: 'test', evidence: name };
+    if (name && (testAnnotation || !namedFunction || /(?:^[Tt]est|_test$)/.test(name))) {
+      return { kind: 'test', evidence: safeLabel(name) ? name : '[redacted test name]' };
     }
   }
   if (file.kind === 'source' || file.kind === 'test' || file.kind === 'formal') {
@@ -544,7 +540,13 @@ export function discover(inputRoot: string, options: DiscoveryOptions = {}): Dis
       truncated = true;
       return;
     }
-    const entries = fs.readdirSync(path.join(root, directory), { withFileTypes: true });
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(path.join(root, directory), { withFileTypes: true });
+    } catch {
+      truncated = true;
+      return;
+    }
     entries.sort((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
     for (const entry of entries) {
       if (remainingEntries-- <= 0) {

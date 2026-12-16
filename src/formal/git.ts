@@ -1,6 +1,10 @@
 import { spawnSync } from 'node:child_process';
 
-export function git(root: string, args: string[], overrides: string[] = []): string | undefined {
+export function advisoryGit(
+  root: string,
+  args: string[],
+  overrides: string[] = [],
+): string | undefined {
   const result = spawnSync(
     'git',
     ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...overrides, '-C', root, ...args],
@@ -24,17 +28,17 @@ export function gitPathDiff(
   const overrides: string[] = [];
   if (workingTree) {
     // A name-only working-tree diff can still clean file contents to compare them with the index.
-    const config = git(root, ['config', '--null', '--name-only', '--list']);
+    const config = advisoryGit(root, ['config', '--null', '--name-only', '--list']);
     if (config === undefined) return undefined;
     const keys = [...new Set(config.split('\0'))].filter((key) => {
       const setting = key.split('.').at(-1);
       return key.startsWith('filter.') && ['clean', 'process', 'required'].includes(setting ?? '');
     });
-    if (keys.length > 128) return undefined;
+    if (keys.length > 128 || keys.some((key) => key.includes('='))) return undefined;
     for (const key of keys)
       overrides.push('-c', `${key}=${key.endsWith('.required') ? 'false' : ''}`);
   }
-  return git(
+  return advisoryGit(
     root,
     [
       'diff',
@@ -51,6 +55,15 @@ export function gitPathDiff(
     ],
     overrides,
   );
+}
+
+function git(root: string, args: string[]): string | undefined {
+  const result = spawnSync('git', ['-C', root, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  return result.status === 0 ? result.stdout : undefined;
 }
 
 function lines(output: string | undefined): string[] {

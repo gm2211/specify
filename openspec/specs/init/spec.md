@@ -84,7 +84,7 @@ existed, and SHALL leave an existing file untouched.
 
 #### Scenario: Existing project
 
-- **WHEN** init runs where `openspec/` or project source already exists
+- **WHEN** init runs where `openspec/` or project source already exists, or inventory is incomplete
 - **THEN** `formal/specify.json` sets `"policy": "warn"`
 
 ### Requirement: Agent Stop hook

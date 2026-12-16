@@ -172,3 +172,22 @@ test('deep discovery raises the bounded evidence budget and reports partial scan
     [[2101, 'test_delayed_check']],
   );
 });
+
+test('long test names keep a lead without revealing token-like labels', (t) => {
+  const root = fixture(t);
+  put(root, 'retry_test.go', 'func TestRetryLimitStopsAfterThreeAttempts(t *testing.T) {}\n');
+  assert.deepEqual(
+    discover(root).candidates.map((c) => [c.kind, c.line, c.evidence]),
+    [['test', 1, '[redacted test name]']],
+  );
+});
+
+test('changed discovery declines filters with ambiguous override keys', (t) => {
+  const root = fixture(t);
+  git(root, 'init', '--quiet');
+  git(root, 'config', 'filter.a=b.clean', 'touch filter-executed; cat');
+  put(root, '.gitattributes', '*.py filter=a=b\n');
+  put(root, 'check.py', 'print(1)');
+  assert.throws(() => discover(root, { changed: true }), /could not enumerate/);
+  assert.equal(fs.existsSync(path.join(root, 'filter-executed')), false);
+});
