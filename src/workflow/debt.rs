@@ -419,3 +419,85 @@ pub fn assess_baseline(
     }
     json!({"errors":errors,"warnings":warnings,"grandfathered":grandfathered})
 }
+
+pub fn gap_lines(cfg: &Value) -> Vec<String> {
+    arr(&cfg["knownGaps"])
+        .iter()
+        .map(|g| {
+            format!(
+                "Known gap {} — {} ({})",
+                s(&g["issue"]),
+                s(&g["summary"]),
+                vals(&g["paths"]).join(", ")
+            )
+        })
+        .collect()
+}
+
+pub(super) fn touches(gap: &Value, files: &HashSet<String>) -> bool {
+    vals(&gap["paths"]).iter().any(|p| files.contains(*p))
+}
+
+pub fn assess_gaps(
+    root: &Path,
+    base: &str,
+    files: Option<&HashSet<String>>,
+    cfg: &Value,
+) -> Res<(Vec<String>, Vec<String>)> {
+    let mut warnings = gap_lines(cfg);
+    let mut errors = vec![];
+    let Some(files) = files else {
+        if !warnings.is_empty() {
+            errors.push("Cannot assess known gaps without a Git base".into())
+        }
+        return Ok((errors, warnings));
+    };
+    let mut gaps = BTreeMap::new();
+    if files.contains("formal/specify.json")
+        && let Some(raw) = file_at(root, base, "formal/specify.json")
+    {
+        let old: Value = serde_json::from_str(&raw)
+            .map_err(|_| "Cannot read base configuration for known gaps")?;
+        crate::common::validate_gaps(&old)?;
+        for g in arr(&old["knownGaps"]) {
+            gaps.insert(s(&g["issue"]).to_owned(), (Some(g.clone()), None));
+        }
+    }
+    for g in arr(&cfg["knownGaps"]) {
+        gaps.entry(s(&g["issue"]).to_owned()).or_default().1 = Some(g);
+    }
+    if gaps.is_empty() {
+        return Ok((errors, warnings));
+    }
+    let mut decisions = BTreeSet::new();
+    for file in files {
+        if !re!(r"^openspec/changes/(?:archive/)?[\w.-]+/proposal\.md$").is_match(file)
+            || !local(root, file)
+        {
+            continue;
+        }
+        let old = file_at(root, base, file).unwrap_or_default();
+        let prior: HashSet<_> = old.lines().map(str::trim).collect();
+        let body = fs::read_to_string(root.join(file)).map_err(|e| e.to_string())?;
+        for line in body.lines().map(str::trim) {
+            if !prior.contains(line) && re!(r"^(Defer|Resolve): #[0-9]+ — \S").is_match(line) {
+                decisions.insert(line.to_owned());
+            }
+        }
+    }
+    for (issue, (old, current)) in gaps {
+        let removed = current.is_none();
+        let changed = old.as_ref().is_some_and(|g| Some(g) != current);
+        if !changed && !current.is_some_and(|g| touches(g, files)) {
+            continue;
+        }
+        let action = if removed { "Resolve" } else { "Defer" };
+        let prefix = format!("{action}: {issue} — ");
+        if let Some(line) = decisions.iter().find(|l| l.starts_with(&prefix)) {
+            warnings.push(line.clone());
+        } else {
+            errors.push(format!("Known gap {issue}: add '{prefix}reason' in a changed openspec/changes/<change>/proposal.md"));
+        }
+    }
+    Ok((errors, warnings))
+}

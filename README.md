@@ -124,6 +124,9 @@ returns. Use `specify discover --observations events.jsonl` to suggest rules, th
 [finite cases](docs/refinement.md) with `specify refine` and test
 [deliberate faults](docs/mutation.md) with `specify mutate`.
 
+Track confirmed issues in [known gaps](docs/impact.md#known-gaps). The gate keeps them visible and
+asks for a decision when their files change.
+
 Run `specify impact --base origin/main` to find affected requirements and tests, or
 `specify impact --file src/orders.py` to examine one file.
 [Bind the caller and reports](docs/impact.md) under the requirement in OpenSpec. For example,

@@ -1,5 +1,12 @@
 {
   "schemaVersion": 1,
+  "knownGaps": [
+    {
+      "issue": "#202",
+      "summary": "Waivers can claim test coverage without a Verify selector",
+      "paths": ["src/checks.rs", "src/spec.rs", "openspec/specs/gate/spec.md"]
+    }
+  ],
   "policy": "strict",
   "testReports": ["reports/junit.xml", "reports/quint-connect.tap"],
   "receipt": "reports/receipt.json"

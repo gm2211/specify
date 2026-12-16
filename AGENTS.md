@@ -13,6 +13,11 @@ gh issue close <n> --comment "Completed in #<pr>"   # Complete work
 For follow-up work discovered along the way, file a new issue and reference the parent issue number
 (for example "Follow-up to #12") in the body.
 
+When a confirmed gap remains open, add its issue, summary and exact paths to `knownGaps` in
+`formal/specify.json`. Check `./specify impact --file <path> --format text` before editing. Resolve
+affected gaps with a regression test or record why they remain open in the current OpenSpec
+proposal. See [known gaps](docs/impact.md#known-gaps).
+
 ## Landing the Plane (Session Completion)
 
 **When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until

@@ -935,6 +935,12 @@ fn report(cmd: &str, root: &Path, o: &Value, human: bool) -> Res {
         "backlog": backlog,
         "candidates": inv["candidates"],
         "limits": "Inferred imports and names are leads. Confirm intent, review callers and rerun native tests and the gate. Reports do not attest a commit."});
+    report["knownGaps"] = json!(
+        arr(&config["knownGaps"])
+            .iter()
+            .filter(|g| cmd != "impact" || touches(g, &edits))
+            .collect::<Vec<_>>()
+    );
     if cmd == "impact" {
         if selected.is_none() && sha.is_some() && report["initialized"] == true {
             let result = impact(root, base, &edits, &scans, o)?;
@@ -948,6 +954,7 @@ fn report(cmd: &str, root: &Path, o: &Value, human: bool) -> Res {
                     },
                     s(&result["lockStatus"])
                 )];
+                lines.extend(gap_lines(&report));
                 for r in arr(&result["affected"]) {
                     lines.push(
                         std::iter::once(s(&r["requirementId"]).to_owned())
@@ -1065,6 +1072,7 @@ fn adoption_text(cmd: &str, v: &Value) -> String {
         },
         s(&v["comparison"])
     )];
+    lines.extend(gap_lines(v));
     for r in arr(&v["requirements"]) {
         if cmd == "impact" && arr(&r["affected"]).is_empty()
             || cmd == "drift" && arr(&r["signals"]).is_empty() && arr(&r["gaps"]).is_empty()

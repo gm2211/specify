@@ -231,6 +231,9 @@
         }
       ]
     },
+    "gate/Reconcile known gaps": {
+      "waived": "Git integration test"
+    },
     "gate/Rust trace replay": {
       "waived": "trace sampling checks the Rust implementation"
     },
@@ -992,6 +995,24 @@
         "Implementation src/checks.rs",
         "Implementation src/common.rs",
         "Implementation src/formal/policy.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "gate/Reconcile known gaps": {
+      "intent": "785197a2375ba165",
+      "tests": [
+        "known_gaps",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks.rs",
+        "Implementation src/common.rs",
+        "Implementation src/workflow/debt.rs",
+        "Implementation src/workflow/reports.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],

@@ -42,11 +42,12 @@ pub fn config(root: &Path) -> Result<Value, String> {
             "Unsupported {CONFIG} schema. Review migration before upgrading."
         ));
     }
+    validate_gaps(&raw)?;
     let mut extra = vec![];
     for (k, v) in obj {
         match k.as_str() {
             "schemaVersion" => (),
-            "policy" | "testReports" | "receipt" => cfg[k] = v.clone(),
+            "policy" | "testReports" | "receipt" | "knownGaps" => cfg[k] = v.clone(),
             _ => extra.push(k.as_str()),
         }
     }
@@ -77,4 +78,31 @@ pub fn config(root: &Path) -> Result<Value, String> {
         }
     }
     Ok(cfg)
+}
+
+pub(crate) fn validate_gaps(cfg: &Value) -> Result<(), String> {
+    let Some(gaps) = cfg.get("knownGaps") else {
+        return Ok(());
+    };
+    let mut seen = std::collections::HashSet::new();
+    for gap in gaps.as_array().ok_or("knownGaps must be an array")? {
+        let issue = s(&gap["issue"]);
+        if !issue
+            .strip_prefix('#')
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            || !seen.insert(issue)
+            || s(&gap["summary"]).trim().is_empty()
+            || arr(&gap["paths"]).is_empty()
+            || arr(&gap["paths"]).iter().any(|v| {
+                let path = s(v);
+                path.contains(['\\', ':', '\0'])
+                    || path.split('/').any(|part| {
+                        matches!(part, "" | "." | "..") || part.eq_ignore_ascii_case(".git")
+                    })
+            })
+        {
+            return Err("knownGaps requires unique #issue numbers, summaries and exact project-relative paths".into());
+        }
+    }
+    Ok(())
 }

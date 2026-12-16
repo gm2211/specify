@@ -388,6 +388,11 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         };
     }
     let mut evidence = bindings(root, &sections, skip);
+    let (blocked, outstanding) = workflow::assess_gaps(root, base, changed.as_ref(), &cfg)?;
+    warnings.extend(outstanding);
+    for gap in blocked {
+        problem!(gap)
+    }
     if !skip && cfg["receipt"].is_string() {
         let problem = check_receipt(root, arr(&reports));
         evidence.push(json!({"requirementId":"project","kind":"receipt","scope":"declared-files","valid":problem.is_none(),"detail":problem.as_deref().unwrap_or(s(&cfg["receipt"]))}))

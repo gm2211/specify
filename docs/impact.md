@@ -74,3 +74,38 @@ preserves intent.
 
 Use a fetched, trusted base in CI. By default `HEAD` only compares the working tree. An invalid
 explicit base is an error. `impact` is advisory and includes untracked, nonignored files.
+
+## Known gaps
+
+When a reproduced problem remains open, add an entry to `formal/specify.json`. Use exact paths
+relative to the project root. Issue numbers are local references. Specify works offline.
+
+```json
+{
+  "policy": "strict",
+  "knownGaps": [
+    {
+      "issue": "#202",
+      "summary": "Waivers can claim test coverage without a Verify selector",
+      "paths": ["src/checks.rs"]
+    }
+  ]
+}
+```
+
+Run `specify status --format text` for the list or
+`specify impact --file src/checks.rs --format text` before editing. Run
+`specify gate --base origin/main` against the target branch. The default `HEAD` compares local edits
+only. Unrelated edits can pass with outstanding gaps visible.
+
+When touching a listed path or revising an existing entry, add a new line to the change's
+`openspec/changes/<change>/proposal.md`, including archived changes in the same diff.
+
+    Defer: #202 — The selector migration needs test reports from the remaining callers.
+
+When fixing the problem, add regression coverage, remove the entry and explain the evidence.
+
+    Resolve: #202 — The CLI regression now rejects the missing selector.
+
+Strict and incremental gates block missing decisions. Warn mode reports them. The gate checks the
+declaration against Git, leaving review of the reason and evidence to maintainers.
