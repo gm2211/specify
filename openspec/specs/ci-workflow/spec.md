@@ -162,3 +162,28 @@ test reports and the local checkout. Running it SHALL NOT require a GitHub Actio
 - Implementation: scripts/lint-all.sh
 - Test-source: scripts/rust.test.mjs
 - Dependency: scripts/rust-tests.json
+
+### Requirement: Pull request spec preview
+
+On pull requests the formal workflow SHALL compare requirements against the merge base parent under
+the configured root. Show a compact chart of additions, edits and removals, behavior excerpts,
+declared properties and short examples when available. Include active proposals and exclude archived
+copies. Keep verification outcomes separate. Managed starter workflows SHALL request one updated
+comment on same-repository PRs, with a read-only job summary available to forks.
+
+- Formal: none (Markdown rendering and GitHub permissions are integration behavior)
+- Implementation: examples/pr-spec.rs
+- Dependency: .github/workflows/formal.yml
+- Dependency: .github/workflows/gate-comment.yml
+- Dependency: .github/workflows/ci.yml
+- Verify: test ci-workflow/Pull request spec preview
+
+#### Scenario: Review an edit
+
+- **WHEN** a pull request changes a requirement or its property
+- **THEN** reviewers can compare the previous and proposed wording or property
+
+#### Scenario: No spec changes
+
+- **WHEN** a pull request leaves requirements unchanged
+- **THEN** the preview says so without claiming any checks passed

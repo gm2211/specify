@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.4/specify-0.13.4.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.5/specify-0.13.5.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -150,6 +150,11 @@ specify gate --policy strict --base origin/main --format text
 Use your fetched PR base in place of `origin/main`. During incremental adoption, omit
 `--policy strict` above and `policy: strict` below to use your project's configured policy.
 
+On pull requests, the [formal job](docs/formal.md#ci) summarizes added, changed and removed
+requirements. Managed CI also updates one PR comment with behavior excerpts and declared checks.
+Fork PRs keep the read-only job summary. For custom workflows, add the
+[comment job](docs/formal.md#ci).
+
 [Local hooks](docs/formal.md#hooks) skip test reports. In [CI](docs/formal.md#ci), have your `test`
 job upload fresh reports as the `test-reports` artifact. If you've configured
 [`specify receipt`](docs/receipt.md), run it in that job and include the receipt to detect stale
@@ -159,7 +164,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
     with:
       policy: strict
       test-reports-artifact: test-reports

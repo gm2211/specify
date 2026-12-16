@@ -10,6 +10,8 @@ printf '%s\n' '{"version":1,"results":[]}' > "$report"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cp -R Cargo.toml Cargo.lock src skills "$scratch/"
+mkdir "$scratch/examples"
+cp examples/pr-spec.rs "$scratch/examples/"
 export CARGO_TARGET_DIR="$scratch/target"
 cargo build --locked --manifest-path "$scratch/Cargo.toml"
 node --input-type=module - "$scratch" "$report" <<'NODE'

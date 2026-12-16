@@ -314,35 +314,44 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.4 # keep equal to the tag above
+      specify-ref: v0.13.5 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
-The gate workflow keeps `permissions: contents: read` and uploads the table as the
-`specify-gate-table` artifact. To also post it as one pull request comment (edited on every run),
-add a second job that calls `gate-comment.yml`; that workflow declares `pull-requests: write`
-itself, so the caller grants it to that job only and the gate job stays read-only:
+On pull requests, the job summary starts with a count chart and up to six requirement previews.
+Compare the proposed merge to its first parent under the selected root. New requirements show
+behavior, edits show before and after excerpts or changed declarations, and removals show the old
+rule. Active proposals are labeled separately. Archived copies are ignored. Code examples come from
+backticks in the spec. A declared check does not establish that it passed.
+
+Managed CI includes the comment job after an upgrade. For custom workflows, pin both workflows and
+the CLI to the same release. The gate workflow keeps `permissions: contents: read` and uploads the
+table as the `specify-gate-table` artifact. To also post it as one pull request comment (edited on
+every run), add a second job that calls `gate-comment.yml`; that workflow declares
+`pull-requests: write` itself, so the caller grants it to that job only and the gate job stays
+read-only:
 
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.5
 ```
 
-Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
-unaffected. Callers that do not add the comment job need no change.
+Fork pull requests skip posting. The comment links to the run and folds gate results below the
+preview. Tables over 30,000 bytes stay in the run. Missing write permission leaves the job summary
+available and does not change the gate outcome.
 
 The workflow installs Specify from GitHub. Default `tools: auto` uses the same OpenSpec parser as
 the gate to install only tools linked in the main specs and active changes. A single explicit tool
@@ -365,7 +374,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
     with: { test-reports-artifact: test-reports }
 ```
 

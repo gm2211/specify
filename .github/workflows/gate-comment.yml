@@ -1,25 +1,11 @@
-# Reusable workflow: post the gate table from formal.yml as one pull request comment.
-#
-# Opt in with a second job next to the gate job. Only this job gets `pull-requests: write`; the gate
-# job keeps `contents: read`:
-#
-#   jobs:
-#     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
-#     comment:
-#       needs: formal
-#       if: always() && github.event_name == 'pull_request'
-#       permissions: { pull-requests: write }
-#       uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.9.1
-#
-# The comment is created once and edited on later runs. Fork pull requests get a read-only token, so
-# the comment is skipped there and nothing fails.
+# Publish the review summary without checking out or executing PR code.
 name: Gate comment
 on:
   workflow_call:
     inputs:
       artifact:
-        description: Artifact holding formal.md, uploaded by formal.yml in the same run
+        description:
+          Artifact holding pr-spec.md and formal.md, uploaded by formal.yml in the same run
         type: string
         default: specify-gate-table
 permissions:
@@ -27,7 +13,10 @@ permissions:
 jobs:
   comment:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.number != ''
+    if:
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
+      github.repository
+    concurrency: specify-comment-${{ github.event.pull_request.number }}
     steps:
       - uses: actions/download-artifact@v4
         continue-on-error: true
@@ -41,14 +30,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           table="$RUNNER_TEMP/gate-table/formal.md"
-          [ -s "$table" ] || exit 0
+          summary="$RUNNER_TEMP/gate-table/pr-spec.md"
+          [ -s "$summary" ] || [ -s "$table" ] || exit 0
           marker='<!-- specify-gate -->'
-          { echo "$marker"; echo "## Specify gate"; echo; cat "$table"; } > "$RUNNER_TEMP/comment.md"
+          {
+            echo "$marker"
+            if [ -s "$summary" ] && [ "$(wc -c < "$summary")" -le 30000 ]; then
+              cat "$summary"
+              echo
+            fi
+            echo
+            echo "[Specify run for \`${HEAD_SHA:0:7}\`]($RUN_URL)"
+            if [ -s "$table" ] && [ "$(wc -c < "$table")" -le 30000 ]; then
+              echo
+              echo '<details><summary>Gate results</summary>'
+              echo
+              cat "$table"
+              echo
+              echo '</details>'
+            fi
+          } > "$RUNNER_TEMP/comment.md"
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- specify-gate -->"))) | .id' | sed -n '1p')
+          # A slower run must not replace the summary for a newer push.
+          [ "$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)" = "$HEAD_SHA" ] || exit 0
           if [ -n "$id" ]; then
             gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
           else

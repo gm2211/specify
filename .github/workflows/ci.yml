@@ -50,3 +50,11 @@ jobs:
       root: examples/counter
       gate-table-artifact: specify-example-gate-table
       specify-ref: ${{ github.sha }}
+  comment:
+    needs: gate-self
+    if:
+      always() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/gate-comment.yml

@@ -67,6 +67,9 @@
     "ci-workflow/Opt-in pull request comment": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "ci-workflow/Pull request spec preview": {
+      "waived": "Markdown rendering and GitHub permissions are integration behavior"
+    },
     "ci-workflow/Release tarballs": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -335,6 +338,9 @@
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
     },
+    "product-direction/Reviewable feature specs": {
+      "waived": "reviewer comprehension requires human review"
+    },
     "product-direction/Same setup across projects": {
       "waived": "product decision"
     },
@@ -600,7 +606,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency scripts/rust-tests.json e70d6e1c4797dcac95adb814bcc22591713c3961afcf66112ae3832314eca1c2",
+        "Dependency scripts/rust-tests.json b4e17f5f57d241581003adf71678320469485a28b9228f7af0d6a588512120b6",
         "Implementation examples/snooze/demo.mjs",
         "Implementation examples/snooze/worker.mjs",
         "Implementation scripts/bump-version.sh",
@@ -618,6 +624,23 @@
       "intent": "17cb2d5029bf42cf",
       "tests": [],
       "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "ci-workflow/Pull request spec preview": {
+      "intent": "af5f0d101348c5e6",
+      "tests": [
+        "ci-workflow/Pull request spec preview",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Dependency .github/workflows/ci.yml 207b1597f532347c9d0d64579f6767013382b11869bb3a99366cdbd847f6eaac",
+        "Dependency .github/workflows/formal.yml 21bd3757f32ef0d8454d522ae6edcb1c18424faa89dccab952edfc52621c21ae",
+        "Dependency .github/workflows/gate-comment.yml 1f20a99dcf37ffb1b5f579fba89638063080a4a1fb939102e1375f20a4a422bf",
+        "Implementation examples/pr-spec.rs",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1286,7 +1309,7 @@
       "intent": "10c224ced0e08592",
       "tests": [],
       "bindings": [
-        "Dependency Cargo.lock 6ea4880b150b7024543e2bf76966b95ac51c1bb98e433c7f3535682bc62da7b9",
+        "Dependency Cargo.lock f7bb19a7ccf6019b13f4d8da9af0aff4ed319a78b3969313c7578a62820f354f",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1325,6 +1348,13 @@
     },
     "product-direction/Results visible in a UI": {
       "intent": "94d318139c65e122",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Reviewable feature specs": {
+      "intent": "0f36fe82007810e4",
       "tests": [],
       "bindings": [],
       "bounds": [],
