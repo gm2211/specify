@@ -57,6 +57,7 @@ fn content(scan: &Value, r: &Value) -> Value {
     };
     json!({"text":r["text"],"bindings":arr(&r["bindings"]),"formal":select("references","check"),"waivers":select("waivers","reason"),"tests":select("verifies","test")})
 }
+mod assessment;
 mod debt;
 pub use debt::*;
 mod inventory;

@@ -430,6 +430,7 @@ fn scope(path: &str) -> Value {
         "specs": [],
         "languages": [],
         "entryPoints": [],
+        "telemetry": [],
         "gaps": [],
         "maturity": "empty"
     })
@@ -584,8 +585,14 @@ let Some(p)=normalized(&format!("{}/{}",parent(f),&m[1]))else{continue};
 if let Some(to)=[p.clone(),format!("{}.ts",p.trim_end_matches(".js")),format!("{p}.ts"),format!("{p}.js"),format!("{p}/index.ts"),format!("{p}/index.js")].into_iter().find(|p|known.contains(p.as_str())){if imports.len()>=20000{partial=true;break}
 if &to!=f&&seen.insert(to.clone()){imports.push(json!({"from":f,"to":to}))}}}
         let mut seen = HashSet::new();
+        let mut telemetry = None;
         for (i, l) in text.lines().enumerate() {
             let l = l.trim_start();
+            if re!(r"(?i)\b(log(?:ger|ging)?|metrics?|tracing|telemetry|tracer|prometheus|opentelemetry|statsd|audit)[.:!(]|\b(console\.(log|error|warn)|start_span|startSpan|recordException)\(").is_match(l)
+                && seen.insert("telemetry") {
+                let lead = json!({"file": f, "line": i+1, "test": test});
+                telemetry=Some(lead);
+            }
             let contract = re!(r"(?i)^(?:(?://@|#@)\s*contract|(?:(?://@|#@)\s*)?(?:requires|ensures|invariant|precondition|postcondition))\s").is_match(l);
             let kind = if contract {
                 "contract"
@@ -619,6 +626,10 @@ if &to!=f&&seen.insert(to.clone()){imports.push(json!({"from":f,"to":to}))}}}
             || re!(r"(?m)^[ \t]*//@[ \t]*(?:contract|requires|ensures)\b").is_match(&text)
         {
             record("proofs")
+        }
+        if let Some(lead) = telemetry {
+            push(&mut all["telemetry"], lead.clone());
+            push(&mut subs[path]["telemetry"], lead);
         }
     }
     finish(&mut all);
