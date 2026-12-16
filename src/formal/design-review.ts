@@ -104,12 +104,7 @@ export function reviewBehaviors(before: OpenSpecScan, after: OpenSpecScan): Beha
     const examples = examplesFrom(requirement.text);
     return {
       requirementId: requirement.requirementId,
-      kind:
-        prior === undefined
-          ? 'added'
-          : normalize(prior) === normalize(requirement.text)
-            ? 'unchanged'
-            : 'modified',
+      kind: prior === undefined ? 'added' : prior === requirement.text ? 'unchanged' : 'modified',
       ...(prior === undefined ? {} : { previous: prior }),
       current: requirement.text,
       examples,

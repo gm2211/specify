@@ -169,7 +169,9 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const source: FormalSource = { file, line: index + 1, text: line.trim() };
     const requirement = REQUIREMENT.exec(line);
-    const name = requirement?.[1].replace(/#+\s*$/, '').trim();
+    const rawName = requirement?.[1].trim();
+    // A terminal # is part of a name like C# unless separated by whitespace.
+    const name = rawName?.replace(/\s#+$/, '').trim();
     if (name) {
       if (removedSection) {
         removedIds.push(`${capability}/${name}`);

@@ -68,6 +68,9 @@ function inspect(text: string, area: string, base: OpenSpecScan) {
   if (
     /^## (?:ADDED|MODIFIED|REMOVED|RENAMED)\b/im.test(text) ||
     /^### /m.test(context) ||
+    lines.some(
+      (line) => /^###\s*requirement:/i.test(line.trim()) && !/^### Requirement: \S/.test(line),
+    ) ||
     lines.slice(start).some((line) => /^#{1,3}\s/.test(line) && !/^### Requirement: \S/.test(line))
   )
     concerns.push('Use only ### Requirement: headings after the design context.');
@@ -198,7 +201,18 @@ function runDesign(
       throw new Error('Review and propose the latest behavior before accepting.');
     for (const other of listActiveChanges(root)) {
       const file = safe(root, 'openspec', 'changes', other, 'specs', area, 'spec.md');
-      const active = scanSpecMarkdown(read(file), area, file);
+      // Native rename and removal entries can be list items rather than headings.
+      const normalized = read(file)
+        .split('\n')
+        .map((line) =>
+          line
+            .trim()
+            .replace(/^[-*+]\s+/, '')
+            .replace(/^(?:FROM|TO):\s*/i, '')
+            .replace(/^###\s*requirement:/i, '### Requirement:'),
+        )
+        .join('\n');
+      const active = scanSpecMarkdown(normalized, area, file);
       const ids = new Set([...active.requirementIds, ...active.removedIds]);
       if (snapshot.behaviors.some((b) => ids.has(b.requirementId)))
         throw new Error('Overlapping change: ' + other);

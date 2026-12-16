@@ -107,6 +107,11 @@ test('design supports first capability and blocks overlapping active changes', (
   fs.writeFileSync(other, '## ADDED Requirements\n' + rule);
   const args = ['--accept', p.revision, '--decision', 'Reviewed in #22'];
   run(args, '', /Overlapping/);
+  fs.writeFileSync(
+    other,
+    '## RENAMED Requirements\n- FROM: ### Requirement: Mention during snooze\n- TO: ### Requirement: New name',
+  );
+  run(args, '', /Overlapping/);
   fs.unlinkSync(other);
   run(args);
   assert.equal(scanOpenSpec(root, 'wake').requirementIds[0], 'inbox/Mention during snooze');
@@ -116,4 +121,18 @@ test('design rejects symlink writes', (t) => {
   const { root, run } = project(t);
   fs.symlinkSync(tmpdir(), path.join(root, 'openspec'), 'dir');
   run(['--save'], rule, /Symlink/);
+});
+
+test('design preserves terminal hashes and changes to literal whitespace', (t) => {
+  const { main, run, delta } = project(t);
+  fs.mkdirSync(path.dirname(main), { recursive: true });
+  const source = rule.replace('Mention during snooze', 'C#').replace('a snoozed thread', '`a b`');
+  fs.writeFileSync(main, '## Requirements\n' + source);
+  run(['--save', '--propose'], source + '\n###Requirement: Hidden\nOops', /Use only/);
+  const p = run(['--save', '--propose'], source.replace('a b', 'a  b'));
+  run(['--accept', p.revision, '--decision', 'Two spaces']);
+  assert.match(
+    fs.readFileSync(delta, 'utf8'),
+    /^## MODIFIED Requirements\n\n### Requirement: C#\n\n.*`a {2}b`/,
+  );
 });
