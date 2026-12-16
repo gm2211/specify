@@ -73,3 +73,82 @@ export function check(value: boolean): boolean { return value; }
         );
     }
 }
+
+#[test]
+fn pr_spec_local() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    let specs = root.join("openspec/specs/fixture");
+    fs::create_dir_all(&specs).unwrap();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&root)
+            .args([
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=test@example.org",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+    };
+    git(&["init", "-b", "main"]);
+    let base = "### Requirement: Shared\nClients SHALL authenticate.\n";
+    let write_spec = |name: &str| {
+        fs::write(
+            specs.join("spec.md"),
+            format!("{base}\n### Requirement: {name}\nClients SHALL display {name}.\n"),
+        )
+        .unwrap();
+    };
+    fs::write(specs.join("spec.md"), base).unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-m", "common ancestor"]);
+    git(&["branch", "feature"]);
+    write_spec("UpstreamOnly");
+    git(&["commit", "-am", "unrelated main change"]);
+    git(&["switch", "feature"]);
+    write_spec("CommittedFeature");
+    git(&["commit", "-am", "add feature"]);
+    write_spec("LocalDraft");
+
+    let preview = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_specify"))
+            .current_dir(dir.path())
+            .args(["pr-spec", "--root"])
+            .arg(&root)
+            .args(["--base", "main", "--format", "markdown"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let summary = preview(&[]);
+    assert!(summary.contains("CommittedFeature"), "{summary}");
+    assert!(!summary.contains("UpstreamOnly"), "{summary}");
+    assert!(!summary.contains("LocalDraft"), "{summary}");
+
+    let begin = "<!-- specify:begin:pr-spec -->";
+    let end = "<!-- specify:end:pr-spec -->";
+    let body = dir.path().join("body.md");
+    let original = format!("# Author notes\n\n{begin}\nStale summary\n{end}\n\n- [ ] Review\n");
+    fs::write(&body, &original).unwrap();
+    let args = ["--body", body.to_str().unwrap()];
+    let updated = preview(&args);
+    assert_eq!(fs::read_to_string(&body).unwrap(), original);
+    assert!(updated.starts_with("# Author notes\n\n"));
+    assert!(updated.ends_with("\n\n- [ ] Review\n"));
+    assert_eq!(updated.matches(begin).count(), 1);
+    assert_eq!(updated.matches(end).count(), 1);
+    assert!(!updated.contains("Stale summary"));
+    assert!(updated.contains(summary.trim()), "{updated}");
+    fs::write(&body, &updated).unwrap();
+    assert_eq!(preview(&args), updated);
+}

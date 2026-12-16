@@ -22,3 +22,7 @@ commands named specify.
 4. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
    requirement first, and link evidence from the production path. Run the project's tests and
    `gate`. Report proof scope, tests, assumptions and gaps separately. Preserve existing checks.
+5. After committing, run `pr-spec --base origin/main --format markdown` with the fetched PR target.
+   Include the marked output in the PR description even without CI. On updates, save the latest
+   description and pass `--body current.md` to refresh the section. Review stdout before publishing
+   and preserve unrelated text. Never redirect output into the input file.

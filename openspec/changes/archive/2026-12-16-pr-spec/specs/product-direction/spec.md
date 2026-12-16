@@ -17,6 +17,10 @@ Source (2026-12-16)
 - **WHEN** a reviewer opens a pull request with a new requirement
 - **THEN** the preview describes the feature and its declared checks
 
+Source (2026-12-16)
+
+> (could also be specify having skills / tools / hooks / ... and settings those up in repos)
+
 ## MODIFIED Requirements
 
 ### Requirement: Native Rust implementation

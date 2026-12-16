@@ -1,6 +1,6 @@
 [package]
 name = "specify"
-version = "0.13.5"
+version = "0.13.6"
 edition = "2024"
 license = "MIT"
 
@@ -14,7 +14,3 @@ proc-macro2 = "1"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }
-
-[[example]]
-name = "pr-spec"
-test = true

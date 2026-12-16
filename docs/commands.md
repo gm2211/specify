@@ -117,13 +117,16 @@ Related commands include `specify design`, `specify impact`, `specify capture`,
 8. Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing
    reports, unexpected outcomes and drift. Never weaken a property, flip expectations or remove
    links just to pass.
-9. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
-   native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or
-   cached checks and counterexamples.
+9. After committing, run `specify pr-spec --base origin/main --format markdown` with the actual PR
+   target. Include the output in the PR description. Refresh with `--body current.md` after pushes,
+   preserving other text.
+10. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
+    native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or
+    cached checks and counterexamples.
 
 Related commands include `specify verify`, `specify gate`, `specify formal check`,
-`specify conform`, `specify refine`, `specify mutate`, `specify receipt`, `specify drift`,
-`specify audit`.
+`specify conform`, `specify refine`, `specify mutate`, `specify receipt`, `specify pr-spec`,
+`specify drift`, `specify audit`.
 
 ## Expand coverage without freezing existing behavior
 
@@ -441,6 +444,22 @@ List affected requirements, drift and unmapped files
 - `--base` — Git ref for change comparison (default HEAD)
 - `--requirement` — OpenSpec capability/requirement
 - `--file` — Project-relative source file
+
+### specify pr-spec
+
+Render a reviewable OpenSpec diff for a pull request description
+
+- **When** After committing changes, before opening or updating a pull request.
+- **Prerequisites** Git history with the target branch available locally.
+- **Examples** `specify pr-spec --base origin/main --format markdown`
+  `specify pr-spec --body current.md --format markdown`
+- **Evidence** A Markdown preview of committed requirement and check changes from the merge base to
+  HEAD.
+- **Limits** Ignores uncommitted work. Does not run checks, edit files or contact GitHub.
+- **On failure** Fetch the target history and repair malformed or duplicate PR markers.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--base` — Fetched PR target (default origin/main)
+- `--body` — Existing Markdown description file to refresh on stdout
 
 ### specify drift
 

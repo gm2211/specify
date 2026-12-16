@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.5
+        default: v0.13.6
       quint-version:
         type: string
         default: 0.33.1
@@ -127,7 +127,7 @@ jobs:
           git init -q "$src"
           git -C "$src" fetch -q --depth 1 https://github.com/gm2211/specify.git "$REF"
           git -C "$src" checkout -q FETCH_HEAD
-          (cd "$src" && cargo build --locked --bin specify --example linked-tools --example pr-spec)
+          (cd "$src" && cargo build --locked --bin specify --example linked-tools)
           "$src/target/debug/specify" --version
           echo "$src/target/debug" >> "$GITHUB_PATH"
       - name: Summarize proposed requirements
@@ -136,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           summary="$RUNNER_TEMP/pr-spec.md"
-          if ! "$RUNNER_TEMP/specify-src/target/debug/examples/pr-spec" HEAD^1 > "$summary"; then
+          if ! specify pr-spec --base HEAD^1 --format markdown > "$summary"; then
             echo "Specify could not compare requirements. See the formal job log." > "$summary"
           fi
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"

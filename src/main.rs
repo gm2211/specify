@@ -142,6 +142,7 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
         "guide" if topic.is_some() || o.get("workflow").is_some() || o.get("root").is_some() => {
             Ok((guide::report(root, o, topic)?, 0))
         }
+        "pr-spec" => Ok((V::String(workflow::pr_spec::preview(root, o)?), 0)),
         "init" => workflow::reports::run("start", root, o),
         "discover" if o.get("observations").is_some() => {
             if ["base", "changed", "deep", "area"]

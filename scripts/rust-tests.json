@@ -1,4 +1,5 @@
 {
+  "pr_spec_local": "ci-workflow/Local pull request description",
   "pr_spec_preview": "ci-workflow/Pull request spec preview",
   "overlay_replay": "formal-check/OpenSpec change overlay",
   "expected_outcomes": "formal-check/Expected outcomes",

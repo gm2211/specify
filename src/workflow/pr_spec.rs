@@ -1,8 +1,10 @@
-//! Render committed OpenSpec changes for the reusable PR workflow.
-#[allow(dead_code)]
-#[path = "../src/spec.rs"]
-mod spec;
-use std::{collections::BTreeMap, fmt::Write, process::Command};
+//! Render committed OpenSpec changes for PR descriptions and the reusable workflow.
+use super::{
+    debt::{git, revision},
+    spec,
+};
+use serde_json::Value;
+use std::{collections::BTreeMap, fmt::Write, fs, path::Path};
 
 #[derive(Default, PartialEq)]
 struct Requirement {
@@ -80,32 +82,20 @@ fn read_doc(out: &mut Specs, file: &str, text: &str) {
         out.insert((proposal.into(), id.as_str().unwrap().into()), None);
     }
 }
-fn git(args: &[&str]) -> Result<String, String> {
-    let result = Command::new("git")
-        .args(args)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !result.status.success() {
-        return Err(String::from_utf8_lossy(&result.stderr).into_owned());
-    }
-    String::from_utf8(result.stdout).map_err(|e| e.to_string())
-}
-fn snapshot(rev: &str) -> Result<Specs, String> {
+fn snapshot(root: &Path, sha: &str) -> Result<Specs, String> {
     let mut out = Specs::new();
-    let sha = git(&[
-        "rev-parse",
-        "--verify",
-        "--end-of-options",
-        &format!("{rev}^{{commit}}"),
-    ])?;
-    let files = git(&[
-        "ls-tree",
-        "-rz",
-        sha.trim(),
-        "--",
-        "openspec/specs",
-        "openspec/changes",
-    ])?;
+    let files = git(
+        root,
+        &[
+            "ls-tree",
+            "-rz",
+            sha.trim(),
+            "--",
+            "openspec/specs",
+            "openspec/changes",
+        ],
+    )
+    .ok_or("Cannot list committed OpenSpec files")?;
     for entry in files.split_terminator('\0') {
         let (meta, file) = entry.split_once('\t').unwrap();
         if meta.starts_with("100")
@@ -115,7 +105,11 @@ fn snapshot(rev: &str) -> Result<Specs, String> {
             read_doc(
                 &mut out,
                 file,
-                &git(&["cat-file", "blob", meta.split_whitespace().last().unwrap()])?,
+                &git(
+                    root,
+                    &["cat-file", "blob", meta.split_whitespace().last().unwrap()],
+                )
+                .ok_or_else(|| format!("Cannot read {file}"))?,
             );
         }
     }
@@ -128,24 +122,25 @@ fn span(value: &str, limit: usize) -> String {
         .take(limit)
         .collect::<String>()
         .replace('`', "′")
-        .replace('@', "＠");
+        .replace('@', "＠")
+        .replace("<!-- specify:", "‹!-- specify:");
     if value.chars().count() > limit {
         s.push('…')
     }
     format!("` {s} `")
 }
 fn excerpt(text: &str, other: &str) -> String {
-    let lead = text.split_once(" ```").map_or(text, |(lead, _)| lead);
-    let text = if other.is_empty() || text == other {
+    fn lead(text: &str) -> &str {
         [" #### Scenario:", " Source (", " ```"]
             .iter()
             .fold(text, |body, sep| {
-                body.split_once(sep).map_or(body, |(lead, _)| lead)
+                body.split_once(sep).map_or(body, |(first, _)| first)
             })
-    } else if !other.starts_with(lead) || other == lead {
-        lead
+    }
+    let (text, other) = if text == other || lead(text) != lead(other) {
+        (lead(text), lead(other))
     } else {
-        text
+        (text, other)
     };
     let same = text
         .chars()
@@ -158,6 +153,14 @@ fn excerpt(text: &str, other: &str) -> String {
         same.saturating_sub(42)
     };
     let slice = text.chars().skip(start).collect::<String>();
+    let slice = if start > 0 {
+        slice
+            .split_once(' ')
+            .filter(|(first, _)| first.chars().count() < 32)
+            .map_or(slice.as_str(), |(_, rest)| rest)
+    } else {
+        slice.as_str()
+    };
     let mut prose = String::new();
     if start > 0 {
         prose.push('…')
@@ -226,7 +229,7 @@ fn details(old: Option<&Requirement>, new: Option<&Requirement>) -> String {
                     .map(|(code, _)| code)
             })
         })
-        .filter(|s| !s.is_empty())
+        .filter(|s| !s.is_empty() && !s.starts_with("Formal:") && !s.starts_with("Verify:"))
     {
         writeln!(out, "- Example {}", span(code, 90)).unwrap();
     }
@@ -302,14 +305,68 @@ fn render(before: &Specs, after: &Specs) -> String {
     }
     out
 }
-fn main() -> Result<(), String> {
-    let base = std::env::args().nth(1).ok_or("Expected base revision")?;
-    print!("{}", render(&snapshot(&base)?, &snapshot("HEAD")?));
-    Ok(())
+const BEGIN: &str = "<!-- specify:begin:pr-spec -->";
+const END: &str = "<!-- specify:end:pr-spec -->";
+
+fn compose(body: &str, preview: &str) -> Result<String, String> {
+    let section = format!("{BEGIN}\n{}\n{END}", preview.trim_end());
+    let result = match (body.split_once(BEGIN), body.split_once(END)) {
+        (None, None) if body.is_empty() => section,
+        (None, None) => format!("{body}\n\n{section}"),
+        (Some((prefix, rest)), Some((_, suffix)))
+            if !prefix.contains(END) && !rest.contains(BEGIN) && !suffix.contains(END) =>
+        {
+            format!("{prefix}{section}{suffix}")
+        }
+        _ => {
+            return Err(
+                "Malformed or duplicate pr-spec markers. Repair the PR description.".into(),
+            );
+        }
+    };
+    // The CLI adds the final line break.
+    Ok(result.strip_suffix('\n').unwrap_or(&result).to_owned())
+}
+
+pub fn preview(root: &Path, o: &Value) -> Result<String, String> {
+    let base = o["base"].as_str().unwrap_or("origin/main");
+    let target = revision(root, base)
+        .ok_or_else(|| format!("Cannot resolve {base}. Fetch the PR target first."))?;
+    let head = revision(root, "HEAD").ok_or("Commit the proposed changes first")?;
+    let fork = git(root, &["merge-base", &target, &head])
+        .ok_or("Cannot find merge base. Fetch the full PR history.")?;
+    let summary = render(&snapshot(root, fork.trim())?, &snapshot(root, &head)?);
+    let body = match o["body"].as_str() {
+        Some(file) => {
+            fs::read_to_string(file).map_err(|e| format!("Cannot read PR body {file}: {e}"))?
+        }
+        None => String::new(),
+    };
+    compose(&body, &summary)
+}
+
+#[test]
+fn reject_ambiguous_body() {
+    for body in [
+        BEGIN.to_string(),
+        END.to_string(),
+        format!("{END}{BEGIN}"),
+        format!("{BEGIN}{END}{BEGIN}{END}"),
+    ] {
+        assert!(compose(&body, "preview").is_err())
+    }
 }
 
 #[test]
 fn pr_spec_preview() {
+    assert!(
+        !excerpt(
+            "New behavior. #### Scenario: control",
+            "Old behavior. #### Scenario: control"
+        )
+        .contains("Scenario")
+    );
+    assert!(excerpt("Rule. #### Scenario: new", "Rule. #### Scenario: old").contains("new"));
     let mut old = Specs::new();
     let mut new = Specs::new();
     let main = "openspec/specs/orders/spec.md";

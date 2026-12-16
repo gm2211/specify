@@ -99,7 +99,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:3e2004cc6f264c4d"
+          "definition": "tree:eedc1f8ef854327d"
         }
       ]
     },
@@ -606,7 +606,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency scripts/rust-tests.json b4e17f5f57d241581003adf71678320469485a28b9228f7af0d6a588512120b6",
+        "Dependency scripts/rust-tests.json 45e73add84af09aeae33869d67c8afc56680a652c63f5ac4a156c6c2c1e37436",
         "Implementation examples/snooze/demo.mjs",
         "Implementation examples/snooze/worker.mjs",
         "Implementation scripts/bump-version.sh",
@@ -628,8 +628,9 @@
       "models": []
     },
     "ci-workflow/Pull request spec preview": {
-      "intent": "dc7f8c8ec2b490de",
+      "intent": "00227e4d6acbeb31",
       "tests": [
+        "ci-workflow/Local pull request description",
         "ci-workflow/Pull request spec preview",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
@@ -638,7 +639,10 @@
         "Implementation .github/workflows/ci.yml",
         "Implementation .github/workflows/formal.yml",
         "Implementation .github/workflows/gate-comment.yml",
-        "Implementation examples/pr-spec.rs",
+        "Implementation skills/specify-sdd/SKILL.md",
+        "Implementation src/actions/agents.md.in",
+        "Implementation src/workflow/pr_spec.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -744,7 +748,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "59a9fb8d21376368",
+      "intent": "ba37f8e44448e583",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1309,7 +1313,7 @@
       "intent": "10c224ced0e08592",
       "tests": [],
       "bindings": [
-        "Dependency Cargo.lock f7bb19a7ccf6019b13f4d8da9af0aff4ed319a78b3969313c7578a62820f354f",
+        "Dependency Cargo.lock e63e86fe1450a7ebc024f1d93cea3358138b16d52c39b044227b43f972e71631",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1354,7 +1358,7 @@
       "models": []
     },
     "product-direction/Reviewable feature specs": {
-      "intent": "0f36fe82007810e4",
+      "intent": "e360f81228c18fb7",
       "tests": [],
       "bindings": [],
       "bounds": [],

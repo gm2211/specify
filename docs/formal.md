@@ -309,19 +309,36 @@ For a Lean project with imports, run through Lake so the caller's compiled depen
 lake env specify formal check --tool lean
 ```
 
+## Pull request descriptions
+
+`specify init` and `specify upgrade` install PR guidance in the managed instructions and selected
+agent skills. It works without GitHub Actions. After committing, use the fetched PR target to
+generate a description or refresh one you already have.
+
+```bash
+specify pr-spec --base origin/main --format markdown
+specify pr-spec --base origin/main --body current.md --format markdown > updated.md
+```
+
+The command compares the target's merge base with committed HEAD. It ignores working tree changes.
+For updates, save the latest description as `current.md`. Review `updated.md` before using it as the
+PR body. The command appends a marked section or replaces the existing one, preserving other text.
+Duplicate or incomplete markers cause an error. Use separate files for input and output. The command
+makes no network requests and never publishes the result.
+
 ## CI
 
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.5 # keep equal to the tag above
+      specify-ref: v0.13.6 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -341,12 +358,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.6
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -374,7 +391,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
     with: { test-reports-artifact: test-reports }
 ```
 

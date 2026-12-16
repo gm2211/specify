@@ -169,8 +169,20 @@ Managed CI SHALL summarize new, changed and removed requirements in one updated 
 count chart, behavior excerpts, declared properties and short code examples when available.
 
 - Formal: none (Markdown rendering and GitHub permissions are integration behavior)
-- Implementation: examples/pr-spec.rs
+- Implementation: src/workflow/pr_spec.rs
+- Verify: test ci-workflow/Local pull request description
 - Verify: test ci-workflow/Pull request spec preview
+
+#### Scenario: Local pull request description
+
+- **WHEN** an agent prepares a PR after setup or upgrade without hosted CI
+- **THEN** installed instructions SHALL direct it to render the committed diff from the target's
+  merge base with `pr-spec` and refresh only the managed section of the PR body
+- **AND** malformed or duplicate markers SHALL fail without editing the input
+
+- Implementation: skills/specify-sdd/SKILL.md
+- Implementation: src/actions/agents.md.in
+- Test-source: tests/cli.rs
 
 #### Scenario: Compare a proposed merge
 

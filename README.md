@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.5/specify-0.13.5.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.6/specify-0.13.6.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -150,6 +150,10 @@ specify gate --policy strict --base origin/main --format text
 Use your fetched PR base in place of `origin/main`. During incremental adoption, omit
 `--policy strict` above and `policy: strict` below to use your project's configured policy.
 
+After committing, run `specify pr-spec --base origin/main --format markdown` with your PR target.
+Paste the preview into the PR description. Installed agent instructions cover this
+[local workflow](docs/formal.md#pull-request-descriptions) even without GitHub Actions.
+
 On pull requests, the [formal job](docs/formal.md#ci) summarizes added, changed and removed
 requirements. Managed CI also updates one PR comment with behavior excerpts and declared checks.
 Fork PRs keep the read-only job summary. For custom workflows, add the
@@ -164,7 +168,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
     with:
       policy: strict
       test-reports-artifact: test-reports

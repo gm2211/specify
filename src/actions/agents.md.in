@@ -7,6 +7,11 @@ counterexample through a production caller and keep a passing control. Preview
 `${command} capture --input finding.json` before writing a proposal. Review changed paths with
 `${command} drift`.
 
+After committing, run `${command} pr-spec --base origin/main --format markdown` with the fetched
+PR target. Include the marked preview in the PR description even without CI. After pushes, pass
+`--body current.md` with the latest description and use the output to update it. Preserve other
+text and review the result before publishing.
+
 For an offline HTML walkthrough, run `${command} investigate --walkthrough --deep`.
 Trace one user action through requirements, callers and counterexamples. Cite sources, distinguish
 declared checks from results and flag evidence gaps.
