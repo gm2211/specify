@@ -87,7 +87,14 @@ export const COMMANDS: CommandDefinition[] = [
   {
     name: 'investigate',
     description: 'Prioritize counterexample searches using evidence, gaps and Git changes',
-    parameters: [...scope, ...focus],
+    parameters: [
+      ...scope,
+      ...focus,
+      flag(
+        '--walkthrough',
+        'Prepare an evidence brief for an agent to write an offline HTML walkthrough',
+      ),
+    ],
   },
   {
     name: 'drift',

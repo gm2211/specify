@@ -134,6 +134,7 @@ test('init runs openspec init, creates formal/, and manages one AGENTS.md region
     assert.doesNotMatch(agents, /spec-workflow|\nold\n/);
     assert.match(agents, /^# Mine\n/);
     assert.match(agents, /Keep me\./);
+    assert.match(agents, /investigate --walkthrough --deep/);
     assert.match(agents, /expect=fails/);
     assert.match(agents, /Run `specify gate`/);
     assert.match(agents, /Formal: none/);

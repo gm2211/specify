@@ -118,6 +118,9 @@ work on the result.
   reproduce through the caller and keep a passing control. Preview
   `./specify capture --input finding.json` before writing a proposal. Use `./specify drift` to
   review changed paths.
+- For an HTML walkthrough, run `./specify investigate --walkthrough --deep`. Use the brief to write
+  one offline HTML file. Trace a real user action through design choices, requirements, callers and
+  counterexamples. Cite sources, distinguish declared checks from results, and flag gaps.
 - Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`
