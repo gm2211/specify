@@ -162,7 +162,7 @@ test('published proposals can be reviewed again without overwriting evidence', (
 test('design preserves original code blocks and diagnoses abandoned locks', (t) => {
   const { run, root, main } = project(t);
   fs.mkdirSync(path.dirname(main), { recursive: true });
-  const block = '\n\n```sh\n# run it\n@someone\n```';
+  const block = '\n\n```sh\n# run it\n# TODO: rotate\ncat src/todo.ts\n```';
   fs.writeFileSync(main, rule + block);
   const lock = path.join(root, 'openspec', '.specify-design.lock');
   fs.writeFileSync(lock, '');

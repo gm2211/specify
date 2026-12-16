@@ -1,5 +1,12 @@
 import type { OpenSpecScan } from './openspec.js';
 
+export const fencedBlock = /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
+export const outside = (value: string) =>
+  value.replace(fencedBlock, (block) => block.replace(/[^\n]/g, ' '));
+export function hasPlaceholder(value: string) {
+  return /\b(?:TBD|TODO)\b/.test(value) || /\bto be determined\b/i.test(value);
+}
+
 export interface BehaviorExample {
   name: string;
   given?: string;
@@ -93,7 +100,7 @@ function concernsFor(text: string, examples: BehaviorExample[]): string[] {
       concerns.push('Conflicting outcomes for the same GIVEN and WHEN.');
     outcomes.set(key, outcome);
   }
-  if (/\b(?:tbd|todo)\b|to be determined/i.test(text)) concerns.push('Ambiguous placeholder text.');
+  if (hasPlaceholder(text)) concerns.push('Ambiguous placeholder text.');
   return [...new Set(concerns)];
 }
 
@@ -101,14 +108,15 @@ export function reviewBehaviors(before: OpenSpecScan, after: OpenSpecScan): Beha
   const previous = new Map(before.requirements.map((r) => [r.requirementId, r.text]));
   return after.requirements.map((requirement) => {
     const prior = previous.get(requirement.requirementId);
-    const examples = examplesFrom(requirement.text);
+    const prose = outside(requirement.text);
+    const examples = examplesFrom(prose);
     return {
       requirementId: requirement.requirementId,
       kind: prior === undefined ? 'added' : prior === requirement.text ? 'unchanged' : 'modified',
       ...(prior === undefined ? {} : { previous: prior }),
       current: requirement.text,
       examples,
-      concerns: concernsFor(requirement.text, examples),
+      concerns: concernsFor(prose, examples),
     };
   });
 }

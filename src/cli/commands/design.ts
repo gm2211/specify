@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { listActiveChanges, scanSpecMarkdown, type OpenSpecScan } from '../../formal/openspec.js';
-import { reviewBehaviors, type BehaviorReview } from '../../formal/design-review.js';
+import {
+  reviewBehaviors,
+  fencedBlock,
+  outside,
+  hasPlaceholder,
+  type BehaviorReview,
+} from '../../formal/design-review.js';
 import { writeOutput } from '../output.js';
 import type { CliContext } from '../types.js';
 
@@ -49,7 +55,6 @@ function behaviorText(text: string, scan: OpenSpecScan) {
     .join('\n');
 }
 
-const fencedBlock = /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
 function inspect(text: string, area: string, base: OpenSpecScan) {
   const draft = scanSpecMarkdown(text, area, 'draft.md');
   const behaviors = reviewBehaviors(base, draft);
@@ -61,8 +66,6 @@ function inspect(text: string, area: string, base: OpenSpecScan) {
     concerns.push('Keep Formal and Verify links in the implementation delta.');
   const lines = text.split('\n');
   const start = (draft.requirements[0]?.source.line ?? lines.length + 1) - 1;
-  const outside = (value: string) =>
-    value.replace(fencedBlock, (block) => block.replace(/[^\n]/g, ' '));
   const visible = outside(text).split('\n');
   for (const row of behaviors) {
     const blocks = row.current.match(fencedBlock) ?? [];
@@ -86,7 +89,7 @@ function inspect(text: string, area: string, base: OpenSpecScan) {
       .some((line) => /^#{1,3}\s/.test(line) && !/^### Requirement: \S/.test(line))
   )
     concerns.push('Use only ### Requirement: headings after the design context.');
-  if (/\b(?:TBD|TODO)\b/i.test(context)) concerns.push('Resolve placeholders.');
+  if (hasPlaceholder(context)) concerns.push('Resolve placeholders.');
   return { context, behaviors, concerns };
 }
 
