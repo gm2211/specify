@@ -108,6 +108,12 @@ CI runs the gate on the repository root and on `examples/counter`.
 OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
 work on the result.
 
+- Start with `specify guide --workflow adopt` in unfamiliar projects. Choose `design`,
+  `investigate`, `develop` or `reconcile` for the task at hand.
+- For feature discussions, show one plain rule and contrasting examples per decision. Keep
+  assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
+  with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
+  `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
 - Run `./specify guide` and `./specify investigate --deep` to investigate behavior. Confirm intent,
   reproduce through the caller and keep a passing control. Preview
   `./specify capture --input finding.json` before writing a proposal. Use `./specify drift` to

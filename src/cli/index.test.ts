@@ -31,6 +31,7 @@ test('CLI manifest, help and version expose the supported commands', () => {
   assert.deepEqual(names, [
     'init',
     'guide',
+    'design',
     'discover',
     'status',
     'investigate',

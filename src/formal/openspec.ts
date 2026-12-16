@@ -60,6 +60,7 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
 
 export interface OpenSpecRequirement {
   bindings?: Binding[];
+  bindingSources?: FormalSource[];
   bindingErrors?: string[];
   requirementId: string;
   source: FormalSource;
@@ -210,7 +211,9 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const source: FormalSource = { file, line: index + 1, text: line.trim() };
     const requirement = REQUIREMENT.exec(line);
-    const name = requirement?.[1].replace(/#+\s*$/, '').trim();
+    const rawName = requirement?.[1].trim();
+    // A terminal # is part of a name like C# unless separated by whitespace.
+    const name = rawName?.replace(/\s#+$/, '').trim();
     if (name) {
       if (removedSection) {
         removedIds.push(`${capability}/${name}`);
@@ -236,11 +239,15 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
       try {
         binding = parseBinding(item, source);
       } catch (error) {
+        section.bindingSources ??= [];
+        section.bindingSources.push(source);
         section.bindingErrors ??= [];
         section.bindingErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
       if (binding) {
+        section.bindingSources ??= [];
+        section.bindingSources.push(source);
         section.bindings ??= [];
         if (!section.bindings.some((b) => JSON.stringify(b) === JSON.stringify(binding)))
           section.bindings.push(binding);

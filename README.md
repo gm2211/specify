@@ -80,7 +80,7 @@ declared dependencies. Review their meaning when they change.
 ## Start in your repo
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.0/specify-0.13.0.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.1/specify-0.13.1.tgz
 specify init
 ```
 
@@ -92,6 +92,9 @@ at a time.
 
 > Use Specify to add snooze. Show me the decision table first. Ask what happens to running jobs.
 > Turn the agreed rows into tests and show me a change that makes each check fail.
+
+Run `specify guide --workflow design` to [iterate on examples](docs/feature-design.md). Review
+`specify design --area workers --change snooze` before accepting the proposed behavior.
 
 **Ask your agent to find a bug**
 
@@ -136,7 +139,7 @@ artifact, then add this job alongside it.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
     with:
       policy: strict
       test-reports-artifact: test-reports

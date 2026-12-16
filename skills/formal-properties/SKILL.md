@@ -2,9 +2,9 @@
 name: specify-formal-properties
 description:
   Link Quint, Lean, LemmaScript, Verus and AEL checks for OpenSpec requirements with Specify. Use
-  when a requirement involves state, concurrency, retries, ordering, permissions or liveness and
-  should be model-checked, or when adding, changing or debugging a `Formal:` link or a `specify
-  formal check` failure.
+  for feature design, bug investigation and adoption, or when a requirement involves state,
+  concurrency, retries, ordering, permissions or liveness and should be model-checked, or when
+  adding, changing or debugging a `Formal:` link or a `specify formal check` failure.
 ---
 
 # Formal properties for OpenSpec requirements
@@ -14,11 +14,19 @@ Specify links formal models to OpenSpec requirements and runs them. Requirements
 Rust contract and architecture evidence separate. A passing check covers only its stated scope. Your
 job is to make the model faithful, make the property non-vacuous, and tie the model to the code.
 
-For bug investigations run `specify guide`, then `specify investigate --deep`, optionally with
-`--area` or `--base`. Treat observations as hypotheses. Trace the production caller, reproduce a
-counterexample and a passing control, then preview `specify capture --input finding.json`. Confirm
-the English rule and formal assumptions independently. Use `specify status --change <id>` for
-reported tests and `specify drift` to review changes after acceptance.
+## Before implementation
+
+- Start with `specify guide --workflow adopt` in unfamiliar projects. Choose `design`,
+  `investigate`, `develop` or `reconcile` for the task at hand.
+- For feature discussions, show one plain rule and contrasting examples per decision. Keep
+  assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
+  with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
+  `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
+  For bug investigations run `specify guide`, then `specify investigate --deep`, optionally with
+  `--area` or `--base`. Treat observations as hypotheses. Trace the production caller, reproduce a
+  counterexample and a passing control, then preview `specify capture --input finding.json`. Confirm
+  the English rule and formal assumptions independently. Use `specify status --change <id>` for
+  reported tests and `specify drift` to review changes after acceptance.
 
 - Run `specify impact --base origin/main` to find affected requirements. Bind callers with
   `Implementation:`, native harnesses with `Test-source:` and imported contracts with `Dependency:`.

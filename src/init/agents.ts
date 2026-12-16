@@ -11,6 +11,12 @@ export function agentsBody(command: string): string {
 
 OpenSpec (\`openspec/\`) holds the requirements. Specify runs the checks linked to them and gates the work on the result.
 
+- Start with \`${command} guide --workflow adopt\` in unfamiliar projects. Choose \`design\`,
+  \`investigate\`, \`develop\` or \`reconcile\` for the task at hand.
+- For feature discussions, show one plain rule and contrasting examples per decision. Keep
+  assumptions and open questions separate. Use \`${command} design --area <area> --change <name> --save\`
+  with Markdown on stdin. Add \`--propose\` for review. Accept only agreed behavior with
+  \`--accept <revision> --decision <quote-or-reference>\`. Check the delta against production paths.
 - Run \`${command} guide\` and \`${command} investigate --deep\` to investigate behavior. Confirm intent, reproduce through the caller and keep a passing control. Preview \`${command} capture --input finding.json\` before writing a proposal. Use \`${command} drift\` to review changed paths.
 - Link a model under the \`### Requirement:\` it encodes, one list item per check (formatters join plain lines):
   - \`- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]\`

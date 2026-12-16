@@ -52,8 +52,23 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'guide',
-    description: 'Print portable investigation steps and a capture template',
-    parameters: [],
+    description: 'Inspect project signals and suggest an agent workflow before or after setup',
+    parameters: [root, string('--workflow', 'adopt, design, investigate, develop or reconcile')],
+  },
+  {
+    name: 'design',
+    description: 'Read behavior, iterate on Markdown drafts and publish a reviewed OpenSpec delta',
+    parameters: [
+      root,
+      string('--area', 'OpenSpec capability', true),
+      string('--change', 'Change name, required for writes'),
+      flag('--save', 'Read a complete Markdown draft from stdin'),
+      flag('--propose', 'Propose the saved draft for review'),
+      string('--accept', 'Accept the current proposed revision by digest'),
+      string('--decision', 'User decision or review reference for acceptance'),
+      flag('--history', 'Show earlier iterations'),
+      flag('--details', 'Show evidence declarations separately'),
+    ],
   },
   {
     name: 'discover',
