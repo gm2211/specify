@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "specify"
-version = "0.13.5"
+version = "0.13.6"
 dependencies = [
  "libc",
  "proc-macro2",
