@@ -80,7 +80,7 @@ closely. Those can change without touching the lock.
 ## Start in your repo
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.4/specify-0.11.4.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.11.5/specify-0.11.5.tgz
 specify init
 ```
 
@@ -117,7 +117,7 @@ artifact, then add this job alongside it.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.5
     with:
       policy: strict
       test-reports-artifact: test-reports

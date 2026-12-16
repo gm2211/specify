@@ -16,9 +16,11 @@ setup and release publishing remain GitHub-specific.
 ## Reviewing README changes
 
 Run `npm run lint:readme` for fast feedback. It also runs in `npm run quality` and the repository
-pre-push hook. Limit each paragraph to 65 words and each code block to 12 lines. Keep a single title
-and use headings in order. Use descriptive alt text. Preview the rendered page on a narrow screen
-and a desktop. Check that labels and outcomes are legible without relying on color.
+pre-push hook. For branch pushes the hook checks a temporary snapshot of the outgoing commit, so
+uncommitted edits cannot hide stale documentation. Limit each paragraph to 65 words and each code
+block to 12 lines. Keep a single title and use headings in order. Use descriptive alt text. Preview
+the rendered page on a narrow screen and a desktop. Check that labels and outcomes are legible
+without relying on color.
 
 For user-visible changes, compare the README with the affected requirements. Confirm that the
 English promise, the cases tested and the remaining gaps agree. A lint pass cannot judge intent or
