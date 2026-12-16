@@ -71,37 +71,40 @@ Related commands include `specify assess`, `specify discover`, `specify investig
 
 ## Change the requirement and its production implementation together
 
-1. Run `specify impact` and trace the affected path from public entry point through the decision to
+1. Run specify start "task description" to find candidate requirements and callers.
+2. Run `specify impact` and trace the affected path from public entry point through the decision to
    its observable effects. Check callers, alternative implementations and data conversions.
-2. For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent,
+3. For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent,
    open a change proposal naming the affected requirement. Include edge cases, exclusions and
    expected failures. Validate the specs with OpenSpec.
-3. Inspect current requirements with `specify design --area queue --details`. Use
+4. Inspect current requirements with `specify design --area queue --details`. Use
    `specify guide --workflow design` to iterate on Markdown drafts, review the behavior diff and
    record the decision for the exact proposed revision.
-4. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
+5. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
    under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked
    decision reaches users.
-5. Add a native regression that fails on the old path. Use a stable report name and add
+6. Add a native regression that fails on the old path. Use a stable report name and add
    `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test
    command.
-6. For a newly discovered rule, save the output of `specify guide --format json --fields template`
+7. For a newly discovered rule, save the output of `specify guide --format json --fields template`
    as `finding.json`. Replace the example with the original revision, reproduction, control case and
    expected and observed results. Preview `specify capture --input finding.json`. Review the draft
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
-7. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
+8. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
    specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling
    waiver still requires a named passing test. Keep each link on its own list item. Use
    project-relative paths.
-8. Prefer contracts on the actual implementation. For a model, document the state and action mapping
+9. Prefer contracts on the actual implementation. For a model, document the state and action mapping
    and replay traces through the production API. Test propagation of the result through callers,
    including a deliberately wrong return value.
-9. Implement the smallest change, rerun the regression and inspect the final diff for untracked
-   behavior changes. Update the lock after reviewing link and property changes.
+10. Implement the smallest change, rerun the regression and inspect the final diff for untracked
+    behavior changes. Update the lock after reviewing link and property changes.
+11. Reconcile each production change with specify review --base origin/main before the full gate.
+    Use audit --last 100 for historical trends.
 
 Related commands include `specify design`, `specify impact`, `specify capture`,
-`specify formal check`, `specify trace export`, `specify lock`.
+`specify formal check`, `specify trace export`, `specify lock`, `specify start`, `specify review`.
 
 ## Check the evidence behind each requirement
 
@@ -237,14 +240,15 @@ Read behavior, iterate on Markdown drafts and publish a reviewed OpenSpec delta
 
 ### specify audit
 
-Prepare an offline advisory review of requirements, claims and code
+Prepare an offline advisory review of requirements, claims and code or summarize Git history
 
 - **When** The translation from prose to a proof or test needs an independent challenge.
-- **Prerequisites** A requirement. Select a project file for a code review or a Dafny lemma for a
-  ClaimCheck mapping.
-- **Examples** `specify audit --requirement queue/Delivery`
+- **Prerequisites** For history use --last or --commits in a Git checkout. Otherwise select a
+  requirement for proof review.
+- **Examples** `specify audit --requirement queue/Delivery` `specify audit --last 100`
 - **Evidence** A review prompt and, with suitable inputs, a mapping for external review.
 - **Limits** Advisory only. The handoff runs no external reviewer and supplies no gate evidence.
+  History measures changed artifacts and candidates, never semantic compliance.
 - **On failure** Check the requirement ID, file and lemma. Reproduce findings with native tests.
 - `--root` — Project root containing openspec/ (default: current directory)
 - `--requirement` — OpenSpec capability/requirement
@@ -252,6 +256,10 @@ Prepare an offline advisory review of requirements, claims and code
 - `--lane` — Meta code-proof lane (breeze or flight)
 - `--semantics` — Breeze semantics (wp or sc)
 - `--lemma` — Dafny lemma for ClaimCheck
+- `--spec` — Legacy .spec directory relative to the project root
+- `--base` — Fetched Git target or commit
+- `--last` — Audit N first-parent commits, including the starting revision
+- `--commits` — Project file of merge commit IDs, one per line, in review order
 
 ### specify conform
 
@@ -676,6 +684,39 @@ Replay simulated verification claims without changing the gate
 - **On failure** Exit 10 means invalid input. Inspect status after a successful replay.
 - `--policy-file` — Frozen claim policy JSON
 - `--input` — Recorded observation JSON
+
+### specify start
+
+Find requirements, callers, constraints and tests for a task
+
+- **When** Before implementation.
+- **Prerequisites** OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git
+  base.
+- **Examples** `specify start dispatch`
+- **Evidence** Requirement locations and declared checks.
+- **Limits** Candidate matches need human review. No application tests are run.
+- **On failure** Check the catalog, base revision and reported gaps.
+- `--root` — Project root
+- `--spec` — Legacy .spec directory relative to the project root
+
+### specify review
+
+Reconcile changed production files with requirements and test results
+
+- **When** Before pushing and in CI.
+- **Prerequisites** OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git
+  base.
+- **Examples** `specify review --base origin/main`
+- **Evidence** Digest-bound decisions and native report matches.
+- **Limits** Candidate matches need human review. No application tests are run.
+- **On failure** Check the catalog, base revision and reported gaps.
+- `--root` — Project root
+- `--spec` — Legacy .spec directory relative to the project root
+- `--base` — Fetched Git target or commit
+- `--template` — Emit a blank decision record for the current comparison
+- `--decisions` — Project-relative review JSON (default formal/review.json)
+- `--test-report` — Comma-separated native test reports
+- `--reviewer` — Absolute executable for advisory independent review
 
 ## Formal tools
 

@@ -55,6 +55,12 @@
     "agent-workflow/Reject capture path escapes and collisions": {
       "waived": "filesystem validation"
     },
+    "change-review/Account for changed behavior": {
+      "waived": "Git snapshots, native reports and reviewer integration"
+    },
+    "change-review/Plan and audit changes": {
+      "waived": "Git history and spec format interoperability"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -105,7 +111,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:f3669c8c3bc2c8f0"
+          "definition": "tree:f672fdb134bfa273"
         }
       ]
     },
@@ -310,6 +316,9 @@
     },
     "observations/Telemetry scope": {
       "waived": "finite sample aggregation"
+    },
+    "product-direction/Agent change reconciliation": {
+      "waived": "product decision"
     },
     "product-direction/Agent feedback": {
       "waived": "product direction"
@@ -630,6 +639,48 @@
       "bounds": [],
       "models": []
     },
+    "change-review/Account for changed behavior": {
+      "intent": "e1569ca0796269d3",
+      "tests": [
+        "ci-workflow/Base ref and test reports",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::reconcile_changes"
+      ],
+      "bindings": [
+        "Implementation .github/workflows/formal.yml",
+        "Implementation src/checks.rs",
+        "Implementation src/common.rs",
+        "Implementation src/main.rs",
+        "Implementation src/review.rs",
+        "Implementation src/review/signals.rs",
+        "Implementation src/workflow/debt.rs",
+        "Test-source scripts/readme.test.mjs",
+        "Test-source src/review/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "change-review/Plan and audit changes": {
+      "intent": "e61623b0d760e8e5",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::history_and_context"
+      ],
+      "bindings": [
+        "Implementation skills/specify-sdd/SKILL.md",
+        "Implementation src/actions/agents.md.in",
+        "Implementation src/commands.json",
+        "Implementation src/review/catalog.rs",
+        "Implementation src/review/history.rs",
+        "Test-source src/review/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "ci-workflow/Base ref and test reports": {
       "intent": "80903c5423d25150",
       "tests": [
@@ -853,7 +904,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "30a44ff5d5abcc41",
+      "intent": "abbdd44d886b42f2",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1515,6 +1566,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Agent change reconciliation": {
+      "intent": "20a786b18068a5b5",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::reconcile_changes"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Agent feedback": {
       "intent": "db469d0e310fc567",
       "tests": [
@@ -1662,7 +1726,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock b0bad8b64b40d65da9a621c8f744c6b59f80cd18f2910a6fed2a8e0f15dfe4eb",
+        "Dependency Cargo.lock 7cefbb8ecbf70bb515a7c83cb463f1e21f6e62406dbc1f126ea628d3530b5b00",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

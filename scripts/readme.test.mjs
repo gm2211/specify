@@ -346,6 +346,12 @@ test('ci-workflow/Base ref and test reports', (t) => {
   const push = sandbox.run(gate.run, {}, recordGate);
   assert.equal(push.status, 0, push.stderr);
   assert.doesNotMatch(push.stdout, /\n--base\n/);
+  mkdirSync(sandbox.file('formal'));
+  sandbox.put('formal/specify.json', '{"changeReview":true}');
+  const previous = 'a'.repeat(40);
+  const reviewed = sandbox.run(gate.run, { PUSH_BASE: previous }, recordGate);
+  assert.equal(reviewed.status, 0, reviewed.stderr);
+  assert.ok(reviewed.stdout.includes(`\n--base\n${previous}\n`));
   assert.equal(
     formalSteps.find((step) => step.uses?.startsWith('actions/checkout@')).with['fetch-depth'],
     0,

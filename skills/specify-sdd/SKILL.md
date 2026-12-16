@@ -16,8 +16,11 @@ For “use Specify”, setup and upgrades, go beyond installation unless the use
 consequential behavior, improve its specification coverage or checks, and show what changed. If
 blocked, name the missing decision or evidence and the smallest useful next check.
 
-1. Read repository instructions. Run `capabilities`, then `discover`. Inspect the detected tests,
-   contracts, models and gaps. Treat inferred properties as candidates until reviewed.
+1. Read repository instructions. Before editing, run `start "task description"`. Before pushing, run
+   `review --base origin/main` against the fetched target. Reconcile every row with the contract and
+   named passing tests. Request an independent review for ambiguous behavior. Run `capabilities`,
+   then `discover`. Inspect the detected tests, contracts, models and gaps. Treat inferred
+   properties as candidates until reviewed.
 2. For new adoption follow `guide` and run `init`. For existing installations run `doctor` and
    `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
 3. Run `assess` with the current release. On upgrade compare old and new capabilities against

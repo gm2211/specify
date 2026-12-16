@@ -1,0 +1,64 @@
+# Change review Specification
+
+## Purpose
+
+Help agents reconcile changed code with intended behavior before merging.
+
+## Requirements
+
+### Requirement: Account for changed behavior
+
+Specify SHALL require a decision per production path and affected requirement. The full gate SHALL
+enforce the target's review policy and reject stale decisions, unrelated edits and unsupported
+claims of passing tests. Independent findings SHALL remain advisory.
+
+- Formal: none (Git snapshots, native reports and reviewer integration)
+
+#### Scenario: An existing file gains a new action
+
+- **WHEN** a mapped file changes and only an unrelated requirement is updated
+- **THEN** the file still needs an explicit decision and supporting evidence
+
+#### Scenario: Review a push
+
+- **WHEN** the hosted workflow checks a push with a previous commit and review enabled
+- **THEN** the gate compares the proposed tree with that commit
+
+#### Scenario: New edits after review
+
+- **WHEN** a reviewed implementation changes again
+- **THEN** the previous comparison digest cannot approve it
+
+- Implementation: src/review.rs
+- Implementation: src/review/signals.rs
+- Implementation: .github/workflows/formal.yml
+- Implementation: src/checks.rs
+- Implementation: src/common.rs
+- Implementation: src/main.rs
+- Implementation: src/workflow/debt.rs
+- Test-source: src/review/tests.rs
+- Verify: test review::tests::reconcile_changes
+- Verify: test ci-workflow/Base ref and test reports
+- Test-source: scripts/readme.test.mjs
+
+### Requirement: Plan and audit changes
+
+Specify SHALL rank relevant requirements for a task and summarize first-parent history or selected
+merge commits, distinguishing spec edits, model edits and possible gaps. Review, planning and
+history SHALL support selected legacy YAML directories without migration. Historical file counts
+MUST NOT be presented as semantic compliance.
+
+- Formal: none (Git history and spec format interoperability)
+
+#### Scenario: Existing project
+
+- **WHEN** an agent selects a legacy catalog and a series of merge commits
+- **THEN** the audit distinguishes changes in the selected catalog from other paths
+
+- Implementation: src/review/catalog.rs
+- Implementation: src/review/history.rs
+- Implementation: src/commands.json
+- Implementation: src/actions/agents.md.in
+- Implementation: skills/specify-sdd/SKILL.md
+- Test-source: src/review/tests.rs
+- Verify: test review::tests::history_and_context

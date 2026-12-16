@@ -1,6 +1,6 @@
 [package]
 name = "specify"
-version = "0.13.9"
+version = "0.13.10"
 edition = "2024"
 license = "MIT"
 
@@ -12,6 +12,7 @@ tempfile = "3"
 libc = "0.2"
 proc-macro2 = "1"
 serde = { version = "1.0.230", features = ["derive"] }
+serde_yaml = "0.9.34"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }

@@ -1,0 +1,356 @@
+{
+  "base": "b1864f390998f9dd5b341fa3ef1f7aee036db7e3",
+  "digest": "1eb3da2ac5ae921b9e83e3c57a5beaca1daf1067f03feef06fd351eb660b75bb",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Push comparisons for review-enabled projects use the previous commit from the push event.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "decision": "unaffected",
+      "reason": "PR preview generation and managed body markers are unchanged by the new review step.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "decision": "unaffected",
+      "reason": "The dependency and patch version change preserve the archive layout and checksums.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "decision": "new",
+      "reason": "Planning ranks task matches and history compares first-parent files in a legacy project.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "decision": "unaffected",
+      "reason": "PR preview generation and managed body markers are unchanged by the new review step.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "decision": "unaffected",
+      "reason": "The planning and review steps preserve adoption assessment and observation checks.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "decision": "new",
+      "reason": "Planning ranks task matches and history compares first-parent files in a legacy project.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "decision": "unaffected",
+      "reason": "PR preview generation and managed body markers are unchanged by the new review step.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "decision": "unaffected",
+      "reason": "The new review paragraph stays inside the existing managed region.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "decision": "unaffected",
+      "reason": "Review adds a separate failure after model execution. Expected failure interpretation stays intact.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "decision": "unaffected",
+      "reason": "Review reads the existing formal links without changing directive parsing.",
+      "test": "formal-check/OpenSpec change overlay"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "decision": "unaffected",
+      "reason": "Review problems enter the existing failures list before status calculation.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "decision": "unaffected",
+      "reason": "Review overlays proposals independently and leaves the full gate overlay loop intact.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "decision": "unaffected",
+      "reason": "Waiver and named test requirements remain in force alongside review.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "decision": "unaffected",
+      "reason": "The new boolean setting does not change existing strict and incremental policy validation.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "decision": "unaffected",
+      "reason": "The manifest and generated guide list the new commands and retain existing options.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "decision": "unaffected",
+      "reason": "The planning and review steps preserve adoption assessment and observation checks.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "decision": "unaffected",
+      "reason": "The feedback dispatch and issue creation path are untouched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "decision": "new",
+      "reason": "Planning ranks task matches and history compares first-parent files in a legacy project.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "decision": "unaffected",
+      "reason": "Frozen simulation stays separate from the mandatory change check.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "decision": "unaffected",
+      "reason": "The new boolean setting does not change existing strict and incremental policy validation.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Greenfield",
+      "decision": "unaffected",
+      "reason": "Project setup still selects the same starting policy and initial baseline.",
+      "test": "adoption/Greenfield"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Guidance stays current",
+      "decision": "unaffected",
+      "reason": "The manifest and generated guide list the new commands and retain existing options.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Submit feedback",
+      "decision": "unaffected",
+      "reason": "The feedback dispatch and issue creation path are untouched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-audit/Advisory handoff",
+      "decision": "unaffected",
+      "reason": "Only history flags select the new audit path. Requirement review keeps its existing handoff.",
+      "test": "agent-audit/Advisory handoff"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "decision": "unaffected",
+      "reason": "Investigation still uses the existing offline walkthrough generator.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "decision": "unaffected",
+      "reason": "Discovery remains read-only and dispatches to the existing project inventory.",
+      "test": "agent-workflow/Inspect a project before adoption"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "feature-design/Design iterations",
+      "decision": "unaffected",
+      "reason": "The design workflow retains its existing decision history and acceptance rules.",
+      "test": "feature-design/Design iterations preserve history and evidence through acceptance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Report and exit status",
+      "decision": "unaffected",
+      "reason": "Review problems enter the existing failures list before status calculation.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Hook mode",
+      "decision": "unaffected",
+      "reason": "Quick hooks defer report review and preserve the existing process status contract.",
+      "test": "gate_hook_exit_contract"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Shadow verification replay",
+      "decision": "unaffected",
+      "reason": "Frozen simulation stays separate from the mandatory change check.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Traceability report",
+      "decision": "unaffected",
+      "reason": "Independent findings stay outside the gate evidence matrix and counterexample renderer.",
+      "test": "gate_reports_counterexample"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Detect changed obligations",
+      "decision": "unaffected",
+      "reason": "The new comparison reuses Git enumeration without modifying impact selection.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Fresh native evidence",
+      "decision": "unaffected",
+      "reason": "Existing gate checks still validate receipts and bound paths independently of change decisions.",
+      "test": "gate checks bound evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "init/Set up OpenSpec",
+      "decision": "unaffected",
+      "reason": "The public start command has separate dispatch from the internal setup operation.",
+      "test": "actions::tests::openspec_setup_preserves_existing_project"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "mutation/Caller mutation evidence",
+      "decision": "unaffected",
+      "reason": "Mutation plans and outcome matching remain in the original action handler.",
+      "test": "mutation/Caller mutation evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "observations/Observed conformance",
+      "decision": "unaffected",
+      "reason": "The original conformance command continues reading native observations.",
+      "test": "observations/Observed conformance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "product-direction/Native Rust implementation",
+      "decision": "unaffected",
+      "reason": "The new review module is compiled into the same native CLI and preserves process handling.",
+      "test": "formal-check/Verus process exit"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "refinement/Evidence identity",
+      "decision": "unaffected",
+      "reason": "The new comparison digest is independent of refinement evidence hashes.",
+      "test": "refinement/Evidence identity"
+    },
+    {
+      "path": "src/review.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/review/catalog.rs",
+      "requirement": "change-review/Plan and audit changes",
+      "decision": "new",
+      "reason": "Planning ranks task matches and history compares first-parent files in a legacy project.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/review/history.rs",
+      "requirement": "change-review/Plan and audit changes",
+      "decision": "new",
+      "reason": "Planning ranks task matches and history compares first-parent files in a legacy project.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/review/signals.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "adoption/Source budget",
+      "decision": "unaffected",
+      "reason": "Only visibility of the Git helper changed. Coverage file enumeration and budgets stay intact.",
+      "test": "adoption/Source budget"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "decision": "new",
+      "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "openspec/specs/formal-check/spec.md",
+      "requirement": "formal-check/Architecture checks",
+      "decision": "changed",
+      "reason": "AEL assigns catalog loading and change decisions to the verification component.",
+      "test": "formal-check/Architecture checks"
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Agent change reconciliation",
+      "decision": "new",
+      "reason": "The regression exercises change review against a real Git target and native test results.",
+      "test": "review::tests::reconcile_changes"
+    }
+  ]
+}

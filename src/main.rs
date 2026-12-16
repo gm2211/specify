@@ -5,6 +5,7 @@ mod feedback;
 mod guide;
 #[path = "actions/install.rs"]
 mod install;
+mod review;
 mod spec;
 #[cfg(test)]
 mod tests;
@@ -63,7 +64,9 @@ fn parse(args: &[String]) -> Result<(String, V, Option<String>), String> {
         .iter()
         .find(|v| v["name"] == name)
         .ok_or_else(|| format!("Unknown or removed command: {name}. See docs/migration-0.8.md"))?;
-    let topic = if name == "guide" && iter.peek().is_some_and(|s| !s.starts_with('-')) {
+    let topic = if matches!(name.as_str(), "guide" | "start")
+        && iter.peek().is_some_and(|s| !s.starts_with('-'))
+    {
         iter.next().cloned()
     } else {
         None
@@ -140,6 +143,14 @@ fn format_output(data: V, opts: &V) -> String {
 fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i32), String> {
     match name {
         "shadow" => checks::shadow::run(o),
+        "start" | "review" => review::run(name, root, o, topic),
+        "audit"
+            if ["last", "commits", "base", "spec"]
+                .iter()
+                .any(|k| o.get(k).is_some()) =>
+        {
+            review::run(name, root, o, topic)
+        }
         "feedback" => feedback::run(o),
         "capabilities" => Ok((guide::capabilities(o), 0)),
         "guide" if topic.is_some() || o.get("workflow").is_some() || o.get("root").is_some() => {
