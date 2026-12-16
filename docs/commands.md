@@ -663,7 +663,7 @@ Find requirements, callers, constraints and tests for a task
 - **When** Before implementation.
 - **Prerequisites** OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git
   base.
-- **Examples** `specify start "retry a failed delivery"`
+- **Examples** `specify start dispatch`
 - **Evidence** Requirement locations and declared checks.
 - **Limits** Candidate matches need human review. No application tests are run.
 - **On failure** Check the catalog, base revision and reported gaps.

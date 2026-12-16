@@ -11,17 +11,25 @@ candidates for an optional independent review without granting it gate authority
 - Formal: none (Git snapshots, native reports and reviewer integration)
 - Implementation: src/review.rs
 - Implementation: src/review/signals.rs
+- Implementation: .github/workflows/formal.yml
 - Implementation: src/checks.rs
 - Implementation: src/common.rs
 - Implementation: src/main.rs
 - Implementation: src/workflow/debt.rs
 - Test-source: src/review/tests.rs
 - Verify: test review::tests::reconcile_changes
+- Verify: test ci-workflow/Base ref and test reports
+- Test-source: scripts/readme.test.mjs
 
 #### Scenario: An existing file gains a new action
 
 - **WHEN** a mapped file changes and only an unrelated requirement is updated
 - **THEN** the file still needs an explicit decision and supporting evidence
+
+#### Scenario: Review a push
+
+- **WHEN** the hosted workflow checks a push with a previous commit and review enabled
+- **THEN** the gate compares the proposed tree with that commit
 
 #### Scenario: New edits after review
 

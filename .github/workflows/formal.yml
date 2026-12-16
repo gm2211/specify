@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.9
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.8
+        default: v0.13.9
       quint-version:
         type: string
         default: 0.33.1
@@ -276,6 +276,7 @@ jobs:
         env:
           POLICY: ${{ inputs.policy }}
           BASE_REF: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
           TIMEOUT_MS: ${{ inputs.timeout-ms }}
           USE_CACHE: ${{ inputs.cache }}
           TOOL_FILTER: ${{ steps.tools.outputs.filter }}
@@ -287,6 +288,9 @@ jobs:
           if [ -n "$BASE_REF" ]; then
             # PR checkout is the proposed merge. Compare with its actual base parent.
             args+=(--base HEAD^1)
+          elif [[ "${PUSH_BASE:-}" =~ ^[a-f0-9]{40}$ && "$PUSH_BASE" != 0000000000000000000000000000000000000000 ]] &&
+            node -e 'process.exit(require("./formal/specify.json").changeReview === true ? 0 : 1)' 2>/dev/null; then
+            args+=(--base "$PUSH_BASE")
           fi
           if [ "$USE_CACHE" != "true" ]; then args+=(--no-cache); fi
           if [ -n "$TOOL_FILTER" ]; then args+=(--tool "$TOOL_FILTER"); fi

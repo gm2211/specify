@@ -154,3 +154,36 @@ fn history_and_context() {
         0
     );
 }
+
+#[test]
+fn advisory_review_cannot_clear_a_missing_decision() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    put(root, "openspec/specs/jobs/spec.md", DOC);
+    put(root, "job.rs", "fn run() {}\n");
+    commit(root);
+    put(root, "job.rs", "fn run() { dispatch(); }\n");
+    let reviewer = root.join("adapter");
+    let opts = json!({"base":"HEAD","reviewer":reviewer});
+    let adapter = |line: u32| {
+        put(
+            root,
+            "adapter",
+            &format!(
+                r#"#!/bin/sh
+grep -q 'dispatch();' "$1" || exit 1
+grep -q 'pending' "$1" && exit 1
+echo '[{{"path":"job.rs","line":{line},"finding":"Check retry handling"}}]'
+"#
+            ),
+        );
+        fs::set_permissions(&reviewer, fs::Permissions::from_mode(0o700)).unwrap();
+    };
+    adapter(1);
+    let (report, code) = review(root, &opts).unwrap();
+    assert_eq!(code, 1);
+    assert_eq!(report["advisory"][0]["line"], 1);
+    adapter(9);
+    assert!(review(root, &opts).is_err());
+}

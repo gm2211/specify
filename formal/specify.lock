@@ -609,19 +609,22 @@
       "models": []
     },
     "change-review/Account for changed behavior": {
-      "intent": "9482189010805b53",
+      "intent": "987a12ca310db0f2",
       "tests": [
+        "ci-workflow/Base ref and test reports",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
         "review::tests::reconcile_changes"
       ],
       "bindings": [
+        "Implementation .github/workflows/formal.yml",
         "Implementation src/checks.rs",
         "Implementation src/common.rs",
         "Implementation src/main.rs",
         "Implementation src/review.rs",
         "Implementation src/review/signals.rs",
         "Implementation src/workflow/debt.rs",
+        "Test-source scripts/readme.test.mjs",
         "Test-source src/review/tests.rs",
         "receipt: reports/receipt.json"
       ],
@@ -1676,7 +1679,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 8f3ee12c2a0d2e2910e161f7a4a189064e7313ee1a42cb874ffcb6a264aba462",
+        "Dependency Cargo.lock 01a0c1e1dd03d9dc7e16a10cb5468f501cb742a075d286d2e25c724602947f77",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

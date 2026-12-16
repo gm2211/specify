@@ -1148,7 +1148,7 @@
       "name": "start",
       "description": "Find requirements, callers, constraints and tests for a task",
       "when": "Before implementation.",
-      "examples": ["specify start \"retry a failed delivery\""],
+      "examples": ["specify start dispatch"],
       "prerequisites": "OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git base.",
       "evidence": "Requirement locations and declared checks.",
       "limits": "Candidate matches need human review. No application tests are run.",
