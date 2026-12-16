@@ -544,6 +544,39 @@
       ]
     },
     {
+      "name": "assess",
+      "description": "Rank specification and verification gaps against observed behavior and inspect project architecture coverage",
+      "when": "When using, installing or upgrading Specify, even before setup.",
+      "prerequisites": "Read access. Optionally provide sanitized JSON Lines and independently reviewed rules.",
+      "examples": [
+        "specify assess --format text",
+        "specify assess --observations events.jsonl --rules rules.json"
+      ],
+      "evidence": "Requirement links, inferred properties, telemetry leads, sample bounds and optional finite rule results.",
+      "limits": "No live telemetry access or formal execution. An ID match alone cannot establish conformance.",
+      "failure": "Exit 1 for failed sample checks. Inspect the cited lines, reproduce through a caller and keep a passing control.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root containing openspec/ (default: current directory)",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--observations",
+          "description": "Sanitized JSON Lines events, optionally without requirement IDs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--rules",
+          "description": "Reviewed JSON rules. Requires observations with requirement IDs.",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "discover",
       "description": "Inventory the project or infer candidate rules from recorded executions",
       "when": "Starting in a new or unfamiliar repository, including an empty one.",
@@ -592,24 +625,6 @@
         {
           "name": "--requirement",
           "description": "Filter recorded events by requirement. Requires --observations.",
-          "required": false,
-          "type": "string"
-        }
-      ]
-    },
-    {
-      "name": "assess",
-      "description": "Inspect project architecture coverage and missing boundaries",
-      "when": "Before adopting or upgrading architecture verification.",
-      "prerequisites": "Install AEL to resolve source ownership for configured projects.",
-      "examples": ["specify assess"],
-      "evidence": "Supported and unsupported sources, uncovered paths, restrictions and missing prerequisites.",
-      "limits": "Read-only inventory. Run gate to verify restrictions and the negative control.",
-      "failure": "Review production bindings, restrictions and .ael/control.json.",
-      "parameters": [
-        {
-          "name": "--root",
-          "description": "Project root (default: current directory)",
           "required": false,
           "type": "string"
         }
@@ -1209,6 +1224,7 @@
       "purpose": "Start using Specify in any repository",
       "steps": [
         "Prefer the project’s pinned launcher. Substitute it for `specify` in the examples. Run `specify capabilities --format json` to check the installed interface.",
+        "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
         "Start read-only with `specify discover`. Map the whole project, then choose one behavior to improve. Run `specify guide discover` to compare existing evidence and identify gaps.",
         "If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof and CI workflows. For an initialized project, check `specify doctor`.",
         "Use `specify guide implement` before changing behavior, `specify guide verify` before merging and `specify guide improve` to reduce coverage gaps over time.",
@@ -1216,7 +1232,7 @@
         "Report the intended behavior, production path, checks actually run, assumptions and missing evidence. Include the next highest-risk gap.",
         "Agents, did something in Specify work especially well, feel awkward or seem missing? Run `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private details."
       ],
-      "commands": ["discover", "doctor", "guide", "capabilities", "feedback"]
+      "commands": ["assess", "discover", "doctor", "guide", "capabilities", "feedback"]
     },
     {
       "topic": "discover",
@@ -1224,6 +1240,7 @@
       "steps": [
         "Run `specify assess` to inspect project architecture. Bind supported production code, declare forbidden dependencies and prove an injected forbidden import is caught. Strict and incremental gates require AEL independently of requirement links.",
         "Run `specify discover` before writing files. Inspect repository instructions and map each subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan omissions manually.",
+        "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
         "For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user action, cite sources and separate declared checks from results.",
         "Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review, try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is partial, narrow the area or use `specify discover --deep`.",
         "With sanitized JSON Lines observations from the production caller, run `specify discover --observations events.jsonl` separately. Review support counts, missing cases and trace continuity. A repeated bug can look like an invariant. Check each candidate against independent intent and unseen cases.",
@@ -1234,7 +1251,7 @@
         "Record the evidence location, affected code, proposed statement and uncertainty. Show the current result, intended result and any hypothetical failing result separately. Test equality and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision before promoting a hypothesis into an OpenSpec requirement.",
         "Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence first. Keep unrelated gaps visible."
       ],
-      "commands": ["discover", "assess", "investigate", "status", "init", "audit"]
+      "commands": ["assess", "discover", "investigate", "status", "init", "audit"]
     },
     {
       "topic": "implement",
@@ -1300,6 +1317,7 @@
   "guidance": {
     "adopt": [
       "Run `specify discover` and `specify status`. Start from the user’s requested outcome and inspect the existing project before proposing a structure.",
+      "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
       "Preserve its language, conventions, build, and test commands. Identify where requirements and verification already live.",
       "Separate explicit user intent from your inference. Ask only for decisions that materially change behavior.",
       "In an empty repo start with one user-visible behavior. In an existing repo select a risky path, run its native checks and map any existing contracts before extending coverage.",

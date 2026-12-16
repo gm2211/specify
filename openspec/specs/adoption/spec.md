@@ -126,7 +126,8 @@ PRs.
 The project SHALL exercise fresh, untested, tested, mixed, conflicting and outdated projects.
 Read-only trials SHALL score one behavior and distinguish observations from requirements. Agents
 SHALL complete upgrades for the short Specify assessment prompt. Explicit read-only requests and the
-CLI `assess` command SHALL leave project files unchanged.
+CLI `assess` command SHALL leave project files unchanged. Minimal prompts SHALL distinguish a linked
+mismatch from an unlinked hypothesis.
 
 #### Scenario: Stale guidance
 
@@ -172,3 +173,37 @@ CLI `assess` command SHALL leave project files unchanged.
 
 - **WHEN** the report is incomplete or GitHub CLI cannot confirm creation
 - **THEN** the command exits unsuccessfully without claiming an issue was created
+
+### Requirement: Proactive assessment
+
+Assessment SHALL rank gaps and telemetry leads, separate intended, inferred, observed and verified
+behavior, and identify unlinked operations and unsampled requirements. Setup and upgrade SHALL
+direct agents to investigate one behavior and report what improved.
+
+- Formal: none (read-only inventory and finite report composition)
+
+#### Scenario: Unspecified operation
+
+- **WHEN** supplied observations have no matching requirement
+- **THEN** assessment proposes reviewing intent without creating a specification
+
+#### Scenario: Counterexample
+
+- **WHEN** a recorded outcome violates a supplied rule
+- **THEN** assessment identifies the failed comparison and recommends reproduction with a control
+
+#### Scenario: Sample comparison
+
+- **WHEN** explicit rules are supplied and a sample fails the comparison
+- **THEN** assessment exits 1 and ranks failures first. Without rules it makes no conformance claim.
+
+- Implementation: src/workflow/assessment.rs
+- Implementation: src/workflow/reports.rs
+- Implementation: src/workflow/inventory.rs
+- Implementation: src/workflow.rs
+- Implementation: src/actions/install.rs
+- Implementation: src/commands.json
+- Implementation: src/workflow/prompts.json
+- Implementation: src/actions/agents.md.in
+- Test-source: src/workflow/tests.rs
+- Verify: test workflow::tests::proactive_assessment

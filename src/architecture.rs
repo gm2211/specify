@@ -83,6 +83,10 @@ fn contracts<'a>(
             "Missing .ael/kcl.mod. Model production components and forbidden dependencies.".into(),
         );
     }
+    // AEL also maintains a per-user cache outside the project. Keep read-only
+    // assessments isolated from the pinned launcher cache and other checkouts.
+    let cache = tempfile::tempdir().map_err(crate::common::err)?;
+    let cache_dir = cache.path().to_string_lossy();
     let start = Instant::now();
     let mut uncovered = vec![];
     let mut restricted = false;
@@ -94,7 +98,13 @@ fn contracts<'a>(
         if remaining == 0 {
             return Err("AEL contract timed out".into());
         }
-        let run = checks::process(root, bin, &args, remaining);
+        let run = checks::with_env(
+            root,
+            bin,
+            &args,
+            remaining,
+            &[("XDG_CACHE_HOME", &cache_dir)],
+        );
         if run["exitCode"] != 0 || run["outputLimit"] == true || run["timedOut"] == true {
             return Err("AEL contract failed. Check AEL installation and .ael model.".into());
         }

@@ -78,7 +78,7 @@ fn collect(
 pub fn process(root: &Path, exe: &str, args: &[&str], timeout_ms: u64) -> Value {
     with_env(root, exe, args, timeout_ms, &[])
 }
-pub(super) fn with_env(
+pub(crate) fn with_env(
     root: &Path,
     exe: &str,
     args: &[&str],

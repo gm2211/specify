@@ -61,6 +61,7 @@ fn start(root: &Path, o: &Value) -> Res<(Value, i32)> {
             "next": "specify status"
         })
     };
+    result["next"] = json!(crate::install::ASSESS_NEXT);
     Ok((result, code))
 }
 fn links(c: &Value) -> Vec<(&str, &str)> {
@@ -944,6 +945,11 @@ fn report(cmd: &str, root: &Path, o: &Value, human: bool) -> Res {
     if cmd == "status" {
         report["architecture"] = checks::preview_architecture(root, &config)?;
     }
+    if cmd == "assess" {
+        let mut data = assessment::build(root, o, &report, &inv, &current)?;
+        data["architecture"] = checks::preview_architecture(root, &config)?;
+        return Ok(data);
+    }
     if cmd == "impact" {
         if selected.is_none() && sha.is_some() && report["initialized"] == true {
             let result = impact(root, base, &edits, &scans, o)?;
@@ -1247,6 +1253,22 @@ pub fn run(cmd: &str, root: &Path, o: &Value) -> Res<(Value, i32)> {
     let human = o["fields"].is_null() && matches!(s(&o["format"]), "text" | "markdown");
     let output = match cmd {
         "start" => return start(root, o),
+        "assess" => {
+            let data = report(cmd, root, o, false)?;
+            let code = i32::from(data["verified"]["conformance"]["valid"] == false);
+            return Ok((
+                if human {
+                    json!(format!(
+                        "{}\n{}",
+                        s(&assessment::render(&data)),
+                        checks::architecture_summary(&data["architecture"])
+                    ))
+                } else {
+                    data
+                },
+                code,
+            ));
+        }
         "baseline" => baseline(root, o["refresh"] == true)?,
         "audit" => finding::audit(root, o, human)?,
         "capture" => finding::capture(root, o, human)?,
@@ -1290,14 +1312,6 @@ pub fn run(cmd: &str, root: &Path, o: &Value) -> Res<(Value, i32)> {
                 json!(inventory_text(&data))
             } else {
                 data
-            }
-        }
-        "assess" => {
-            let a = checks::preview_architecture(root, &checks::config(root)?)?;
-            if human {
-                json!(checks::architecture_summary(&a))
-            } else {
-                json!({"architecture":a})
             }
         }
         "status" | "impact" | "drift" | "investigate" => report(cmd, root, o, human)?,

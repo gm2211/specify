@@ -121,8 +121,19 @@ below and report any exclusions with reasons.
 
 Review architecture separately with `./specify assess`. Model boundaries in `.ael/`, bind production
 sources, declare forbidden dependencies and add a negative control in `.ael/control.json`. Check AEL
-in CI. For unsupported languages record a reviewed waiver with a reason. Run
-`./specify investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
+in CI. For unsupported languages record a reviewed waiver with a reason.
+
+When asked to use, install or upgrade Specify, run `./specify assess` and pursue one important gap
+in specification coverage or verification within scope. Check undocumented invariants and paths that
+bypass verified functions. Compare available authorized read-only logs, metrics, traces and
+incidents against current specs. Run `./specify assess --observations events.jsonl` on sanitized
+caller events. With no spec, omit requirement IDs and propose candidates. For linked events add
+`--rules rules.json` with reviewed rules. Report intended, inferred, observed and verified behavior
+separately, including sample size, freshness, blind spots and what improved. Cite the caller,
+observation filename and applicable requirement ID. Label hypotheses explicitly. If telemetry is
+missing, propose a query or measurement.
+
+Run `./specify investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
 counterexample through a production caller and keep a passing control. Preview
 `./specify capture --input finding.json` before writing a proposal. Review changed paths with
 `./specify drift`.

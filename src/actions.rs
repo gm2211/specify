@@ -13,6 +13,7 @@ mod evidence;
 
 mod observations;
 pub use comparator::compare_lean;
+pub(crate) use observations::assess_sample;
 
 #[cfg(test)]
 mod tests;

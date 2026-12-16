@@ -1,7 +1,6 @@
 # Adopt Specify one behavior at a time
 
-An agent can start with “Use gm2211/Specify here. Map existing evidence, then adopt one high-risk
-behavior. Preserve our test and proof setup.” Supply
+An agent can start with “Use gm2211/Specify here.” Supply
 [the portable skill](../skills/specify-sdd/SKILL.md) to an agent without project context. The
 official release runs on Node 22+. Application code can use any language. A clean checkout needs
 Node, curl, tar and sha256sum or shasum to use the pinned launcher. Its first run downloads and
@@ -64,8 +63,8 @@ Ownership alone cannot establish runtime behavior.
 
 ## Start read-only
 
-Run `specify discover` and `specify status` before setup. In an installed project use
-`./formal/specify`. In Specify itself use `./specify`. Run `guide discover` for instructions and
+Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project
+use `./formal/specify`. In Specify itself use `./specify`. Run `guide discover` for instructions and
 `capabilities --json` for the installed command and backend registry.
 
 - An empty repository needs an intended outcome and a boundary case.
@@ -84,6 +83,25 @@ proposal with `capture --input finding.json` before using `--write`. See
 [investigation](investigation.md). Results point to paths and lines or commits. `truncated` signals
 a partial result. Heuristics can miss unfamiliar layouts, generated code, hidden directories,
 dynamics and external callers. Inspect exclusions before drawing conclusions.
+
+## Demonstrate one improvement
+
+Choose a consequential behavior and trace it from a public caller to an observable outcome. Look for
+undocumented invariants, conflicting examples and paths that skip verified functions. Compare
+[production observations](observations.md) with the current spec where available. If access or
+instrumentation is missing, propose the exact query or signal needed.
+
+Report four things separately. For a stock reservation these could be
+
+- **Intended** — a reviewed requirement forbids reservations when stock is unavailable.
+- **Inferred** — the implementation also appears to leave the stock count unchanged.
+- **Observed** — three sampled calls include one refusal. Record the time window and omissions.
+- **Verified** — a caller test checks the refusal and fails when its guard is removed. Claim this
+  only after running both versions.
+
+Close one gap within scope. Reuse a native test, add a boundary case or propose a missing rule for
+review. Explain what was previously unknown and what the new evidence establishes. If the evidence
+already covers the behavior, explain the limits you checked.
 
 ## Set the starting point
 
@@ -170,6 +188,10 @@ project root and inspect the plan. Apply with `upgrade`. Review major migrations
 `--allow-breaking`. Unknown schema versions, downgrades and customized generated files require
 manual resolution. CLI version, installation schema, policy schema and baseline version are tracked
 separately.
+
+Compare `capabilities` before and after the upgrade. Run `assess` with the new version and match new
+capabilities to project evidence. For example, link a previously unused caller report to a reviewed
+rule and demonstrate that a violating sample fails. Keep existing independent checks.
 
 When migrating a v2 drift lock, run `impact --base origin/main`. Normalizing a leading `./` or
 recognizing `Caller:` and `Decision:` paths can change recorded links. Use backticks for ambiguous

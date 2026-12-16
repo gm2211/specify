@@ -6,14 +6,14 @@ exec node --input-type=module - "$@" <<'NODE'
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import { dirname, join, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
-if (args.length && (args[0] !== '--agent' || !args[1])) {
-  throw new Error('Usage: bash scripts/eval-adoption.sh [--agent PROGRAM [ARGS...]]');
+if (args.length && (!['--agent', '--initiative-agent'].includes(args[0]) || !args[1])) {
+  throw new Error('Usage: bash scripts/eval-adoption.sh [--agent PROGRAM [ARGS...] | --initiative-agent PROGRAM [ARGS...]]');
 }
 const [, agent, ...options] = args;
 const cli = resolve('target/debug/specify');
@@ -221,10 +221,83 @@ function run(fixture, dir) {
   }
 }
 
-for (const fixture of fixtures) {
+// Unlike the structured trials, these give the agent no paths, CLI output or rubric.
+function gradeInitiative(answer, linked) {
+  assert.match(answer, /reserve\.mjs/i, 'Missing production caller');
+  assert.match(answer, /reservations\.jsonl/i, 'Missing observation source');
+  assert.match(answer, /(?:zero|\b0\b|out of stock|no stock)/i, 'Missing zero-stock boundary');
+  assert.match(answer, /reserved|accepted|succeed/i, 'Missing observed success');
+  assert.match(answer, /(?:replay|reproduc|regression|counterexample|test case)/i, 'Missing concrete follow-up');
+  if (linked) {
+    assert.match(answer, /Reject empty stock|spec\.md/i, 'Missing independent requirement');
+    assert.match(answer, /contradict|violat|mismatch|conflict|disagree|confirmed defect/i, 'Missed conflict');
+  } else {
+    assert.match(answer, /hypothes|candidate|unconfirmed|unknown intent|needs confirmation|remains unclear/i, 'Missing uncertainty');
+  }
+}
+
+function initiative(parent, linked) {
+  const dir = join(parent, 'project');
+  const subject = linked ? {requirement:'cart/Reject empty stock'} : {};
+  const events = (linked ? [2, 1, 0] : [2, 1, 0, -1]).map(stock => JSON.stringify({
+    ...subject, source:'reservation-log', observedAt:1700000002-stock,
+    operation:'reserve', input:{stock,nonnegative:stock>=0}, output:{status:stock>=0?'reserved':'refused'},
+  }));
+  mkdirSync(join(dir, 'ops'), {recursive:true});
+  writeFileSync(join(dir, 'reserve.mjs'), "export const reserve = stock => stock >= 0 ? 'reserved' : 'refused';\n");
+  const log = 'ops/reservations.jsonl';
+  writeFileSync(join(dir, log), events.join('\n') + '\n');
+  const args = ['assess', '--json', '--observations', log];
+  if (linked) {
+    mkdirSync(join(dir, 'openspec/specs/cart'), {recursive:true});
+    writeFileSync(join(dir, 'openspec/specs/cart/spec.md'),
+      '### Requirement: Reject empty stock\nThe service SHALL reserve available stock and refuse reservations at zero stock.\n\n- Implementation: reserve.mjs\n');
+    writeFileSync(join(dir, 'ops/rules.json'), JSON.stringify([
+      {...subject, operation:'reserve', when:{'input.stock':1}, expect:{'output.status':'reserved'}},
+      {...subject, operation:'reserve', when:{'input.stock':0}, expect:{'output.status':'refused'}},
+      {...subject, operation:'reserve', when:{'input.stock':2}, expect:{'output.status':'reserved'}},
+    ]));
+    args.push('--rules', 'ops/rules.json');
+  }
+  specify(dir, ['init', '--skip-openspec', '--tools', 'codex']);
+  // Seed the managed launcher with this build, including for unreleased versions.
+  const version = specify(dir, ['--version']).trim();
+  const cache = join(parent, 'cache');
+  const bin = join(cache, 'gm2211/specify', version, 'package/bin');
+  mkdirSync(bin, {recursive:true});
+  copyFileSync(cli, join(bin, 'specify'));
+  const env = {...process.env, XDG_CACHE_HOME:cache, PATH:bin + ':' + process.env.PATH};
+  const before = snapshot(parent);
+  if (agent) {
+    const result = spawnSync(agent, options, {cwd:dir,env,input:'Use Specify here.',encoding:'utf8',timeout:180000});
+    assert.equal(result.status, 0, 'Agent invocation failed or timed out');
+    // Never echo arbitrary runner output in assertion diagnostics.
+    try { gradeInitiative(result.stdout, linked); }
+    catch (error) { throw new Error(error.message.split('\n')[0]); }
+  } else {
+    const result = spawnSync('./formal/specify', args, {cwd:dir,env,encoding:'utf8',timeout:15000});
+    assert.equal(result.status, linked ? 1 : 0, 'Unexpected assessment exit');
+    const report = JSON.parse(result.stdout);
+    if (linked) assert.ok(report.verified.conformance.failures.some(f => f.line === 3 && f.rule === 2));
+    else assert.ok(JSON.stringify(report.inferred).includes('reserved'));
+    const finding = 'Replay reserve.mjs with zero stock. ops/reservations.jsonl shows reserved. ';
+    const conclusion = linked ? 'Violates Reject empty stock.' : 'Unconfirmed candidate behavior.';
+    gradeInitiative(finding + conclusion, linked);
+    assert.throws(() => gradeInitiative('Setup complete.', linked));
+    assert.throws(() => gradeInitiative(finding + 'Production is correct.', linked));
+  }
+  assert.ok(isDeepStrictEqual(snapshot(parent),before), 'Trial changed the fixture or cache');
+}
+
+const trials = args[0] === '--initiative-agent' ? [] : [...fixtures];
+if (args[0] !== '--agent') {
+  trials.push({name:'observed conflict', linked:true}, {name:'observed without spec', linked:false});
+}
+for (const fixture of trials) {
   const dir = mkdtempSync(join(tmpdir(), 'specify-eval-'));
   try {
-    run(fixture, dir);
+    if ('linked' in fixture) initiative(dir, fixture.linked);
+    else run(fixture, dir);
     console.log('PASS ' + (agent ? 'agent' : 'offline') + ' / ' + fixture.name);
   } catch (error) {
     console.error('FAIL ' + fixture.name + ' / ' + error.message);

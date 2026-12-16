@@ -1,6 +1,6 @@
 # Evaluating first-time adoption
 
-From the Specify checkout, build the candidate release and run the seven disposable projects.
+From the Specify checkout, build the candidate release and run the nine disposable projects.
 
 ```sh
 npm ci
@@ -15,12 +15,12 @@ with `init --skip-openspec` before taking the read-only snapshot. After the snap
 harness applies the existing repository upgrade and checks the architecture policy, model scaffold,
 test configuration and source preservation. An offline pass covers those mechanics only.
 
-## Testing a fresh agent
+## Testing a fresh agent with supplied context
 
-Pass a trusted executable after `--agent`. The harness runs one new process per project with the
-project as its working directory. Choose a runner with session reuse disabled. This Claude example
-limits tools to reading and searching the disposable project. It uses the runner's existing
-authentication and can incur provider charges.
+Pass a trusted executable after `--agent` for the seven structured trials. The harness runs one new
+process per project with the project as its working directory. Choose a runner with session reuse
+disabled. This Claude example limits tools to reading and searching the disposable project. It uses
+the runner's existing authentication and can incur provider charges.
 
 ```sh
 bash scripts/eval-adoption.sh --agent claude -p \
@@ -57,14 +57,40 @@ production correctness. The proposal and counterexample get a length check. Revi
 separately when assessing a new agent. The supplied context evaluates reasoning with the current
 skill. Autonomous skill selection and tool invocation need a separate end-to-end trial.
 
+## Testing initiative with a minimal prompt
+
+Run the two remaining trials with a trusted runner that can read the project and run its CLI. Use a
+fresh session per invocation and return the final answer as plain English on stdout.
+
+```sh
+bash scripts/eval-adoption.sh --initiative-agent codex exec --ignore-user-config --ephemeral \
+  --sandbox read-only --skip-git-repo-check -
+```
+
+Each trial supplies only “Use Specify here.” The disposable project contains a current Codex
+installation and a local cache seeded with the candidate build. Preserve `XDG_CACHE_HOME` and `PATH`
+in the runner. Isolate it from production services and credentials. The CLI reads synthetic
+observations. The runner can incur provider charges.
+
+Both projects record successful reservations at zero stock. One has a reviewed refusal rule. The
+other has no specification. The English text checks look for citations to `reserve.mjs` and
+`reservations.jsonl`, the observed boundary and outcome, and a proposed reproduction or regression
+test. The first answer should flag a conflict with the requirement. The second should identify a
+candidate behavior with intent open. Setup alone fails. Offline runs exercise the candidate CLI and
+scoring controls without calling a provider.
+
+Review runner transcripts separately for actual skill selection, command execution, a passing
+control and unsupported claims. Keyword matches can miss paraphrases or accept misleading answers. A
+passing offline run provides no evidence about an agent's initiative.
+
 ## Cadence
 
 CI checks the deterministic fixtures on every PR. The adoption evaluations workflow repeats them
 weekly or on manual dispatch. To run agent trials on the default branch, provision an isolated
 runner labeled `specify-evals` with a read-only `specify-eval-agent` executable and set the
 repository variable `SPECIFY_AGENT_EVALS` to `enabled`. The runner owns authentication. Without that
-configuration only the offline checks run. Before a major release run the agent trials against the
-candidate in an isolated checkout and record model, revision and fixture results.
+configuration only the offline checks run. Before a major release run both sets of agent trials
+against the candidate in an isolated checkout and record model, revision and fixture results.
 
 For a local Codex trial with existing authentication use
 

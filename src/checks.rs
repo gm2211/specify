@@ -21,6 +21,7 @@ pub(crate) mod shadow;
 pub use evidence::*;
 pub use lock::*;
 pub use runner::process;
+pub(crate) use runner::with_env;
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
