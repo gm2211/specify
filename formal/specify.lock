@@ -628,16 +628,16 @@
       "models": []
     },
     "ci-workflow/Pull request spec preview": {
-      "intent": "af5f0d101348c5e6",
+      "intent": "dc7f8c8ec2b490de",
       "tests": [
         "ci-workflow/Pull request spec preview",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency .github/workflows/ci.yml 207b1597f532347c9d0d64579f6767013382b11869bb3a99366cdbd847f6eaac",
-        "Dependency .github/workflows/formal.yml 21bd3757f32ef0d8454d522ae6edcb1c18424faa89dccab952edfc52621c21ae",
-        "Dependency .github/workflows/gate-comment.yml 1f20a99dcf37ffb1b5f579fba89638063080a4a1fb939102e1375f20a4a422bf",
+        "Implementation .github/workflows/ci.yml",
+        "Implementation .github/workflows/formal.yml",
+        "Implementation .github/workflows/gate-comment.yml",
         "Implementation examples/pr-spec.rs",
         "receipt: reports/receipt.json"
       ],

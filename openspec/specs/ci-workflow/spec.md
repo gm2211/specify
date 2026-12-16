@@ -165,18 +165,26 @@ test reports and the local checkout. Running it SHALL NOT require a GitHub Actio
 
 ### Requirement: Pull request spec preview
 
-On pull requests the formal workflow SHALL compare requirements against the merge base parent under
-the configured root. Show a compact chart of additions, edits and removals, behavior excerpts,
-declared properties and short examples when available. Include active proposals and exclude archived
-copies. Keep verification outcomes separate. Managed starter workflows SHALL request one updated
-comment on same-repository PRs, with a read-only job summary available to forks.
+Managed CI SHALL summarize new, changed and removed requirements in one updated PR comment. Show a
+count chart, behavior excerpts, declared properties and short code examples when available.
 
 - Formal: none (Markdown rendering and GitHub permissions are integration behavior)
 - Implementation: examples/pr-spec.rs
-- Dependency: .github/workflows/formal.yml
-- Dependency: .github/workflows/gate-comment.yml
-- Dependency: .github/workflows/ci.yml
 - Verify: test ci-workflow/Pull request spec preview
+
+#### Scenario: Compare a proposed merge
+
+- **WHEN** the formal job compares its root with the first parent
+- **THEN** it includes active proposals, ignores archived copies and separates gate outcomes
+
+#### Scenario: Fork pull request
+
+- **WHEN** the PR comes from a fork
+- **THEN** the read-only job summary contains the preview and the comment job skips posting
+
+- Implementation: .github/workflows/formal.yml
+- Implementation: .github/workflows/gate-comment.yml
+- Implementation: .github/workflows/ci.yml
 
 #### Scenario: Review an edit
 

@@ -135,6 +135,18 @@ fn span(value: &str, limit: usize) -> String {
     format!("` {s} `")
 }
 fn excerpt(text: &str, other: &str) -> String {
+    let lead = text.split_once(" ```").map_or(text, |(lead, _)| lead);
+    let text = if other.is_empty() || text == other {
+        [" #### Scenario:", " Source (", " ```"]
+            .iter()
+            .fold(text, |body, sep| {
+                body.split_once(sep).map_or(body, |(lead, _)| lead)
+            })
+    } else if !other.starts_with(lead) || other == lead {
+        lead
+    } else {
+        text
+    };
     let same = text
         .chars()
         .zip(other.chars())
@@ -150,7 +162,7 @@ fn excerpt(text: &str, other: &str) -> String {
     if start > 0 {
         prose.push('…')
     }
-    for ch in slice.chars().take(170) {
+    for ch in slice.chars().take(220) {
         match ch {
             '@' => prose.push('＠'),
             c if c.is_ascii_punctuation() => {
@@ -160,7 +172,7 @@ fn excerpt(text: &str, other: &str) -> String {
             c => prose.push(c),
         }
     }
-    if slice.chars().count() > 170 {
+    if slice.chars().count() > 220 {
         prose.push('…')
     }
     prose
@@ -170,12 +182,12 @@ fn details(old: Option<&Requirement>, new: Option<&Requirement>) -> String {
     let (a, b) = (old.unwrap_or(&empty), new.unwrap_or(&empty));
     let mut out = String::new();
     if old.is_some() && (new.is_none() || a.text != b.text) {
-        writeln!(out, "- Before {}", excerpt(&a.text, &b.text)).unwrap();
+        writeln!(out, "- **Before** {}", excerpt(&a.text, &b.text)).unwrap();
     }
     if new.is_some() {
         writeln!(
             out,
-            "- {} {}",
+            "- **{}** {}",
             if old.is_some() && a.text != b.text {
                 "After"
             } else {
@@ -194,14 +206,14 @@ fn details(old: Option<&Requirement>, new: Option<&Requirement>) -> String {
         }
         for (prefix, items, other) in [("−", x, y), ("+", y, x)] {
             for item in items.iter().filter(|i| !other.contains(i)).take(2) {
-                writeln!(out, "- {label} {prefix} {}", span(item, 150)).unwrap();
+                writeln!(out, "- **{label} {prefix}** {}", span(item, 150)).unwrap();
             }
         }
     }
     if a.checks == b.checks
         && let Some(c) = b.checks.first()
     {
-        writeln!(out, "- Declared {}", span(c, 150)).unwrap();
+        writeln!(out, "- **Declared** {}", span(c, 150)).unwrap();
     }
     if let Some(code) = new
         .or(old)
@@ -344,6 +356,11 @@ fn pr_spec_preview() {
         "### Requirement: Call\nPlace an order.\n```rust\nbuy(2);\n```",
     );
     assert!(render(&Specs::new(), &fenced).contains("Example ` buy(2); `"));
+    let mut prior = Specs::new();
+    read_doc(&mut prior, main, "### Requirement: Call\nRequest a quote.");
+    let edit = render(&prior, &fenced);
+    assert!(!edit.contains("rust"), "{edit}");
+    assert!(edit.contains("Example ` buy(2); `"));
     let mut property = Specs::new();
     read_doc(
         &mut property,
