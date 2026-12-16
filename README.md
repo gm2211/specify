@@ -4,15 +4,16 @@ Specify gates [OpenSpec](https://github.com/Fission-AI/OpenSpec) requirements in
 any language. Link the checks that fit each requirement and point `Verify:` at tests in your
 project's JUnit or TAP reports. Run `specify gate` locally and in CI.
 
-Specify uses all four tools on itself. Quint checks state transitions, Lean proves the rule for
+Specify uses all five verifiers on itself. Quint checks state transitions, Lean proves the rule for
 accepting a nonempty list of successful checks, Verus checks the Rust functions that judge results,
-and AEL checks the boundaries between the CLI, verification core and project setup. The CLI includes
-the Rust functions as WebAssembly. Using it requires Node, with no Rust build in consuming projects.
+LemmaScript verifies the TypeScript policy for failed tests, and AEL checks the boundaries between
+the CLI, verification core and project setup. The CLI includes the Rust functions as WebAssembly.
+Using it requires Node, with no Rust build in consuming projects.
 
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.10.0/specify-0.10.0.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
 specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
 specify gate    # checks, coverage policy, Verify test results and the drift lock
 ```
@@ -23,11 +24,11 @@ branch, and puts the result table in the job summary:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.10.0`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.11.3`. Bumping the tag
 is how a project picks up a new Specify.
 
 ## What a link looks like
@@ -88,7 +89,9 @@ Under the `strict` policy (the default for new projects; existing projects start
   Apalache (bounded) or random simulation.
 - **`expect=fails`** keeps a "before" model that must produce a counterexample, so a property that
   can never fail is caught.
-- **Lean theorems**, accepted only with standard axioms (no `sorry`).
+- **Lean theorems** with standard axioms. Use `challenge=` to pin definitions and `witness=` for a
+  concrete non-vacuity claim.
+- **TypeScript contracts** via `- Formal: lemmascript src/policy.ts` with LemmaScript and Dafny.
 - **Rust contracts** via `- Formal: verus src/library.rs` for a standalone Verus library.
 - **Architecture** via `- Formal: ael .ael` for a project with source bindings in AEL.
 - **OpenSpec changes**: the gate checks every active change's delta specs before archive.
@@ -101,11 +104,25 @@ faithfully captures the English requirement or that every code path satisfies it
 [formal checks and the gate](docs/formal.md) for the full syntax and
 [migration notes](docs/migration-0.8.md) if you used Specify 0.7's own spec format.
 
+## Review claims and reproduce bugs
+
+```sh
+specify audit --requirement 'capability/Requirement name' --file src/example.ts --lane breeze --semantics wp --format markdown
+```
+
+[Advisory audits](docs/agent-audit.md) prepare independent English review, ClaimCheck mappings and
+Meta code-proof briefs locally. Replay findings in the application. Gate evidence comes from linked
+checks and test reports.
+
 ## Develop
 
 ```bash
 npm ci && npm run quality
 mkdir -p reports
 npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml
-./specify gate --format text --no-cache   # quint, lean, verus and ael on PATH
+rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
+./specify gate --format text --no-cache   # quint, lake, verus, lsc, dafny and ael on PATH
 ```
+
+Lean Comparator uses Linux bubblewrap by default. See
+[trusted local verification](docs/formal.md#approved-lean-claims) before running on macOS.

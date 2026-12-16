@@ -9,8 +9,8 @@ Specify's own product decisions, with the user's exact wording where it was reco
 ### Requirement: OpenSpec formal companion
 
 Specify SHALL be a small formal-check companion to OpenSpec: OpenSpec owns the spec format, and
-Specify owns linking requirements to Quint, Lean, Verus and AEL checks, running them, and project
-setup.
+Specify owns linking requirements to Quint, Lean, LemmaScript, Verus and AEL checks, running them,
+and project setup.
 
 Source (2026-11-04, approving the plan "OpenSpec plus a small formal checker"): "so turn specify
 into this? how do I replicate this setup across all projects" and "tell the specify coordinator to
@@ -110,10 +110,25 @@ including verus and ael - though it must work with any language"
 #### Scenario: Specify checks itself
 
 - **WHEN** CI gates this repository
-- **THEN** it runs Quint, Lean, Verus on production Rust, AEL on the source tree and checks test
-  reports
+- **THEN** it runs Quint, Lean Comparator, Verus on production Rust, LemmaScript on TypeScript, AEL
+  on the source tree and checks test reports including Quint Connect replay
 
 #### Scenario: Other languages
 
 - **WHEN** a Python project links only Quint and a passing pytest JUnit report
-- **THEN** the gate can pass without Rust, Verus, AEL or Lean
+- **THEN** the gate can pass without Rust, Verus, AEL, Lean or LemmaScript
+
+### Requirement: Proof review and conformance
+
+Specify SHALL support approved Lean statements, witnesses, mutation controls, advisory claim review
+and code-proof handoffs, LemmaScript and Quint Connect replay without requiring a particular
+application language.
+
+Source (2026-12-16, approving the five proposed integrations) "do it".
+
+- Formal: none (product decision)
+
+#### Scenario: Other languages
+
+- **WHEN** a project has no Rust or TypeScript
+- **THEN** it can use independent models and its native test reports

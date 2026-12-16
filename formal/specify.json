@@ -1,4 +1,4 @@
 {
   "policy": "strict",
-  "testReports": ["reports/junit.xml"]
+  "testReports": ["reports/junit.xml", "reports/quint-connect.tap"]
 }

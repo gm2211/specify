@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -24,7 +24,7 @@ on:
       tools:
         description:
           Auto installs linked tools only. A comma-separated list selects tools to install (quint,
-          lean, ael, verus). One explicit tool filters the gate to it.
+          lean, ael, verus, lemmascript). One explicit tool filters the gate to it.
         type: string
         default: auto
       policy:
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.10.0
+        default: v0.11.3
       quint-version:
         type: string
         default: 0.33.1
@@ -144,14 +144,14 @@ jobs:
               const { linkedTools } = await import(process.env.RUNNER_TEMP + "/specify-src/dist/src/formal/openspec.js");
               console.log(linkedTools(process.cwd()).join(","));
             ')
-          elif [[ ! "$tools" =~ ^(quint|lean|ael|verus)(,(quint|lean|ael|verus))*$ ]]; then
-            echo "tools must be auto or a comma-separated list of quint, lean, ael, verus" >&2
+          elif [[ ! "$tools" =~ ^(quint|lean|ael|verus|lemmascript)(,(quint|lean|ael|verus|lemmascript))*$ ]]; then
+            echo "tools must be auto or a comma-separated list of quint, lean, ael, verus, lemmascript" >&2
             exit 1
           elif [[ "$tools" != *,* ]]; then
             filter="$tools"
           fi
           {
-            for tool in quint lean ael verus; do
+            for tool in quint lean ael verus lemmascript; do
               if [[ ",$tools," == *",$tool,"* ]]; then
                 printf '%s=true\n' "$tool"
               fi
@@ -203,6 +203,13 @@ jobs:
           echo "${LEAN_SHA256}  $work/$archive" | sha256sum --check --strict
           tar --zstd -xf "$work/$archive" -C "$work"
           echo "$work/lean-${LEAN_VERSION}-linux/bin" >> "$GITHUB_PATH"
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y bubblewrap
+          fi
+      - name: Install LemmaScript and Dafny (checksum-verified)
+        if: steps.tools.outputs.lemmascript == 'true'
+        run: bash "$RUNNER_TEMP/specify-src/scripts/install-lemmascript.sh"
       - name: Install AEL (checksum-verified)
         if: steps.tools.outputs.ael == 'true'
         env:

@@ -2,8 +2,9 @@
 
 ## Purpose
 
-`specify formal check` runs the Quint, Lean, Verus and AEL checks that OpenSpec requirements link
-with `Formal:` lines, and reports each requirement's result. Each result identifies its evidence.
+`specify formal check` runs the Quint, Lean, Verus, LemmaScript and AEL checks that OpenSpec
+requirements link with `Formal:` lines, and reports each requirement's result. Each result
+identifies its evidence.
 
 ## Requirements
 
@@ -57,7 +58,8 @@ requirements under `## REMOVED Requirements` are dropped from the report.
 
 ### Requirement: Expected outcomes
 
-Checks SHALL pass exactly on matching outcomes. Only Quint can expect failure.
+Checks SHALL pass exactly on matching outcomes. Only Quint before models and Verus mutants can
+expect failure.
 
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=VerdictBefore expect=fails
@@ -130,8 +132,15 @@ check matched its expectation.
 
 - Formal: quint formal/Verdict.qnt noVacuousPass main=Verdict
 - Formal: quint formal/Verdict.qnt noVacuousPass main=VerdictBefore expect=fails
-- Formal: lean formal/Verdict.lean Verdict.valid_iff
 - Verify: test formal-check/Report and exit status
+
+#### Scenario: A nonempty run can pass
+
+- **WHEN** every result in a nonempty collection succeeds
+- **THEN** the run is valid and the witness demonstrates such a collection exists
+
+<!-- prettier-ignore -->
+- Formal: lean formal/Verdict.lean Verdict.valid_iff challenge=formal/Approved.lean witness=Verdict.exists_valid
 
 #### Scenario: No links
 
@@ -145,8 +154,9 @@ check matched its expectation.
 
 ### Requirement: Caller-owned tools
 
-The checker SHALL invoke caller-provided `quint`, `lean`, `verus` and `ael` executables without
-downloading them and without a sandbox. Lean project dependencies stay caller-managed.
+The checker SHALL invoke caller-provided `quint`, `lean`, `lake`, `verus`, `lsc` and `ael`
+executables without downloading them. Only Lean Comparator requests sandboxing by default. Lean
+project dependencies stay caller-managed.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
@@ -158,9 +168,9 @@ downloading them and without a sandbox. Lean project dependencies stay caller-ma
 ### Requirement: Evidence boundary
 
 Results SHALL retain `formal-models-only` for model-only runs and use `linked-checks-only` when
-Verus or AEL runs. A gate with only test links selected SHALL use `test-reports-only`. A passing
-check MUST NOT be presented as proof that the model matches the requirement prose or that the
-application satisfies the model.
+Verus, LemmaScript or AEL runs. A gate with only test links selected SHALL use `test-reports-only`.
+A passing check MUST NOT be presented as proof that the model matches the requirement prose or that
+the application satisfies the model.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
@@ -171,11 +181,21 @@ application satisfies the model.
 
 ### Requirement: Rust verification
 
-`Formal: verus path/to/library.rs` SHALL invoke Verus on a project-relative Rust library source. The
-result SHALL require successful verification of at least one item with no errors. It covers checked
-contracts only. A crate summary cannot establish a named function or property.
+`Formal: verus path/to/library.rs` SHALL verify a single project-relative Rust library file. Reject
+out-of-line modules, file includes and explicit trust exclusions. Require at least one verified item
+and zero errors. The result covers checked contracts only.
 
 - Formal: none (tool integration covered by runner tests and the verdict proof)
+
+#### Scenario: Unlocked Rust dependencies
+
+- **WHEN** the library loads a second module through `mod rules;` or a file inclusion macro
+- **THEN** the link fails because that source is outside the single-file lock
+
+#### Scenario: Hidden exclusion
+
+- **WHEN** a string contains a comment marker before a verifier exclusion attribute
+- **THEN** the attribute still causes the check to fail
 
 #### Scenario: Empty result
 
@@ -195,3 +215,48 @@ project setup SHALL be independent of each other and the CLI.
 
 - **WHEN** the project has no AEL configuration
 - **THEN** the linked check fails
+
+### Requirement: Approved theorem comparison
+
+A Lean `challenge=` link SHALL compare the target and any named `witness=` theorem against an
+independent standalone challenge using Lake Comparator. A mismatch, missing theorem or unsupported
+axiom MUST fail the check.
+
+- Formal: none (runner behavior covered by regression tests)
+- Verify: test formal-check/Approved theorem comparison
+
+#### Scenario: Unchanged theorem text
+
+- **WHEN** an edit makes a predicate false without changing the theorem statement
+- **THEN** comparison rejects the changed definition
+
+### Requirement: Mutation controls
+
+A Verus `mutation=` link SHALL first verify the original, then make one unique replacement in a
+temporary copy. Only a verification failure on the mutant satisfies the link.
+
+- Formal: verus src/formal/verdict.rs mutation=formal/empty-run.json
+- Verify: test formal-check/Mutation controls
+
+#### Scenario: Guard removed
+
+- **WHEN** the nonempty guard is removed
+- **THEN** the contract rejects the mutant and an invalid compilation cannot count as rejection
+
+### Requirement: TypeScript verification
+
+LemmaScript links SHALL check standalone TypeScript function contracts with Dafny. Reject class
+declarations, selective verification, missing proof obligations and verification errors.
+
+- Formal: none (adapter behavior covered by tests)
+
+#### Scenario: Partial selection
+
+- **WHEN** one function verifies but another contract on a function or class method was omitted by
+  LemmaScript
+- **THEN** the link fails even if Dafny verified every selected declaration
+
+#### Scenario: Missing backend
+
+- **WHEN** Dafny is unavailable
+- **THEN** the check cannot pass

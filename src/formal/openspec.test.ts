@@ -111,6 +111,11 @@ test('project architecture and Rust crate links cannot imply selected proofs or 
     'verus src/lib.rs select',
     'verus src/lib.rs expect=fails',
     'verus src/lib.py',
+    'verus src/lib.rs mutation=../outside.json',
+    'lemmascript ../foo.ts',
+    'lemmascript foo.ts expect=fails',
+    'lean Proof.lean P challenge=Proof.lean',
+    'lean Proof.lean P challenge=../Other.lean',
   ]) {
     assert.throws(() => parseFormalLine(link), /Expected/, link);
   }

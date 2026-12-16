@@ -6,7 +6,7 @@
         {
           "link": "lean formal/Counter.lean Counter.incrementPreservesNonnegative",
           "expect": "holds",
-          "definition": "894433989060d01d"
+          "definition": "415bb90c2a37aaf6"
         },
         {
           "link": "quint formal/Counter.qnt nonNegative invariant apalache main=Counter",

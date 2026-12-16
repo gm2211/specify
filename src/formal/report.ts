@@ -6,7 +6,10 @@ function boundary(summary: FormalCheckSummary | GateSummary): string {
   const limits: string[] = [];
   if (tools.has('quint') || tools.has('lean'))
     limits.push('Model results cover the linked properties only.');
+  if (tools.has('lemmascript')) limits.push('LemmaScript covers checked TypeScript contracts.');
   if (tools.has('verus')) limits.push('Verus covers checked Rust contracts.');
+  if (summary.results.some(({ outcome }) => outcome.sandboxed === false))
+    limits.push('Local Lean comparison ran without sandboxing.');
   if (tools.has('ael')) limits.push('AEL checks declared architecture.');
   if (!limits.length) return 'No model, Rust or architecture check ran.';
   return [
@@ -64,12 +67,16 @@ function problemLines(results: FormalCheckResult[]): string[] {
 
 /** Render the gate verdict: one row per requirement, then every reason the gate is closed. */
 export function formatGate(summary: GateSummary): string {
+  const ts = summary.results.some(({ check }) => check?.tool === 'lemmascript');
+  const mutation = summary.results.some(({ check }) => check?.tool === 'verus' && check.mutation);
   const rust = summary.results.some(({ check }) => check?.tool === 'verus');
   const ael = summary.results.some(({ check }) => check?.tool === 'ael');
   const header = [
     'Requirement',
     'Model',
     'Before model',
+    ...(ts ? ['LemmaScript (TypeScript)'] : []),
+    ...(mutation ? ['Verus mutant'] : []),
     ...(rust ? ['Verus (Rust)'] : []),
     ...(ael ? ['AEL (architecture)'] : []),
     'Test',
@@ -82,6 +89,8 @@ export function formatGate(summary: GateSummary): string {
         entry.requirementId,
         entry.model,
         entry.before,
+        ...(ts ? [entry.typescript ?? '-'] : []),
+        ...(mutation ? [entry.mutation ?? '-'] : []),
         ...(rust ? [entry.rust ?? '-'] : []),
         ...(ael ? [entry.architecture ?? '-'] : []),
         entry.test,
@@ -119,6 +128,10 @@ export function formatGate(summary: GateSummary): string {
 function describeCheck(result: FormalCheckResult): string {
   const check = result.check;
   if (!check) return 'invalid Formal line';
+  if (check.tool === 'verus' && check.mutation)
+    return 'verus ' + check.file + ' mutant ' + check.mutation;
+  if (check.tool === 'lean' && check.challenge)
+    return 'lean comparator ' + check.property + (check.witness ? ' + ' + check.witness : '');
   if (check.tool === 'lean') return `lean ${check.property}`;
   if (check.tool !== 'quint') return `${check.tool} ${check.file}`;
   const backend = check.mode === 'simulate' ? 'simulate' : check.backend;
@@ -129,6 +142,7 @@ function describeCheck(result: FormalCheckResult): string {
 function explain(result: FormalCheckResult): string {
   const { outcome, check } = result;
   if (check && (outcome.status === 'holds' || outcome.status === 'fails')) {
+    if (check.tool === 'verus' && check.mutation) return 'Verus accepted the mutant';
     return check.expect === 'fails'
       ? 'expected a counterexample, but the property holds; the "before" model no longer shows the bug'
       : (outcome.message ?? 'property does not hold');

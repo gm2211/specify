@@ -47,9 +47,11 @@ without asking first (Giulio, 2026-11-04: "do it all, merge without asking for s
 
 ## Build & Test
 
-Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. With Quint, Lean, Verus
-and AEL on PATH, `./specify gate --format text` gates this repository (write the test report first,
-as CI does:
+For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
+before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
+`rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap` for the Rust replay
+report. With Quint, Lean, Lake, Verus, LemmaScript, Dafny and AEL on PATH,
+`./specify gate --format text` gates this repository (write the test report first, as CI does:
 `mkdir -p reports && npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml`),
 and `./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
@@ -59,8 +61,8 @@ Specify is a spec-driven development gate for [OpenSpec](https://github.com/Fiss
 OpenSpec owns the spec format, change proposals, validation and browsing. Specify owns:
 
 - `src/formal/`: reading `Formal:` and `Verify:` lines under OpenSpec requirements (`openspec.ts`),
-  running Quint, Lean, Verus and AEL (`quint.ts`, `lean.ts`, `verus.ts`, `ael.ts`, `process.ts`),
-  and the requirement → result report (`check.ts`, `report.ts`).
+  running Quint, Lean, LemmaScript, Verus and AEL (`quint.ts`, `lean.ts`, `verus.ts`, `ael.ts`,
+  `process.ts`), and the requirement → result report (`check.ts`, `report.ts`).
 - The gate (`gate.ts`): one verdict over the checks, the coverage policy (`policy.ts`, `config.ts`),
   test reports for `Verify:` lines (`verify.ts`), and the drift lock (`lock.ts`, `git.ts`).
   `trace.ts` extracts counterexamples and exports ITF traces.
@@ -68,8 +70,8 @@ OpenSpec owns the spec format, change proposals, validation and browsing. Specif
   and its policy file, manages one AGENTS.md region, and installs the Claude Code Stop hook and a
   pre-push hook (`hooks.ts`).
 
-Each result covers the checked model, theorem, executable Rust contracts or declared architecture.
-When changing `src/formal/verdict.rs` regenerate the embedded module with
+Each result covers the checked model, theorem, executable Rust or TypeScript contracts or declared
+architecture. When changing `src/formal/verdict.rs` regenerate the embedded module with
 `scripts/build-verdict.sh`. CI verifies the bytes against the source. Review the mapping from prose
 and the integration separately. Specify reads the test reports a project's own test run wrote; it
 does not run application tests.
@@ -96,6 +98,11 @@ work on the result.
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`
   - `- Formal: lean formal/<File>.lean <Namespace.theorem>`
+  - `- Formal: lean formal/P.lean P.valid challenge=formal/Approved.lean witness=P.example` compares
+    standalone proofs and a witness with a reviewed challenge.
+  - `- Formal: lemmascript src/policy.ts` checks standalone TypeScript contracts via Dafny.
+  - `- Formal: verus src/lib.rs mutation=formal/guard.json` checks a single replacement after
+    verifying the original.
   - `- Formal: verus <source.rs>` checks a standalone Rust library with Verus contracts.
   - `- Formal: ael .ael` checks project architecture with AEL in strict mode.
   - `- Formal: none (<reason>)` waives a requirement that should not be modeled, such as pure
@@ -116,6 +123,8 @@ work on the result.
 - After changing links or properties, run `./specify lock` and commit `formal/specify.lock`.
   Removing a link, flipping `expect` or editing a linked property needs an OpenSpec change proposal
   that names the requirement; never do it just to make a check pass.
-- Use any application language. Report model results, checked Rust contracts, static boundaries and
-tests separately. None certifies the application as a whole.
+- Use `specify audit` for independent claim review or a Meta code-proof handoff. Replay findings in
+  native tests. Keep advisory output separate from gate evidence.
+- Use any application language. Report model results, checked Rust and TypeScript contracts, static
+boundaries and tests separately. None certifies the application as a whole.
 <!-- specify:end:formal-workflow -->

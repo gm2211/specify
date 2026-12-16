@@ -88,7 +88,10 @@ export class CheckCache {
   }
 
   async #key(check: FormalCheck): Promise<string | undefined> {
-    if (this.#models === undefined || check.tool === 'ael' || check.tool === 'verus')
+    if (
+      this.#models === undefined ||
+      (check.tool !== 'quint' && (check.tool !== 'lean' || check.challenge))
+    )
       return undefined;
     const bin = this.#bins[check.tool];
     let version = this.#versions.get(check.tool);

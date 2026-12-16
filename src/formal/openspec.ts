@@ -19,7 +19,15 @@ export interface FormalReference {
   error?: string;
 }
 
+export interface OpenSpecRequirement {
+  requirementId: string;
+  source: FormalSource;
+  /** Prose and scenarios without the requirement heading or evidence links. */
+  text: string;
+}
+
 export interface OpenSpecScan {
+  requirements: OpenSpecRequirement[];
   references: FormalReference[];
   requirementIds: string[];
   /** Requirements listed under a delta spec's `## REMOVED Requirements`. */
@@ -74,6 +82,7 @@ export function scanOpenSpec(root: string, change?: string): OpenSpecScan {
   const kept = <T extends { requirementId: string }>(items: T[]): T[] =>
     items.filter((item) => !replaced.has(item.requirementId));
   return {
+    requirements: [...kept(main.requirements), ...delta.requirements],
     references: [...kept(main.references), ...delta.references],
     requirementIds: [...new Set(requirementIds)],
     removedIds: delta.removedIds,
@@ -112,6 +121,7 @@ export function listActiveChanges(root: string): string[] {
 
 function scanSpecsDir(root: string, specsDir: string): OpenSpecScan {
   const result: OpenSpecScan = {
+    requirements: [],
     references: [],
     requirementIds: [],
     removedIds: [],
@@ -122,6 +132,7 @@ function scanSpecsDir(root: string, specsDir: string): OpenSpecScan {
     const capability = toPosix(path.relative(specsDir, path.dirname(file))) || '.';
     const relativeFile = toPosix(path.relative(root, file));
     const scanned = scanSpecMarkdown(fs.readFileSync(file, 'utf8'), capability, relativeFile);
+    result.requirements.push(...scanned.requirements);
     result.references.push(...scanned.references);
     result.requirementIds.push(...scanned.requirementIds);
     result.removedIds.push(...scanned.removedIds);
@@ -138,37 +149,46 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
   const removedIds: string[] = [];
   const waivers: FormalWaiver[] = [];
   const verifies: VerifyLink[] = [];
+  type RequirementSection = Omit<OpenSpecRequirement, 'text'> & { lines: string[] };
+  const sections: RequirementSection[] = [];
   let removedSection = false;
-  let current: string | undefined;
+  let section: RequirementSection | undefined;
   let fence: string | undefined;
   const lines = text.split(/\r?\n/);
   for (const [index, line] of lines.entries()) {
     const fenceMatch = FENCE.exec(line);
     if (fenceMatch) {
+      section?.lines.push(line);
       if (!fence) fence = fenceMatch[1];
       else if (fenceMatch[1] === fence) fence = undefined;
       continue;
     }
-    if (fence) continue;
+    if (fence) {
+      section?.lines.push(line);
+      continue;
+    }
+    const source: FormalSource = { file, line: index + 1, text: line.trim() };
     const requirement = REQUIREMENT.exec(line);
     const name = requirement?.[1].replace(/#+\s*$/, '').trim();
     if (name) {
       if (removedSection) {
         removedIds.push(`${capability}/${name}`);
-        current = undefined;
+        section = undefined;
       } else {
-        current = `${capability}/${name}`;
-        requirementIds.push(current);
+        const requirementId = `${capability}/${name}`;
+        section = { requirementId, source, lines: [] };
+        sections.push(section);
+        requirementIds.push(requirementId);
       }
       continue;
     }
     if (SECTION_END.test(line)) {
-      current = undefined;
+      section = undefined;
       if (/^##\s/.test(line)) removedSection = /^##\s+REMOVED\b/i.test(line);
       continue;
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
-    const source: FormalSource = { file, line: index + 1, text: line.trim() };
+    const current = section?.requirementId;
     const verify = VERIFY.exec(item);
     if (verify) {
       verifies.push({
@@ -181,7 +201,10 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
       continue;
     }
     const formal = FORMAL.exec(item);
-    if (!formal) continue;
+    if (!formal) {
+      section?.lines.push(line);
+      continue;
+    }
     const reason = current ? waiverReason(formal[1]) : undefined;
     if (current && reason !== undefined) {
       if (reason) waivers.push({ requirementId: current, reason, source });
@@ -212,7 +235,11 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
       });
     }
   }
-  return { references, requirementIds, removedIds, waivers, verifies };
+  const requirements = sections.map(({ lines, ...requirement }) => ({
+    ...requirement,
+    text: lines.join('\n').trim(),
+  }));
+  return { requirements, references, requirementIds, removedIds, waivers, verifies };
 }
 
 /** The reason of a `none (<reason>)` waiver; `undefined` when the line is not a waiver. */
@@ -241,14 +268,24 @@ function parseVerifyLine(raw: string): { test: string } | { error: string } {
 }
 
 const QUINT_KEYS = new Set(['expect', 'backend', 'mode', 'main', 'max-steps', 'samples', 'seed']);
-const LEAN_KEYS = new Set(['expect']);
+const LEAN_KEYS = new Set(['expect', 'challenge', 'witness']);
+
+function projectPath(file: string | undefined, extension: string): file is string {
+  return (
+    !!file?.endsWith(extension) &&
+    !path.win32.isAbsolute(file) &&
+    !file.includes('\\') &&
+    !file.split('/').includes('..')
+  );
+}
 
 /**
  * Grammar (whitespace separated, paths without spaces):
  *   quint <file> <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache]
  *         [mode=verify|simulate] [main=<module>] [max-steps=N] [samples=N] [seed=N]
- *   lean <file> <Namespace.theorem>
- *   verus <file.rs>
+ *   lean <file> <Namespace.theorem> [challenge=<approved.lean> [witness=<theorem>]]
+ *   verus <file.rs> [mutation=<recipe.json>]
+ *   lemmascript <file.ts>
  *   ael .ael
  */
 export function parseFormalLine(raw: string): FormalCheck {
@@ -263,20 +300,24 @@ export function parseFormalLine(raw: string): FormalCheck {
     if (file !== '.ael' || property) throw new Error('Expected "Formal: ael .ael"');
     return { tool, file, property: 'architecture', expect: 'holds' };
   }
+  if (tool === 'lemmascript') {
+    if (!projectPath(file, '.ts') || property)
+      throw new Error('Expected "Formal: lemmascript <project-relative file.ts>"');
+    return { tool, file, property: 'module', expect: 'holds' };
+  }
   if (tool === 'verus') {
-    if (
-      !file?.endsWith('.rs') ||
-      property ||
-      path.win32.isAbsolute(file) ||
-      file.includes('\\') ||
-      file.split('/').includes('..')
-    ) {
-      throw new Error('Expected "Formal: verus <project-relative file.rs>"');
+    const mutation = property?.startsWith('mutation=')
+      ? property.slice('mutation='.length)
+      : undefined;
+    if (!projectPath(file, '.rs') || rest.length || (property && !projectPath(mutation, '.json'))) {
+      throw new Error('Expected "Formal: verus <project-relative file.rs> [mutation=recipe.json]"');
     }
-    return { tool, file, property: 'crate', expect: 'holds' };
+    return mutation
+      ? { tool, file, property: 'crate', expect: 'fails', mutation }
+      : { tool, file, property: 'crate', expect: 'holds' };
   }
   if (!tool || !file || !property) {
-    throw new Error('Expected a Formal link for quint, lean, verus or ael');
+    throw new Error('Expected a Formal link for quint, lean, lemmascript, verus or ael');
   }
   const options = new Map<string, string>();
   const bare: string[] = [];
@@ -298,10 +339,25 @@ export function parseFormalLine(raw: string): FormalCheck {
     if (expect !== 'holds') {
       throw new Error('Lean links support expect=holds only; a theorem cannot be expected to fail');
     }
+    const challenge = options.get('challenge');
+    const witness = options.get('witness');
+    if (witness !== undefined && (!challenge || !witness || property === witness))
+      throw new Error('A distinct witness theorem requires a Lean challenge');
+    if (challenge !== undefined) {
+      if (
+        !projectPath(file, '.lean') ||
+        !projectPath(challenge, '.lean') ||
+        path.resolve(challenge) === path.resolve(file)
+      )
+        throw new Error(
+          'Expected distinct project-relative Lean sources for solution and challenge',
+        );
+      return { tool, file, property, expect: 'holds', challenge, ...(witness ? { witness } : {}) };
+    }
     return { tool: 'lean', file, property, expect: 'holds' };
   }
   if (tool !== 'quint')
-    throw new Error(`Unknown formal tool ${tool}; use quint, lean, verus or ael`);
+    throw new Error(`Unknown formal tool ${tool}; use quint, lean, lemmascript, verus or ael`);
 
   rejectUnknown(options, QUINT_KEYS, 'Quint');
   if (bare.length > 1) throw new Error(`Unexpected tokens: ${bare.join(' ')}`);
