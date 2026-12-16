@@ -1,3 +1,4 @@
+import { discover } from '../../formal/discovery.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeOutput } from '../output.js';
@@ -8,80 +9,9 @@ export interface GuideOptions {
   workflow?: string;
 }
 const workflows = ['adopt', 'design', 'investigate', 'develop', 'reconcile'] as const;
-const signals = [
-  'src',
-  'app',
-  'lib',
-  'test',
-  'tests',
-  '__tests__',
-  'spec',
-  'specs',
-  'formal',
-  'verification',
-  'scripts',
-  'package.json',
-  'Makefile',
-  'pom.xml',
-  'build.gradle',
-  'mix.exs',
-  'Gemfile',
-  'CMakeLists.txt',
-  'Package.swift',
-  '.ael',
-  '.github',
-  'README.md',
-  'AGENTS.md',
-  'Cargo.toml',
-  'pyproject.toml',
-  'go.mod',
-  'openspec',
-];
-
-function inventory(root: string) {
-  const found: string[] = [];
-  const skipped = new Set([
-    'node_modules',
-    'dist',
-    'build',
-    'target',
-    '.git',
-    '.next',
-    'coverage',
-    'vendor',
-  ]);
-  let budget = 3000;
-  const walk = (dir: string, depth: number) => {
-    if (depth > 3 || found.length >= 80) return;
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (found.length >= 80 || --budget < 0) return;
-      if (entry.isSymbolicLink()) continue;
-      const full = path.join(dir, entry.name);
-      const rel = path.relative(root, full).split(path.sep).join('/');
-      if (entry.isDirectory()) {
-        if (!skipped.has(entry.name)) walk(full, depth + 1);
-      } else if (
-        entry.isFile() &&
-        (signals.includes(entry.name) ||
-          rel.split('/').some((segment) => signals.includes(segment)) ||
-          /\.(?:rs|py|cs|ts|js|java|kt|swift|go|c|cpp|rb|ex|lean|qnt|dfy|tla|hs)$/.test(entry.name))
-      )
-        found.push(rel);
-    }
-  };
-  walk(root, 0);
-  return found.sort();
-}
-
 const guidance: Record<(typeof workflows)[number], string[]> = {
   adopt: [
-    'Start from the user’s requested outcome and inspect the existing project before proposing a structure.',
+    'Run specify discover and specify status. Start from the user’s requested outcome and inspect the existing project before proposing a structure.',
     'Preserve its language, conventions, build, and test commands; identify where requirements and verification already live.',
     'Separate explicit user intent from your inference. Ask only for decisions that materially change behavior.',
     'In an empty repo start with one user-visible behavior. In an existing repo select a risky path, run its native checks and map any existing contracts before extending coverage.',
@@ -99,7 +29,7 @@ const guidance: Record<(typeof workflows)[number], string[]> = {
     'Reproduce reported behavior. For an open-ended hunt, rank paths by impact, recent changes and evidence gaps. Start with one invariant grounded in an independent source.',
     'Try a boundary input, retry, reorder or interruption. Minimize the counterexample on the production path. Record expected and observed results and a replay command.',
     'Treat inferred invariants as hypotheses. For confirmed defects, save an English scenario, link a failing native regression with Verify: test and add a Formal: property where applicable. Demonstrate failure before repair and success after.',
-    'Trace the failing path through relevant source, tests, configuration, and verification artifacts; distinguish evidence from hypotheses.',
+    'Run specify investigate --deep, then preview specify capture --input finding.json. Trace the failing path through relevant source, tests, configuration, and verification artifacts; distinguish evidence from hypotheses.',
     'Check neighboring behavior and failure modes, then propose the smallest fix with a regression check.',
     'Report unresolved assumptions and let the user review behavior changes that were not explicit in their request.',
   ],
@@ -113,7 +43,7 @@ const guidance: Record<(typeof workflows)[number], string[]> = {
   reconcile: [
     'Compare requested English behavior with the current implementation, tests, and formal or static checks.',
     'Treat filenames and declarations as discovery signals only: inspect contents and run checks before claiming evidence.',
-    'Run specify gate and compare changed paths to each requirement, including callers and persistence. Replay the examples. A green gate alone cannot detect a changed intent or a discarded return value.',
+    'Run specify drift, specify status and specify gate. Compare changed paths to each requirement, including callers and persistence. Replay the examples. A green gate alone cannot detect a changed intent or a discarded return value.',
     'Distinguish code defects, outdated specs, missing checks and unresolved intent. Preserve counterexamples and review changes before refreshing the lock.',
     'Recommend a focused next action and ask the user to review any change to the accepted intent.',
   ],
@@ -128,7 +58,11 @@ export function guide(options: GuideOptions, ctx: CliContext): number {
     root,
     workflow: options.workflow ?? 'adopt',
     workflows,
-    inventory: exists ? inventory(root) : [],
+    inventory: exists
+      ? discover(root)
+          .files.slice(0, 80)
+          .map((f) => f.path)
+      : [],
     inventoryStatus: exists
       ? 'bounded read-only signals; contents and check results are not validated'
       : 'unknown: root is unavailable',

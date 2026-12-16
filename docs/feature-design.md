@@ -67,7 +67,8 @@ Review the result together. Change the examples and repeat as needed. Run the sa
 `--save` or `--propose` to resume. Use `--history` for earlier iterations and `--details` for
 declared checks. The structural checks catch missing rules, missing steps and differing outcomes for
 the same written inputs. A person still judges whether examples capture the intent and cover
-important exceptions. Keep code blocks and evidence links out of proposals.
+important exceptions. Keep existing fenced samples unchanged. Put new code samples in implementation
+notes and keep evidence links on single lines in the delta.
 
 ## Accept and implement
 
@@ -79,11 +80,15 @@ the reviewer.
 specify design --area inbox --change wake --accept "$revision" --decision 'Only teammates. Guests can wait.'
 ```
 
-Acceptance creates `openspec/changes/wake/specs/inbox/spec.md`. It leaves main untouched. Refresh
-the proposal with `--propose` after a baseline change and review again. Existing evidence links stay
-on modified requirements. Confirm each still applies. Add new links in the delta, then validate with
-`openspec validate wake --type change --strict`. Use the normal OpenSpec workflow to archive after
-implementation. A changed rule in the delta appears as active instead of accepted.
+Acceptance creates `openspec/changes/wake/specs/inbox/spec.md`. It leaves main untouched. If main
+moves before acceptance, run `--propose` and review again. After acceptance, read the change again.
+A stale decision appears alongside a fresh revision when the proposed behavior still matches the
+delta. Review the new baseline and evidence, then use `--accept` with the new revision and decision.
+This leaves the published file untouched. Reconcile divergent deltas directly in OpenSpec. Existing
+evidence links stay on modified requirements. Confirm each still applies. Add new links in the
+delta, then validate with `openspec validate wake --type change --strict`. Use the normal OpenSpec
+workflow to archive after implementation. A changed rule in the delta appears as active instead of
+accepted.
 
 1. Exercise both examples through the actual inbox entry point. Capture the failing case before the
    fix and replay it after. Link each native test with `Verify: test <name>` and configure its JUnit

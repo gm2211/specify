@@ -49,6 +49,7 @@ function behaviorText(text: string, scan: OpenSpecScan) {
     .join('\n');
 }
 
+const fencedBlock = /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
 function inspect(text: string, area: string, base: OpenSpecScan) {
   const draft = scanSpecMarkdown(text, area, 'draft.md');
   const behaviors = reviewBehaviors(base, draft);
@@ -60,18 +61,29 @@ function inspect(text: string, area: string, base: OpenSpecScan) {
     concerns.push('Keep Formal and Verify links in the implementation delta.');
   const lines = text.split('\n');
   const start = (draft.requirements[0]?.source.line ?? lines.length + 1) - 1;
-  if (lines.filter((line) => /^\s*(```|~~~)/.test(line)).length)
-    concerns.push('Move code blocks to implementation notes.');
+  const outside = (value: string) =>
+    value.replace(fencedBlock, (block) => block.replace(/[^\n]/g, ' '));
+  const visible = outside(text).split('\n');
+  for (const row of behaviors) {
+    const blocks = row.current.match(fencedBlock) ?? [];
+    if (
+      JSON.stringify(blocks) !== JSON.stringify(row.previous?.match(fencedBlock) ?? []) ||
+      /^\s*(?:```|~~~)/m.test(outside(row.current))
+    )
+      concerns.push('Preserve existing code blocks unchanged. Use native OpenSpec to change them.');
+  }
   const context = lines.slice(0, start).join('\n').trim();
   if (/^##\s+(?:Open questions|Assumptions)\b/im.test(context))
     concerns.push('Resolve open questions and assumptions, then remove their headings.');
   if (
-    /^## (?:ADDED|MODIFIED|REMOVED|RENAMED)\b/im.test(text) ||
+    /^## (?:ADDED|MODIFIED|REMOVED|RENAMED)\b/im.test(outside(text)) ||
     /^### /m.test(context) ||
-    lines.some(
+    visible.some(
       (line) => /^###\s*requirement:/i.test(line.trim()) && !/^### Requirement: \S/.test(line),
     ) ||
-    lines.slice(start).some((line) => /^#{1,3}\s/.test(line) && !/^### Requirement: \S/.test(line))
+    visible
+      .slice(start)
+      .some((line) => /^#{1,3}\s/.test(line) && !/^### Requirement: \S/.test(line))
   )
     concerns.push('Use only ### Requirement: headings after the design context.');
   if (/\b(?:TBD|TODO)\b/i.test(context)) concerns.push('Resolve placeholders.');
@@ -132,7 +144,17 @@ export function design(o: Options, ctx: CliContext): number {
   // Serialize writers across changes so two agents cannot accept overlapping deltas.
   const input = o.save ? fs.readFileSync(0, 'utf8').replaceAll('\r\n', '\n').trim() : undefined;
   const lock = safe(root, 'openspec', '.specify-design.lock');
-  create(lock, '');
+  try {
+    create(lock, JSON.stringify({ pid: process.pid, started: new Date().toISOString() }));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+      throw new Error(
+        'Design write locked. Check PID and time in ' +
+          lock +
+          ' and remove it only if the writer has stopped.',
+      );
+    throw error;
+  }
   try {
     return runDesign(o, ctx, root, area, input);
   } finally {
@@ -172,7 +194,7 @@ function runDesign(
   let published = change ? read(output) : '';
   if (change && fs.existsSync(record) && !published)
     throw new Error('Missing accepted delta. Restore the change from version control.');
-  if (change && fs.existsSync(output) && (o.accept || o.save || o.propose))
+  if (change && fs.existsSync(output) && (o.save || o.propose))
     throw new Error('Change already has a delta. Edit evidence there or start a new change.');
   if (o.save || o.propose) {
     const text = o.save ? input : last?.text?.trim();
@@ -188,18 +210,33 @@ function runDesign(
   }
   const current = history.at(-1);
   const revision = digest(JSON.stringify([area, change, history.length, current]));
-  const stale = !!current && current.baseline !== baseline;
+  const changedBase = !!current && current.baseline !== baseline;
+  const refresh = digest(JSON.stringify([revision, baseline]));
+  const renewal = safe(folder, 'accepted-' + refresh + '.json');
+  const previousDecision = change && fs.existsSync(record) ? JSON.parse(read(record)) : undefined;
+  const renewed =
+    published && changedBase && fs.existsSync(renewal) ? JSON.parse(read(renewal)) : undefined;
+  const stale = changedBase && renewed?.revision !== refresh;
   const snapshot = inspect(current?.text ?? '', area, base);
+  const expected = delta(snapshot.behaviors, base);
+  const sameBehavior =
+    !!published &&
+    previousDecision?.revision === revision &&
+    behaviorText(published, scanSpecMarkdown(published, area, output)) ===
+      behaviorText(expected, scanSpecMarkdown(expected, area, output));
+  const canRefresh = sameBehavior && stale;
   if (o.accept && o.decision) {
+    if (published && !canRefresh)
+      throw new Error('Change already has a delta. Edit evidence there or start a new change.');
     if (
       !current ||
       current.stage !== 'proposed' ||
-      stale ||
-      revision !== o.accept ||
+      (canRefresh ? refresh !== o.accept : stale || revision !== o.accept) ||
       snapshot.concerns.length
     )
       throw new Error('Review and propose the latest behavior before accepting.');
     for (const other of listActiveChanges(root)) {
+      if (other === change) continue;
       const file = safe(root, 'openspec', 'changes', other, 'specs', area, 'spec.md');
       // Native rename and removal entries can be list items rather than headings.
       const normalized = read(file)
@@ -209,6 +246,7 @@ function runDesign(
             .trim()
             .replace(/^[-*+]\s+/, '')
             .replace(/^(?:FROM|TO):\s*/i, '')
+            .replace(/^`(.*)`$/, '$1')
             .replace(/^###\s*requirement:/i, '### Requirement:'),
         )
         .join('\n');
@@ -217,7 +255,16 @@ function runDesign(
       if (snapshot.behaviors.some((b) => ids.has(b.requirementId)))
         throw new Error('Overlapping change: ' + other);
     }
-    published = delta(snapshot.behaviors, base);
+    if (canRefresh) {
+      if (read(main) !== original || read(output) !== published)
+        throw new Error('Change moved during review.');
+      create(
+        renewal,
+        JSON.stringify({ revision: refresh, decision: o.decision.trim() }, null, 2) + '\n',
+      );
+      return runDesign({ ...o, accept: undefined, decision: undefined }, ctx, root, area);
+    }
+    published = expected;
     if (read(main) !== original) throw new Error('Baseline changed during acceptance.');
     fs.mkdirSync(path.dirname(path.dirname(main)), { recursive: true });
     create(record, JSON.stringify({ revision, decision: o.decision.trim() }, null, 2) + '\n');
@@ -232,20 +279,14 @@ function runDesign(
   const accepted = change && fs.existsSync(record) ? JSON.parse(read(record)) : undefined;
   let stage = current?.stage ?? 'main';
   if (published) {
-    const expected = delta(snapshot.behaviors, base);
-    const agrees =
-      accepted?.revision === revision &&
-      typeof accepted.decision === 'string' &&
-      !stale &&
-      behaviorText(published, view) ===
-        behaviorText(expected, scanSpecMarkdown(expected, area, output));
+    const agrees = (sameBehavior || !!o.accept) && typeof accepted?.decision === 'string' && !stale;
     stage = agrees ? 'accepted' : 'active';
   }
   const draft = !!current && !published;
   const behaviors = draft ? snapshot.behaviors : reviewBehaviors(base, view);
   const concerns = draft ? snapshot.concerns : [];
   const context = draft || stage === 'accepted' ? snapshot.context : '';
-  const decision = stage === 'accepted' ? accepted.decision : undefined;
+  const decision = stage === 'accepted' ? (renewed ?? accepted).decision : undefined;
   const iterations = history.map((entry, index) => {
     const earlier = index ? scanSpecMarkdown(history[index - 1].text, area, 'previous.md') : base;
     const now = scanSpecMarkdown(entry.text, area, 'draft.md');
@@ -268,8 +309,9 @@ function runDesign(
     context,
     behaviors,
     concerns,
-    revision: draft ? revision : undefined,
-    stale: draft && stale,
+    revision: draft ? revision : canRefresh ? refresh : undefined,
+    stale,
+    previousDecision: stale ? previousDecision?.decision : undefined,
     previous,
     omitted,
     iterations: o.history ? iterations : undefined,
@@ -281,8 +323,14 @@ function runDesign(
     decision && 'Decision — ' + decision,
     render(behaviors),
     ...concerns,
-    report.stale && 'Baseline changed. Re-propose before accepting.',
-    draft && 'Revision ' + revision,
+    report.stale &&
+      (draft
+        ? 'Baseline changed. Re-propose before accepting.'
+        : canRefresh
+          ? 'Baseline changed. Review again before accepting this revision.'
+          : 'Baseline and delta diverged. Reconcile in OpenSpec.'),
+    report.previousDecision && 'Previous decision — ' + report.previousDecision,
+    report.revision && 'Revision ' + report.revision,
     omitted?.length && 'Dropped from draft only — ' + omitted.join(', '),
     previous?.some((b) => b.kind !== 'unchanged') &&
       '## Since last iteration\n\n' + render(previous.filter((b) => b.kind !== 'unchanged')),

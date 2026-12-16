@@ -22,6 +22,11 @@ job is to make the model faithful, make the property non-vacuous, and tie the mo
   assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
   with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
   `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
+  For bug investigations run `specify guide`, then `specify investigate --deep`, optionally with
+  `--area` or `--base`. Treat observations as hypotheses. Trace the production caller, reproduce a
+  counterexample and a passing control, then preview `specify capture --input finding.json`. Confirm
+  the English rule and formal assumptions independently. Use `specify status --change <id>` for
+  reported tests and `specify drift` to review changes after acceptance.
 
 ## 1. Decide whether a requirement needs a model
 

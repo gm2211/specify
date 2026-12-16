@@ -79,7 +79,7 @@ const tlc: QuintFormalCheck = {
   main: 'snoozeResume',
 };
 
-test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint', async () => {
+test('TLC temporal checks pass --temporal and an allocated translation endpoint without a step bound', async () => {
   let args: string[] = [];
   let ports = 0;
   const outcome = await checkQuint(tlc, '/p/formal/snooze.qnt', {
@@ -97,7 +97,7 @@ test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint
   });
   assert.equal(outcome.status, 'holds');
   assert.equal(outcome.evidence, 'exhaustive-model-check');
-  assert.equal(ports, 0);
+  assert.equal(ports, 1);
   assert.deepEqual(args, [
     'verify',
     '/p/formal/snooze.qnt',
@@ -109,7 +109,23 @@ test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint
     '3',
     '--main',
     'snoozeResume',
+    '--server-endpoint',
+    '127.0.0.1:1',
   ]);
+});
+
+test('Quint never falls back to a shared server if endpoint allocation fails', async () => {
+  const outcome = await checkQuint(tlc, '/p/formal/snooze.qnt', {
+    executable: 'quint',
+    cwd: '/p',
+    timeoutMs: 1_000,
+    allocatePort: async () => {
+      throw new Error('no local ports');
+    },
+    run: async () => assert.fail('unexpected fallback to the default endpoint'),
+  });
+  assert.equal(outcome.status, 'error');
+  assert.match(outcome.message ?? '', /no local ports/);
 });
 
 test('Apalache verification is bounded and pinned to an allocated loopback endpoint', async () => {

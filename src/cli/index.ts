@@ -6,6 +6,7 @@ import type { CliContext, OutputFormat } from './types.js';
 
 import { version } from '../version.js';
 import { init } from './commands/init.js';
+import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
@@ -111,6 +112,7 @@ async function main(args: string[]): Promise<number> {
   const get = (key: string): string | undefined => options.get(key);
   switch (command.name) {
     case 'guide':
+      if (!options.size) return workflow(command.name, options, ctx);
       return guide({ root: get('--root'), workflow: get('--workflow') }, ctx);
     case 'design':
       return design(
@@ -127,6 +129,12 @@ async function main(args: string[]): Promise<number> {
         },
         ctx,
       );
+    case 'discover':
+    case 'status':
+    case 'investigate':
+    case 'drift':
+    case 'capture':
+      return workflow(command.name, options, ctx);
     case 'audit':
       return audit(
         {

@@ -45,7 +45,18 @@ For follow-up work discovered along the way, file a new issue and reference the 
 Agents may merge their own PRs in this repository once CI is green and no review threads are open,
 without asking first (Giulio, 2026-11-04: "do it all, merge without asking for specify").
 
+## README maintenance
+
+When changing user-visible behavior, check the README against the changed requirements and the real
+CLI. Keep the first example short. Review the rendered page at desktop and phone widths, including
+the decision table, image contrast, captions and code wrapping. Report any remaining gaps. Run
+`npm run lint:readme` for fast feedback. See [maintainer checks](docs/checks.md).
+
 ## Build & Test
+
+After `npm ci`, run `npm run check` locally before pushing, even when cloud CI is unavailable. Use
+`SPECIFY_BASE` for a fetched target other than `origin/main`. Keep core checks in the shared script
+and formal jobs in the CI workflow.
 
 For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
 before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
@@ -100,6 +111,10 @@ work on the result.
   assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
   with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
   `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
+- Run `./specify guide` and `./specify investigate --deep` to investigate behavior. Confirm intent,
+  reproduce through the caller and keep a passing control. Preview
+  `./specify capture --input finding.json` before writing a proposal. Use `./specify drift` to
+  review changed paths.
 - Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`

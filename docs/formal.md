@@ -186,7 +186,8 @@ each active OpenSpec change, then applies four rules. `formal/specify.json` sets
 
 Under `strict` each rule fails the gate. Under `warn` (the default without a config file) they are
 listed as warnings; failed checks and invalid lines fail under either policy. `specify init` writes
-`strict` for a new project and `warn` for one that already had `openspec/`.
+`strict` for a new project and `warn` for one with existing `openspec/`, recognized source, tests,
+specs or formal artifacts. An incomplete scan also starts in `warn`.
 
 ```bash
 specify gate --format text                 # traceability table, then every reason it is closed
@@ -290,14 +291,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.12.0 # keep equal to the tag above
+      specify-ref: v0.12.4 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -309,12 +310,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.12.0
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.12.4
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -341,15 +342,17 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
     with: { test-reports-artifact: test-reports }
 ```
 
 ## Tools
 
 Install the tools yourself; Specify does not download them. TLC and Apalache need Java 17 or newer.
-Quint may download Apalache or TLC jars on first use. Apalache may bind a temporary server; run
-checks only on trusted models and in an environment whose network exposure is acceptable.
+Quint may download Apalache or TLC jars on first use. Both backends use Apalache, including
+compilation to TLA+ for TLC. Specify requests a fresh local server port for each verification.
+Apalache may bind a temporary server; run checks only on trusted models and in an environment whose
+network exposure is acceptable.
 
 Lean checks compile the named file and inspect the theorem's transitive axioms. `propext`,
 `Classical.choice` and `Quot.sound` are accepted; `sorry` and custom axioms fail.

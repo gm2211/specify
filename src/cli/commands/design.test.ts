@@ -112,6 +112,10 @@ test('design supports first capability and blocks overlapping active changes', (
     '## RENAMED Requirements\n- FROM: ### Requirement: Mention during snooze\n- TO: ### Requirement: New name',
   );
   run(args, '', /Overlapping/);
+  for (const heading of ['## RENAMED Requirements\n- FROM: ', '## REMOVED Requirements\n- ']) {
+    fs.writeFileSync(other, heading + '`### Requirement: Mention during snooze`');
+    run(args, '', /Overlapping/);
+  }
   fs.unlinkSync(other);
   run(args);
   assert.equal(scanOpenSpec(root, 'wake').requirementIds[0], 'inbox/Mention during snooze');
@@ -135,4 +139,35 @@ test('design preserves terminal hashes and changes to literal whitespace', (t) =
     fs.readFileSync(delta, 'utf8'),
     /^## MODIFIED Requirements\n\n### Requirement: C#\n\n.*`a {2}b`/,
   );
+});
+
+test('published proposals can be reviewed again without overwriting evidence', (t) => {
+  const { run, main, delta } = project(t);
+  const p = run(['--save', '--propose'], rule);
+  run(['--accept', p.revision, '--decision', 'Approved']);
+  fs.appendFileSync(delta, '\n- Verify: test inbox\n');
+  const content = fs.readFileSync(delta, 'utf8');
+  fs.mkdirSync(path.dirname(main), { recursive: true });
+  fs.writeFileSync(main, '## Requirements\n### Requirement: Other\nKeep this.');
+  const stale = run([]);
+  assert.equal(stale.stale, true);
+  assert.equal(stale.previousDecision, 'Approved');
+  assert.notEqual(stale.revision, p.revision);
+  const refreshed = run(['--accept', stale.revision, '--decision', 'Reviewed together']);
+  assert.equal(refreshed.stage, 'accepted');
+  assert.equal(refreshed.decision, 'Reviewed together');
+  assert.equal(fs.readFileSync(delta, 'utf8'), content);
+});
+
+test('design preserves original code blocks and diagnoses abandoned locks', (t) => {
+  const { run, root, main } = project(t);
+  fs.mkdirSync(path.dirname(main), { recursive: true });
+  const block = '\n\n```sh\n# run it\n@someone\n```';
+  fs.writeFileSync(main, rule + block);
+  const lock = path.join(root, 'openspec', '.specify-design.lock');
+  fs.writeFileSync(lock, '');
+  run(['--save'], rule, /Check PID/);
+  fs.unlinkSync(lock);
+  run(['--save', '--propose'], revised, /Preserve existing code/);
+  assert.equal(run(['--save', '--propose'], revised + block).stage, 'proposed');
 });

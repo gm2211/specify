@@ -22,6 +22,18 @@ const lakeBin = string('--lake-bin', 'Lake Comparator executable (default lake o
 const lemmascriptBin = string('--lemmascript-bin', 'LemmaScript executable (default lsc on PATH)');
 const leanBin = string('--lean-bin', 'Lean executable (default lean on PATH)');
 
+const scope = [
+  root,
+  string('--area', 'File or directory under the project root'),
+  flag('--changed', 'Inspect changed and untracked paths'),
+  string('--base', 'Git base for change review (implies --changed)'),
+  flag('--deep', 'Expand the bounded inventory and candidate search'),
+];
+const focus = [
+  string('--requirement', 'Capability/requirement to inspect'),
+  string('--test-report', 'Read this native JUnit or TAP report instead of configured reports'),
+  string('--change', 'Overlay an active OpenSpec change'),
+];
 /** Public surface: the gate and formal checks for OpenSpec requirements, plus project setup. */
 export const COMMANDS: CommandDefinition[] = [
   {
@@ -38,10 +50,7 @@ export const COMMANDS: CommandDefinition[] = [
   {
     name: 'guide',
     description: 'Inspect project signals and suggest an agent workflow before or after setup',
-    parameters: [
-      root,
-      string('--workflow', 'adopt (default), design, investigate, develop or reconcile'),
-    ],
+    parameters: [root, string('--workflow', 'adopt, design, investigate, develop or reconcile')],
   },
   {
     name: 'design',
@@ -56,6 +65,35 @@ export const COMMANDS: CommandDefinition[] = [
       string('--decision', 'User decision or review reference for acceptance'),
       flag('--history', 'Show earlier iterations'),
       flag('--details', 'Show evidence declarations separately'),
+    ],
+  },
+  {
+    name: 'discover',
+    description: 'Inventory a project and surface candidate properties without setup',
+    parameters: scope,
+  },
+  {
+    name: 'status',
+    description: 'Show requirement links, evidence gaps and reported native test results',
+    parameters: [root, ...focus],
+  },
+  {
+    name: 'investigate',
+    description: 'Prioritize counterexample searches using evidence, gaps and Git changes',
+    parameters: [...scope, ...focus],
+  },
+  {
+    name: 'drift',
+    description: 'Compare requirements and linked files against Git',
+    parameters: [root, string('--base', 'Git reference (default HEAD)')],
+  },
+  {
+    name: 'capture',
+    description: 'Preview or write an OpenSpec proposal for a regression',
+    parameters: [
+      root,
+      string('--input', 'JSON finding file, see specify guide', true),
+      flag('--write', 'Write a new proposal and delta without replacing existing requirements'),
     ],
   },
   {

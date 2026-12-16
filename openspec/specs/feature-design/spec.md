@@ -25,8 +25,7 @@ Specify SHALL compare English rules and scenarios by OpenSpec identity and flag 
 placeholders and inconsistent outcomes for identical inputs.
 
 - Formal: none (natural language heuristics)
-- Verify: test feature-design/Behavior review normalizes formatting and flags ambiguity and
-  conflicts
+- Verify: test feature-design/Behavior review flags ambiguity and conflicts
 
 #### Scenario: Two outcomes
 

@@ -17,6 +17,7 @@ OpenSpec (\`openspec/\`) holds the requirements. Specify runs the checks linked 
   assumptions and open questions separate. Use \`${command} design --area <area> --change <name> --save\`
   with Markdown on stdin. Add \`--propose\` for review. Accept only agreed behavior with
   \`--accept <revision> --decision <quote-or-reference>\`. Check the delta against production paths.
+- Run \`${command} guide\` and \`${command} investigate --deep\` to investigate behavior. Confirm intent, reproduce through the caller and keep a passing control. Preview \`${command} capture --input finding.json\` before writing a proposal. Use \`${command} drift\` to review changed paths.
 - Link a model under the \`### Requirement:\` it encodes, one list item per check (formatters join plain lines):
   - \`- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]\`
   - \`- Formal: lean formal/<File>.lean <Namespace.theorem>\`

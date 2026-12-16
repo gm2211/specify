@@ -26,7 +26,7 @@ test('feature-design/Behavior review identifies additions and parses scenarios',
   assert.deepEqual(review?.concerns, []);
 });
 
-test('feature-design/Behavior review normalizes formatting and flags ambiguity and conflicts', () => {
+test('feature-design/Behavior review flags ambiguity and conflicts', () => {
   const before = scan(
     'The service MUST respond.\n\n#### Scenario: accepted\nGiven a request\nWhen submitted\nThen success',
   );

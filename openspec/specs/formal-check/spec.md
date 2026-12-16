@@ -85,6 +85,11 @@ expect failure.
 - **WHEN** a link with `expect=fails` finds no violation
 - **THEN** that check fails and the report says the before model no longer shows the bug
 
+- Verify: test formal-check/Verdict outcome matrix
+- Implementation: src/formal/check.ts
+- Implementation: src/formal/verdict.rs
+- Test-source: src/formal/conformance.test.ts
+
 ### Requirement: Invariant and temporal Quint properties
 
 Quint links SHALL check either an invariant (default, `--invariant`) or a temporal property
@@ -106,6 +111,14 @@ backend or mode SHALL be rejected. The report labels evidence as exhaustive, bou
 proof.
 
 - Formal: none (input/output behavior, covered by unit tests)
+
+#### Scenario: Concurrent projects
+
+- **WHEN** TLC or Apalache translates a Quint model
+- **THEN** Specify requests an allocated local endpoint to avoid contention on the default port
+
+- Verify: test TLC temporal checks
+- Verify: test Quint never falls back to a shared server
 
 #### Scenario: Step bound on TLC
 
@@ -151,6 +164,15 @@ check matched its expectation.
 
 - **WHEN** `--tool quint` is passed
 - **THEN** only Quint links run
+
+- Verify: test formal-check/Verdict run matrix
+- Verify: test formal-check/Verus process exit
+- Implementation: src/formal/check.ts
+- Implementation: src/formal/verdict.rs
+- Implementation: src/cli/commands/formal-check.ts
+- Implementation: src/cli/index.ts
+- Test-source: src/formal/conformance.test.ts
+- Test-source: src/cli/exit.test.ts
 
 ### Requirement: Caller-owned tools
 
@@ -206,7 +228,8 @@ and zero errors. The result covers checked contracts only.
 
 `Formal: ael .ael` SHALL check the project with AEL in strict mode. Results SHALL identify
 architecture evidence separately from mathematical proofs. In Specify, the verification core and
-project setup SHALL be independent of each other and the CLI.
+project setup SHALL be independent of each other and the CLI. Repository check scripts SHALL have
+their own component.
 
 - Formal: ael .ael
 - Verify: test formal-check/Architecture checks
