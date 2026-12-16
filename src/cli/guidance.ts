@@ -33,7 +33,7 @@ export const WORKFLOWS: Workflow[] = [
       'For tested code, reuse native tests and reports. For partially verified systems, inspect proof assumptions, model boundaries and production callers. In mixed repositories, choose the approach independently per subsystem.',
       'Trace each candidate to sources. Keep intended requirements and decisions separate from observed behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs, assertions, schemas, retries and state changes.',
       'Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a boundary case and an independent oracle. For example, a duplicate delivery test suggests idempotence. Check whether the guarantee survives a process restart and whether the requirement actually promises that.',
-      'Record the evidence location, affected code, proposed statement, counterexamples and remaining uncertainty. Resolve conflicting intent with an authoritative decision before promoting a hypothesis into an OpenSpec requirement.',
+      'Record the evidence location, affected code, proposed statement and uncertainty. Show the current result, intended result and any hypothetical failing result separately. Test equality and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision before promoting a hypothesis into an OpenSpec requirement.',
       'Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence first. Keep unrelated gaps visible.',
     ],
     commands: ['discover', 'status', 'init', 'audit'],

@@ -68,19 +68,32 @@ function unboundSources(root: string, scan: OpenSpecScan) {
 
 function outstanding(root: string, scan: OpenSpecScan): Debt {
   const buffer = Buffer.alloc(64 * 1024);
+  const files = new Map<string, string>();
+  function digest(file: string) {
+    let hash = files.get(file);
+    if (!hash) {
+      hash = isLocalFile(root, file) ? sourceDigest(path.join(root, file), buffer) : 'missing';
+      files.set(file, hash);
+    }
+    return hash;
+  }
+  const findings = evaluatePolicy(scan);
+  const gaps = new Set(findings.map((f) => f.requirementId));
+  const ids = new Set<string>();
   const hashes = new Map<string, string>();
   for (const req of scan.requirements) {
-    if (hashes.has(req.requirementId))
-      throw new Error('Duplicate requirement: ' + req.requirementId);
-    hashes.set(req.requirementId, fingerprint(JSON.stringify(requirementContent(scan, req))));
+    if (ids.has(req.requirementId)) throw new Error('Duplicate requirement: ' + req.requirementId);
+    ids.add(req.requirementId);
+    if (!gaps.has(req.requirementId)) continue;
+    const content = requirementContent(scan, req);
+    const inputs = content.bindings.map((b) => digest(b.file));
+    hashes.set(req.requirementId, fingerprint(JSON.stringify({ content, inputs })));
   }
   return {
     version: 1,
-    sources: Object.fromEntries(
-      unboundSources(root, scan).map((file) => [file, sourceDigest(path.join(root, file), buffer)]),
-    ),
+    sources: Object.fromEntries(unboundSources(root, scan).map((file) => [file, digest(file)])),
     findings: Object.fromEntries(
-      evaluatePolicy(scan).map((f) => [key(f), hashes.get(f.requirementId) as string]),
+      findings.map((f) => [key(f), hashes.get(f.requirementId) as string]),
     ),
   };
 }

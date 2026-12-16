@@ -180,3 +180,14 @@ test('adoption/Impact follows callers, missing decisions, removed Verify links a
   put(spec, content + '- Caller: ../outside\n');
   run(10, 'gate');
 });
+
+test('adoption/Incremental coverage refuses an inherited gap after a bound implementation edit', (t) => {
+  const { put, init, run } = project(t);
+  put('src/queue.py', 'def retry(): return False');
+  put(spec, legacy + bind);
+  init();
+  run(0, 'gate');
+  put('src/queue.py', 'def retry(): return True');
+  assert.match(run(1, 'gate').failures.join(' '), /coverage gap/);
+  run(10, 'baseline', '--refresh');
+});

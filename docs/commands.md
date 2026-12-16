@@ -35,9 +35,10 @@ Related commands include `specify discover`, `specify doctor`, `specify guide`,
    boundary case and an independent oracle. For example, a duplicate delivery test suggests
    idempotence. Check whether the guarantee survives a process restart and whether the requirement
    actually promises that.
-6. Record the evidence location, affected code, proposed statement, counterexamples and remaining
-   uncertainty. Resolve conflicting intent with an authoritative decision before promoting a
-   hypothesis into an OpenSpec requirement.
+6. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
+   result, intended result and any hypothetical failing result separately. Test equality and
+   neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
+   before promoting a hypothesis into an OpenSpec requirement.
 7. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
    first. Keep unrelated gaps visible.
 

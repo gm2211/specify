@@ -40,15 +40,15 @@ reviewed clean revision and commit it before starting feature work. Set `policy`
 `incremental` if desired. Review initial debt carefully. The first snapshot has no trusted
 predecessor.
 
-Coverage gaps are fingerprinted per requirement, including scenarios and evidence. Only unchanged
-main-spec gaps can be warnings under incremental policy. Changed requirements and active proposals
-must satisfy coverage policy. Existing formal failures, invalid links and red or absent linked tests
-still block the full gate. Projects with a baseline also check new and changed unbound source files
-under any policy. The gate uses Git tracked and nonignored untracked paths when available, otherwise
-the local inventory. Classification is heuristic. Bind important files explicitly even if discovery
-missed them. Run CI with `--base origin/main` or the appropriate reviewed ref to detect rewritten
-baselines, retired evidence and removed requirements. Local HEAD alone cannot detect a change
-already committed.
+Coverage gaps are fingerprinted per requirement, including scenarios, links and bound file contents.
+Only unchanged main-spec gaps can be warnings under incremental policy. Changed requirements and
+active proposals must satisfy coverage policy. Existing formal failures, invalid links and red or
+absent linked tests still block the full gate. Projects with a baseline also check new and changed
+unbound source files under any policy. The gate uses Git tracked and nonignored untracked paths when
+available, otherwise the local inventory. Classification is heuristic. Bind important files
+explicitly even if discovery missed them. Run CI with `--base origin/main` or the appropriate
+reviewed ref to detect rewritten baselines, retired evidence and removed requirements. Local HEAD
+alone cannot detect a change already committed.
 
 ## Follow one change
 

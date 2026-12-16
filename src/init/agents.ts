@@ -12,8 +12,9 @@ export function agentsBody(command: string): string {
 Use \`${command} capabilities\` and \`${command} guide\` for current commands and examples.
 Run \`${command} discover\` to inventory existing evidence and \`${command} status\` to choose one gap.
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
-Link implementation tests with \`Verify: test\`, include a negative Quint case with \`expect=fails\`,
-and explain any \`Formal: none\` waiver. Run the project's tests to refresh its reports.
+Link code with \`Implementation:\` and tests with \`Verify: test\`. Explain any \`Formal: none\` waiver.
+For positive Quint properties include a negative case with \`expect=fails\`.
+Distinguish observed results from hypothetical counterexamples. Run native tests to refresh reports.
 
 Run \`${command} gate\` before finishing. Review link changes before refreshing the lock.
 Report proof scope, model checks, implementation tests and remaining gaps separately.
