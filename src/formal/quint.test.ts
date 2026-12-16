@@ -79,7 +79,7 @@ const tlc: QuintFormalCheck = {
   main: 'snoozeResume',
 };
 
-test('formal-check/Quint backends: TLC gets a compiler endpoint and no step bound', async () => {
+test('TLC temporal checks pass --temporal and an allocated translation endpoint without a step bound', async () => {
   let args: string[] = [];
   let ports = 0;
   const outcome = await checkQuint(tlc, '/p/formal/snooze.qnt', {
@@ -88,7 +88,7 @@ test('formal-check/Quint backends: TLC gets a compiler endpoint and no step boun
     timeoutMs: 1_000,
     allocatePort: async () => {
       ports++;
-      return 19384;
+      return 1;
     },
     run: async (_executable, received) => {
       args = received;
@@ -110,7 +110,7 @@ test('formal-check/Quint backends: TLC gets a compiler endpoint and no step boun
     '--main',
     'snoozeResume',
     '--server-endpoint',
-    '127.0.0.1:19384',
+    '127.0.0.1:1',
   ]);
 });
 

@@ -28,7 +28,20 @@ test('CLI manifest, help and version expose the supported commands', () => {
   const manifest = run([]);
   assert.equal(manifest.status, 0, manifest.stderr);
   const names = JSON.parse(manifest.stdout).commands.map((c: { name: string }) => c.name);
-  assert.deepEqual(names, ['init', 'audit', 'formal check', 'gate', 'lock', 'trace export']);
+  assert.deepEqual(names, [
+    'init',
+    'guide',
+    'discover',
+    'status',
+    'investigate',
+    'drift',
+    'capture',
+    'audit',
+    'formal check',
+    'gate',
+    'lock',
+    'trace export',
+  ]);
   assert.equal(run(['--version']).stdout, version + '\n');
   const help = run(['--help']);
   assert.equal(help.status, 0);

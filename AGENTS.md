@@ -105,6 +105,10 @@ CI runs the gate on the repository root and on `examples/counter`.
 OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
 work on the result.
 
+- Run `./specify guide` and `./specify investigate --deep` to investigate behavior. Confirm intent,
+  reproduce through the caller and keep a passing control. Preview
+  `./specify capture --input finding.json` before writing a proposal. Use `./specify drift` to
+  review changed paths.
 - Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`

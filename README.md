@@ -80,7 +80,7 @@ closely. Those can change without touching the lock.
 ## Start in your repo
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.5/specify-0.11.5.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.12.3/specify-0.12.3.tgz
 specify init
 ```
 
@@ -95,9 +95,16 @@ at a time.
 
 **Ask your agent to find a bug**
 
-> Use Specify to find a violation of an existing requirement. Reproduce it through the public API.
-> Show me the smallest failing example, then keep it as a regression test. Flag any behavior you
-> inferred for my review.
+> Run `specify guide` and `specify investigate --deep`. Trace one promise to the public API. Show me
+> the smallest failure and a nearby passing case. Keep the failure as a regression test. Flag
+> inferred rules for review.
+
+Before setup, `specify discover` inventories the repo. Narrow the search with
+`specify investigate --area src/orders`. Use `specify capture --input finding.json` to
+[preview a proposal](docs/investigation.md), `specify status` to find gaps and
+`specify drift --base origin/main` to see what changed.
+
+### Enforce the agreed behavior
 
 Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
 check and a named test, or an explicit `Formal: none (reason)` waiver. Point `testReports` in
@@ -117,7 +124,7 @@ artifact, then add this job alongside it.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.3
     with:
       policy: strict
       test-reports-artifact: test-reports

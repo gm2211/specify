@@ -4,6 +4,18 @@
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
+    "agent-workflow/Capture a candidate and inspect native regression evidence": {
+      "waived": "OpenSpec rendering and report integration"
+    },
+    "agent-workflow/Inspect a project before adoption": {
+      "waived": "filesystem inventory and advisory output"
+    },
+    "agent-workflow/Investigate Git drift for changed requirements": {
+      "waived": "Git and test report integration"
+    },
+    "agent-workflow/Reject capture path escapes and collisions": {
+      "waived": "filesystem validation"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -223,6 +235,9 @@
     },
     "init/Set up OpenSpec": {
       "waived": "file setup behavior, covered by unit tests"
+    },
+    "product-direction/Agent independent adoption": {
+      "waived": "product direction"
     },
     "product-direction/Encode properties formally": {
       "waived": "product decision"
