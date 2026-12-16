@@ -2,6 +2,17 @@
 
 Use `${command} capabilities` and `${command} guide` for current commands and examples.
 Run `${command} discover` to inventory existing evidence and `${command} status` to choose one gap.
+
+When asked to use, install or upgrade Specify, run `${command} assess` and pursue one important
+gap in specification coverage or verification within scope. Check undocumented invariants and
+paths that bypass verified functions. Compare available authorized read-only logs, metrics, traces
+and incidents against current specs. Run `${command} assess --observations events.jsonl` on
+sanitized caller events. With no spec, omit requirement IDs and propose candidates. For linked
+events add `--rules rules.json` with reviewed rules. Report intended, inferred, observed and
+verified behavior separately, including sample size, freshness, blind spots and what improved.
+Cite the caller, observation filename and applicable requirement ID. Label hypotheses explicitly.
+If telemetry is missing, propose a query or measurement.
+
 Run `${command} investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
 counterexample through a production caller and keep a passing control. Preview
 `${command} capture --input finding.json` before writing a proposal. Review changed paths with
@@ -38,6 +49,6 @@ Regenerate configured receipts with `${command} receipt` after fresh runs.
 
 Before pushing or finishing, run `${command} gate --base <ref> --no-cache` locally with the
 target branch or commit. Quick hooks skip test reports. Do not assume CI will run.
- Review link changes before refreshing the lock.
+Review link changes before refreshing the lock.
 Report proof scope, model checks, implementation tests and remaining gaps separately.
 Use `${command} doctor` to check installation drift.

@@ -1,6 +1,6 @@
 {
-  "base": "9b37a39fae3bacdebc69cb43b229bc2fdee76274",
-  "digest": "035b9fc362a71b8dad545b00ad8c9054c751ed944908bb5e8f0f712bf63a8887",
+  "base": "b1864f390998f9dd5b341fa3ef1f7aee036db7e3",
+  "digest": "1eb3da2ac5ae921b9e83e3c57a5beaca1daf1067f03feef06fd351eb660b75bb",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -36,6 +36,13 @@
       "decision": "unaffected",
       "reason": "PR preview generation and managed body markers are unchanged by the new review step.",
       "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "decision": "unaffected",
+      "reason": "The planning and review steps preserve adoption assessment and observation checks.",
+      "test": "workflow::tests::proactive_assessment"
     },
     {
       "path": "src/actions/agents.md.in",
@@ -113,6 +120,13 @@
       "decision": "unaffected",
       "reason": "The manifest and generated guide list the new commands and retain existing options.",
       "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "decision": "unaffected",
+      "reason": "The planning and review steps preserve adoption assessment and observation checks.",
+      "test": "workflow::tests::proactive_assessment"
     },
     {
       "path": "src/commands.json",
@@ -323,6 +337,13 @@
       "decision": "new",
       "reason": "Review blocks stale decisions, unrelated contract edits and failing native evidence.",
       "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "openspec/specs/formal-check/spec.md",
+      "requirement": "formal-check/Architecture checks",
+      "decision": "changed",
+      "reason": "AEL assigns catalog loading and change decisions to the verification component.",
+      "test": "formal-check/Architecture checks"
     },
     {
       "path": "openspec/specs/product-direction/spec.md",

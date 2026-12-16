@@ -341,3 +341,44 @@ fn walkthrough_brief() {
         "queue/Retry"
     );
 }
+
+#[test]
+fn proactive_assessment() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let plain = json!({});
+    let events = json!({"observations":"events"});
+    let checked = json!({"observations":"events","rules":"rules"});
+    assert_eq!(result(root, "assess", plain)["maturity"], "empty");
+    put(root, "src/q.ts", "logger.info('do not echo');");
+    put(
+        root,
+        "events",
+        r#"{"operation":"retry","input":{},"output":{"attempts":3}}"#,
+    );
+    let no_spec = result(root, "assess", events.clone());
+    assert_eq!(no_spec["observed"]["unlinked"], 1);
+    assert_eq!(no_spec["assets"]["telemetryLeads"][0]["line"], 1);
+    assert!(!no_spec.to_string().contains("do not echo"));
+    assert!(!root.join("openspec").exists());
+    assert!(run("assess", root, &json!({"rules":"rules"})).is_err());
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    put(
+        root,
+        "events",
+        r#"{"requirement":"queue/Retry","operation":"retry","input":{},"output":{"attempts":3}}"#,
+    );
+    let linked = result(root, "assess", events);
+    assert_eq!(linked["coverage"]["sampledIds"], json!(["queue/Retry"]));
+    assert!(linked["verified"]["conformance"].is_null());
+    put(
+        root,
+        "rules",
+        r#"[{"requirement":"queue/Retry","operation":"retry","expect":{"output.attempts":2}}]"#,
+    );
+    let (failed, code) = run("assess", root, &checked).unwrap();
+    assert_eq!(code, 1);
+    assert_eq!(failed["opportunities"][0]["target"]["line"], 1);
+    assert_eq!(failed["verified"]["conformance"]["valid"], false);
+    assert!(!root.join("formal").exists());
+}

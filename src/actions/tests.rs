@@ -220,6 +220,87 @@ fn candidate_discovery() {
     );
 }
 #[test]
+fn telemetry_scope() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let event = |i| json!({"operation":"op","source":"logs","observedAt":i,"input":{"id":i},"output":{"id":i}});
+    let linked = json!({"requirement":"r","operation":"op","input":{"id":0},"output":{"id":1}});
+    let opts = json!({"observations":"events","rules":"rules"});
+    write(
+        root,
+        "events",
+        &format!("{}\n{}\n{}", event(9), linked, event(4)),
+    );
+    let v = run("discover", root, &opts).unwrap().0;
+    assert_eq!(
+        v["observed"]["groups"],
+        json!([
+            {"requirement":null,"operation":"op","count":2},
+            {"requirement":"r","operation":"op","count":1}
+        ])
+    );
+    assert_eq!(v["observed"]["unlinked"], 2);
+    assert_eq!(v["observed"]["timestamped"], 2);
+    assert_eq!(v["observed"]["windowStart"], 4);
+    assert_eq!(v["observed"]["windowEnd"], 9);
+    assert_eq!(v["observed"]["sources"], json!(["logs"]));
+    assert_eq!(
+        v["candidates"],
+        json!([{"requirement":null,"operation":"op","same":{"output.id":"input.id"},"support":2,"total":2}])
+    );
+    let (assessment, code) =
+        assess_sample(root, &json!({"observations":"events","format":"text"})).unwrap();
+    assert_eq!(code, 0);
+    assert_eq!(assessment["observed"], v["observed"]);
+    assert_eq!(assessment["candidates"], v["candidates"]);
+    assert!(assessment["conformance"].is_null());
+    assert!(
+        assess_sample(root, &opts)
+            .unwrap_err()
+            .contains("events:1.requirement")
+    );
+    let mut selected = opts;
+    selected["requirement"] = json!("r");
+    let scoped = run("discover", root, &selected).unwrap().0;
+    assert_eq!(scoped["observed"]["count"], 1);
+    assert_eq!(scoped["observed"]["sources"], json!([]));
+    assert!(scoped["observed"]["windowStart"].is_null());
+    write(
+        root,
+        "rules",
+        r#"[{"requirement":"r","operation":"op","expect":{"output.id":1}}]"#,
+    );
+    assert!(
+        run("conform", root, &selected)
+            .unwrap_err()
+            .contains("events:1.requirement")
+    );
+    let mut valid = linked;
+    valid["observedAt"] = json!(4);
+    write(root, "events", &valid.to_string());
+    let (report, code) = run("conform", root, &selected).unwrap();
+    assert_eq!(code, 0);
+    assert_eq!(report["observed"]["windowEnd"], 4);
+    let (assessment, code) = assess_sample(root, &selected).unwrap();
+    assert_eq!(code, 0);
+    assert_eq!(assessment["conformance"]["witnesses"], json!([1]));
+    valid["output"]["id"] = json!(0);
+    write(root, "events", &valid.to_string());
+    let (assessment, code) = assess_sample(root, &selected).unwrap();
+    assert_eq!(code, 1);
+    assert_eq!(assessment["conformance"]["failures"][0]["line"], 1);
+    for (key, val) in [
+        ("observedAt", json!(-1)),
+        ("source", json!(" ")),
+        ("requirement", Value::Null),
+    ] {
+        let mut bad = valid.clone();
+        bad[key] = val;
+        write(root, "events", &bad.to_string());
+        assert!(run("discover", root, &selected).unwrap_err().contains(key));
+    }
+}
+#[test]
 fn observed_conformance() {
     let dir = tempdir().unwrap();
     let root = dir.path();
