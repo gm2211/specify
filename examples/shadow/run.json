@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "requirement": "withdraw@1",
+  "tree": "abc",
+  "runId": "run1",
+  "isolated": true,
+  "observations": [
+    {
+      "claim": {
+        "id": "core",
+        "target": "account::withdraw",
+        "property": "balance",
+        "callers": ["public_withdraw"],
+        "allCallers": true,
+        "domain": "u8 x u8 x bool",
+        "semantics": "Checked unsigned subtraction. Denial and overdraft leave balance unchanged.",
+        "method": "exhaustive",
+        "tool": "kani@1",
+        "options": ["--unwind", "3"],
+        "build": "rust-1.99.1/default",
+        "dependencies": "account-lock-1",
+        "harness": "require_balance",
+        "requires": [],
+        "trust": [],
+        "negative": "overdraft"
+      },
+      "tree": "abc",
+      "runId": "run1",
+      "subject": "production",
+      "status": "proved",
+      "complete": true,
+      "reachable": true,
+      "domainChecked": true,
+      "inventoryChecked": true,
+      "unwinding": true,
+      "contradiction": false,
+      "control": {
+        "id": "overdraft",
+        "property": "balance",
+        "kind": "counterexample",
+        "isolated": true
+      },
+      "replay": "cargo kani --harness require_balance --unwind 3"
+    },
+    {
+      "claim": {
+        "id": "caller",
+        "target": "account::public_withdraw",
+        "property": "authorization",
+        "callers": ["api"],
+        "allCallers": true,
+        "domain": "u8 x u8 x bool",
+        "semantics": "Checked unsigned subtraction. Denial and overdraft leave balance unchanged.",
+        "method": "exhaustive",
+        "tool": "kani@1",
+        "options": ["--unwind", "3"],
+        "build": "rust-1.99.1/default",
+        "dependencies": "account-lock-1",
+        "harness": "require_authorization",
+        "requires": ["core"],
+        "trust": [],
+        "negative": "bypass"
+      },
+      "tree": "abc",
+      "runId": "run1",
+      "subject": "production",
+      "status": "proved",
+      "complete": true,
+      "reachable": true,
+      "domainChecked": true,
+      "inventoryChecked": true,
+      "unwinding": true,
+      "contradiction": false,
+      "control": {
+        "id": "bypass",
+        "property": "authorization",
+        "kind": "counterexample",
+        "isolated": true
+      },
+      "replay": "cargo kani --harness require_authorization --unwind 3"
+    }
+  ]
+}

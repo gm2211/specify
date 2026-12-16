@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "requirement": "withdraw@1",
+  "claims": [
+    {
+      "id": "core",
+      "target": "account::withdraw",
+      "property": "balance",
+      "callers": ["public_withdraw"],
+      "allCallers": true,
+      "domain": "u8 x u8 x bool",
+      "semantics": "Checked unsigned subtraction. Denial and overdraft leave balance unchanged.",
+      "method": "exhaustive",
+      "tool": "kani@1",
+      "options": ["--unwind", "3"],
+      "build": "rust-1.99.1/default",
+      "dependencies": "account-lock-1",
+      "harness": "require_balance",
+      "requires": [],
+      "trust": [],
+      "negative": "overdraft"
+    },
+    {
+      "id": "caller",
+      "target": "account::public_withdraw",
+      "property": "authorization",
+      "callers": ["api"],
+      "allCallers": true,
+      "domain": "u8 x u8 x bool",
+      "semantics": "Checked unsigned subtraction. Denial and overdraft leave balance unchanged.",
+      "method": "exhaustive",
+      "tool": "kani@1",
+      "options": ["--unwind", "3"],
+      "build": "rust-1.99.1/default",
+      "dependencies": "account-lock-1",
+      "harness": "require_authorization",
+      "requires": ["core"],
+      "trust": [],
+      "negative": "bypass"
+    }
+  ]
+}

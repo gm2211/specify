@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.7/specify-0.13.7.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.8/specify-0.13.8.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -179,7 +179,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
     with:
       policy: strict
       test-reports-artifact: test-reports
@@ -194,6 +194,9 @@ jobs:
   see [installation maintenance](docs/adoption.md#keep-installations-current).
 
 ## Go deeper
+
+- [Replay experimental verification decisions](docs/shadow.md) with `specify shadow`. Simulated
+  results never change the gate.
 
 - [How Specify checks itself](docs/formal.md#how-specify-checks-itself) with Quint models, Lean
   proofs, Verus for Rust, LemmaScript for TypeScript and AEL for architecture.

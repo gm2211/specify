@@ -1093,6 +1093,32 @@
           "type": "string"
         }
       ]
+    },
+    {
+      "name": "shadow",
+      "description": "Replay simulated verification claims without changing the gate",
+      "when": "Evaluate a frozen pilot run against its separate policy.",
+      "prerequisites": "Two version 1 JSON files. See docs/shadow.md.",
+      "examples": [
+        "specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json"
+      ],
+      "evidence": "Reports each simulated claim, reason and aggregate status.",
+      "limits": "Local replay cannot authenticate observations or confer proof credit.",
+      "failure": "Exit 10 means invalid input. Inspect status after a successful replay.",
+      "parameters": [
+        {
+          "name": "--policy-file",
+          "description": "Frozen claim policy JSON",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "--input",
+          "description": "Recorded observation JSON",
+          "required": true,
+          "type": "string"
+        }
+      ]
     }
   ],
   "global_options": ["--format", "--output-format", "--fields", "--json", "--quiet", "-q"],
@@ -1220,7 +1246,8 @@
         "When a receipt path is configured, save the JSON output of `specify receipt` at that path in the native test job after all reports are complete. Transfer the receipt with those reports. Rerun the jobs if inputs change.",
         "Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing reports, unexpected outcomes and drift. Never weaken a property, flip expectations or remove links just to pass.",
         "After committing, run `specify pr-spec --base origin/main --format markdown` with the actual PR target. Include the output in the PR description. Refresh with `--body current.md` after pushes, preserving other text.",
-        "Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks, native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or cached checks and counterexamples."
+        "Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks, native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or cached checks and counterexamples.",
+        "Use `specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json` to replay simulated claim decisions separately from the gate."
       ],
       "commands": [
         "verify",
@@ -1232,7 +1259,8 @@
         "receipt",
         "pr-spec",
         "drift",
-        "audit"
+        "audit",
+        "shadow"
       ]
     },
     {
