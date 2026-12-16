@@ -25,12 +25,16 @@ and SHALL preserve existing specs. `--skip-openspec` skips this step.
 - **WHEN** `openspec init` exits non-zero
 - **THEN** init exits 2 and writes no agent instructions
 
+- Verify: test actions::tests::openspec_setup_preserves_existing_project
+- Verify: test actions::tests::setup_failure_does_not_apply_installation
+
 ### Requirement: Formal folder
 
 Init SHALL create `formal/` with a short README pointing to the current guide, without overwriting
 an existing README.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Verify: test init/Portable bootstrap
 
 #### Scenario: Repeated init
 
@@ -98,6 +102,7 @@ When the OpenSpec tools include `claude` or `all`, init SHALL add one Stop hook 
 setting and updating its own hook in place on later runs.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Verify: test init/Portable bootstrap
 
 #### Scenario: Repeated init
 
@@ -111,6 +116,7 @@ the project is a git repository with no pre-push hook and no `core.hooksPath`, a
 or edit an existing hook.
 
 - Formal: none (file setup behavior, covered by unit tests)
+- Verify: test init/Portable bootstrap
 - Implementation: src/actions/install.rs
 
 #### Scenario: Project with its own hook

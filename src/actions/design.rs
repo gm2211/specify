@@ -35,7 +35,7 @@ fn declarations(doc: &Value) -> Vec<(usize, Value)> {
             json!({"requirementId":r["requirementId"],"line":source["text"]}),
         ))
     };
-    for k in ["references", "verifies", "waivers"] {
+    for k in ["references", "verifies", "waivers", "exemptions"] {
         for r in arr(&doc[k]) {
             add(r, &r["source"])
         }

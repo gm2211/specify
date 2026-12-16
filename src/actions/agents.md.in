@@ -25,11 +25,14 @@ Use `${command} impact --base origin/main` with the project's target branch to f
 requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,
 imported contracts with `Dependency:` and tests with `Verify: test`. Attach checked `Evidence:`
 for `conform`, `refine` or `mutate`. Include a matching OpenSpec delta in the same diff when
-changing intent, selectors, bounds or bindings. Explain any `Formal: none` waiver.
+changing intent, selectors, bounds or bindings. A `Formal: none` waiver still needs a named
+passing test. Never introduce a verification exemption to silence a finding.
 For positive Quint properties include a negative case with `expect=fails`.
 Distinguish observed results from hypothetical counterexamples. Run native tests to refresh reports.
 Regenerate configured receipts with `${command} receipt` after fresh runs.
 
-Run `${command} gate` before finishing. Review link changes before refreshing the lock.
+Before pushing or finishing, run `${command} gate --base <ref> --no-cache` locally with the
+target branch or commit. Quick hooks skip test reports. Do not assume CI will run.
+ Review link changes before refreshing the lock.
 Report proof scope, model checks, implementation tests and remaining gaps separately.
 Use `${command} doctor` to check installation drift.

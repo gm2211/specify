@@ -81,8 +81,9 @@ Related commands include `specify discover`, `specify investigate`, `specify sta
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
 7. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
-   specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link
-   on its own list item. Use project-relative paths.
+   specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling
+   waiver still requires a named passing test. Keep each link on its own list item. Use
+   project-relative paths.
 8. Prefer contracts on the actual implementation. For a model, document the state and action mapping
    and replay traces through the production API. Test propagation of the result through callers,
    including a deliberately wrong return value.
@@ -149,8 +150,9 @@ Related commands include `specify verify`, `specify gate`, `specify formal check
 5. Run `specify baseline --refresh` after resolving debt. Inspect and commit the reduction. If
    refresh rejects growth, fix each new gap and retry. Preserve the previous baseline for
    comparison.
-6. Run the native suite and a full gate in CI. Move to strict policy when historical gaps are
-   closed. Recheck mappings after refactors, especially wrappers, generated code and proof
+6. Before pushing, run native tests locally, refresh configured receipts and run specify gate --base
+   <ref> --no-cache. Quick hooks skip reports. CI is optional. Move to strict policy when historical
+   gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof
    assumptions.
 7. For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`,
    preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the
@@ -336,7 +338,7 @@ Run the formal checks linked from OpenSpec requirements
 
 One verdict: formal checks, coverage policy, Verify test results and the drift lock
 
-- **When** Before merging a change or enforcing requirements in CI.
+- **When** Before pushing locally and when enforcing requirements in CI.
 - **Prerequisites** Current linked artifacts, configured tools, fresh native reports and the review
   base for comparison.
 - **Examples** `specify gate --policy strict --no-cache`

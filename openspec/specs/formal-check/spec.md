@@ -15,6 +15,8 @@ The checker SHALL read `Formal:` lines written under `### Requirement:` headings
 paths relative to the project root.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test tests::parser_fences_bindings_and_invalid_links
+- Verify: test formal-check/OpenSpec change overlay
 - Implementation: src/spec.rs
 - Implementation: src/checks.rs
 
@@ -112,6 +114,8 @@ Quint links SHALL check either an invariant (default, `--invariant`) or a tempor
 (`temporal`, `--temporal`). Temporal properties SHALL require `mode=verify`.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test TLC temporal checks
+- Verify: test tests::parser_fences_bindings_and_invalid_links
 
 #### Scenario: Liveness with fairness
 
@@ -149,6 +153,7 @@ Lean links SHALL compile the named file and inspect the public theorem and its t
 `sorry` and custom axioms fail, while `propext`, `Classical.choice` and `Quot.sound` are allowed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms
 - Implementation: src/checks/adapters.rs
 
 #### Scenario: Proof with sorry
@@ -211,6 +216,8 @@ executables without downloading them. Only Lean Comparator requests sandboxing b
 project dependencies stay caller-managed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test missing_quint_is_unavailable
+- Verify: test formal-check/Verus process exit
 - Implementation: src/checks/runner.rs
 
 #### Scenario: Tool missing
@@ -226,6 +233,7 @@ A passing check MUST NOT be presented as proof that the model matches the requir
 the application satisfies the model.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test evidence_scope_matches_the_selected_links
 
 #### Scenario: All checks pass
 
@@ -255,6 +263,9 @@ and zero errors. The result covers checked contracts only.
 
 - **WHEN** Verus exits successfully with zero verified items
 - **THEN** the gate fails the link
+
+- Verify: test checks::tests::verus_rejects_exclusions_and_external_inputs_before_spawn
+- Verify: test verus_rejects_an_empty_verification
 
 ### Requirement: Architecture checks
 
@@ -307,6 +318,8 @@ LemmaScript links SHALL check standalone TypeScript function contracts with Dafn
 declarations, selective verification, missing proof obligations and verification errors.
 
 - Formal: none (adapter behavior covered by tests)
+- Verify: test checks::tests::lemmascript_rejects_classes_and_bypass_directives
+- Verify: test lemmascript_requires_dafny
 - Implementation: src/checks/adapters/proofs.rs
 
 #### Scenario: Partial selection

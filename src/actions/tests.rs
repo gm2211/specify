@@ -76,13 +76,28 @@ fn portable_bootstrap() {
         fs::read_to_string(root.join("specify")).unwrap(),
         "project tool"
     );
-    let hooks = fs::read_to_string(root.join(".claude/settings.json")).unwrap();
-    assert!(hooks.contains("custom") && hooks.contains("./formal/specify gate"));
+    assert_eq!(
+        fs::read_to_string(root.join(".git/hooks/pre-push")).unwrap(),
+        "custom"
+    );
+    let hooks = || -> Value {
+        serde_json::from_slice(&fs::read(root.join(".claude/settings.json")).unwrap()).unwrap()
+    };
+    let expected = json!({"hooks":{"Stop":[{"hooks":[
+        {"type":"command","command":"custom"},
+        {"type":"command","command":"./formal/specify gate --hook stop --changed --skip-verify"}
+    ]}]}});
+    assert_eq!(hooks(), expected);
+    let readme = root.join("formal/README.md");
+    assert!(fs::read_to_string(&readme).unwrap().contains("guide"));
+    fs::write(&readme, "My formal guide").unwrap();
     assert_eq!(
         fs::read(root.join(".claude/skills/specify-sdd/SKILL.md")).unwrap(),
         fs::read(root.join(".agents/skills/specify-sdd/SKILL.md")).unwrap()
     );
     assert_eq!(run("init", root, &o).unwrap().0["changes"], json!([]));
+    assert_eq!(hooks(), expected);
+    assert_eq!(fs::read_to_string(readme).unwrap(), "My formal guide");
 }
 #[test]
 fn installation_drift() {
@@ -120,6 +135,7 @@ fn upgrade_safety() {
     symlink(root.join("absent"), root.join(".agents")).unwrap();
     assert!(run("init", root, &o).is_err());
     assert!(!root.join("formal").exists());
+    assert!(!root.join("AGENTS.md").exists());
     fs::remove_file(root.join(".agents")).unwrap();
     run("init", root, &o).unwrap();
     write(root, "formal/specify", "custom");
@@ -363,6 +379,34 @@ fn acceptance_guards_reject_unresolved_or_stale_proposals() {
 }
 
 #[test]
+fn openspec_setup_preserves_existing_project() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    executable(
+        root,
+        "openspec-stub",
+        "#!/bin/sh
+set -eu
+test \"$*\" = 'init --tools claude,codex .'
+mkdir openspec
+echo keep > openspec/config.yaml
+",
+    );
+    let opts = json!({"openspec-bin":root.join("openspec-stub")});
+    let (first, status) = run("init", root, &opts).unwrap();
+    assert_eq!(status, 0);
+    assert_eq!(first["openspec"], "initialized");
+    let (second, status) = run("init", root, &opts).unwrap();
+    assert_eq!(status, 0);
+    assert_eq!(second["openspec"], "existing");
+    assert_eq!(
+        fs::read_to_string(root.join("openspec/config.yaml")).unwrap(),
+        "keep
+"
+    );
+}
+
+#[test]
 fn setup_failure_does_not_apply_installation() {
     let dir = tempdir().unwrap();
     let root = dir.path();
@@ -374,7 +418,8 @@ fn setup_failure_does_not_apply_installation() {
     )
     .unwrap();
     assert_eq!(code, 2);
-    assert!(!root.join("formal").exists())
+    assert!(!root.join("formal").exists());
+    assert!(!root.join("AGENTS.md").exists());
 }
 
 #[test]

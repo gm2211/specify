@@ -14,6 +14,7 @@ Default `auto` installs tools linked by main specs or active changes. One explic
 checks to that tool. A list installs the requested tools and gates all links.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Reusable workflow
 
 #### Scenario: Minimal adoption
 
@@ -29,6 +30,7 @@ When the `test-reports-artifact` input names an artifact uploaded earlier in the
 SHALL download it into the root before the gate runs.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Base ref and test reports
 
 #### Scenario: Weakened property in a pull request
 
@@ -52,6 +54,7 @@ Apalache, which also provides TLC (sha256), Lean, Dafny, Verus and AEL (release 
 when selected, and MUST fail before running checks when a download does not match its checksum.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Checksum-pinned tools
 
 #### Scenario: Tampered download
 
@@ -64,6 +67,7 @@ The workflow SHALL write the gate's traceability table and failures to the job l
 job summary, and the job SHALL fail when the gate does.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Results in the job summary
 
 #### Scenario: Reading results on a PR
 
@@ -77,6 +81,7 @@ specify ref, tool versions and a hash of the model files, unless the `cache` inp
 which case it SHALL pass `--no-cache` to the gate.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Gate result cache
 
 #### Scenario: Second run of an unchanged model
 
@@ -90,6 +95,7 @@ A separate `gate-comment.yml` workflow, declaring `pull-requests: write`, SHALL 
 later runs. `formal.yml` SHALL keep `permissions: contents: read` and have no comment input.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Opt-in pull request comment
 
 #### Scenario: Updated pull request
 
@@ -107,6 +113,7 @@ When Lean is selected and the root has a `lakefile.lean` or `lakefile.toml`, the
 `lake build` and run the checks under `lake env`.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Lean projects
 
 #### Scenario: Lake project
 
@@ -120,6 +127,7 @@ tagged `v<version>` with the packed `specify-<version>.tgz` and its `SHA256SUMS`
 install a pinned version globally.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Verify: test ci-workflow/Release tarballs
 - Implementation: Cargo.toml
 - Dependency: .github/workflows/release.yml
 
@@ -133,9 +141,9 @@ install a pinned version globally.
 
 ### Requirement: Local and CI checks agree
 
-Specify SHALL share its core checks between local development and CI, including README lint and both
-demo outcomes. The local full check SHALL also run the formal gates configured in CI, using fresh
-test reports and the local checkout. Running it SHALL NOT require a GitHub Actions job.
+Specify SHALL share core checks with CI, including README lint and both demos. Local gates SHALL
+match hosted targets, use fresh reports, save tables and propagate failures without Actions.
+Maintainers SHALL be able to pack and smoke-test a host release with a checksum locally.
 
 - Formal: none (repository workflow integration tested with the local runner and GitHub Actions)
 - Verify: test ci-workflow/Local and CI checks agree
@@ -155,6 +163,7 @@ test reports and the local checkout. Running it SHALL NOT require a GitHub Actio
 - Implementation: scripts/bump-version.sh
 - Implementation: scripts/check-core.sh
 - Implementation: scripts/check-gates.mjs
+- Implementation: scripts/pack-local.sh
 - Implementation: scripts/check-demo.mjs
 - Implementation: examples/snooze/demo.mjs
 - Implementation: examples/snooze/worker.mjs

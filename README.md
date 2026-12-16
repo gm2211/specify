@@ -74,9 +74,9 @@ changing a property requires an OpenSpec change naming the requirement. That mak
 visible. It still needs human approval.
 
 **Enforce the contract at merge.** Agents can write broken code. Require the test suite and the full
-strict gate in CI on the same revision. Require independent review of the contract, code, checks,
-lock and CI, with no bypass for agents. Lock v2 also tracks prose, test selectors, Quint helpers and
-declared dependencies. Review their meaning when they change.
+strict gate locally on the same revision. Require independent review of the contract, code, checks,
+lock and verification commands, with no bypass for agents. Lock v2 also tracks prose, test
+selectors, Quint helpers and declared dependencies. Review their meaning when they change.
 
 ## Start in your repo
 
@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.6/specify-0.13.6.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.7/specify-0.13.7.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -144,9 +144,10 @@ Run `specify impact --base origin/main` to find affected requirements and tests,
 
 ### Enforce the agreed behavior
 
-Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
-check and a named test, or an explicit `Formal: none (reason)` waiver. Point `testReports` in
-[formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
+Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a named
+passing test even with `Formal: none (reason)`. That waiver covers modeling only.
+[Existing test exemptions](docs/formal.md#waivers) remain visible as unverified. Point `testReports`
+in [formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
 
 ```sh
 specify lock    # review and commit formal/specify.lock with the contract
@@ -166,16 +167,19 @@ requirements. Managed CI also updates one PR comment with behavior excerpts and 
 Fork PRs keep the read-only job summary. For custom workflows, add the
 [comment job](docs/formal.md#ci).
 
-[Local hooks](docs/formal.md#hooks) skip test reports. In [CI](docs/formal.md#ci), have your `test`
-job upload fresh reports as the `test-reports` artifact. If you've configured
-[`specify receipt`](docs/receipt.md), run it in that job and include the receipt to detect stale
-results. Add this job alongside `test`.
+[Local hooks](docs/formal.md#hooks) skip test reports. Before pushing, run native tests, refresh any
+configured receipt and run the full gate above. A local branch or commit works as the base. GitHub
+Actions is optional.
+
+In [CI](docs/formal.md#ci), have your `test` job upload fresh reports as the `test-reports`
+artifact. If you've configured [`specify receipt`](docs/receipt.md), run it in that job and include
+the receipt to detect stale results. Add this job alongside `test`.
 
 ```yaml
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
     with:
       policy: strict
       test-reports-artifact: test-reports

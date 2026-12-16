@@ -366,7 +366,7 @@
     {
       "name": "gate",
       "description": "One verdict: formal checks, coverage policy, Verify test results and the drift lock",
-      "when": "Before merging a change or enforcing requirements in CI.",
+      "when": "Before pushing locally and when enforcing requirements in CI.",
       "prerequisites": "Current linked artifacts, configured tools, fresh native reports and the review base for comparison.",
       "examples": ["specify gate --policy strict --no-cache"],
       "evidence": "One policy verdict over selected checks, expected outcomes, tests, native evidence, receipt and lock.",
@@ -1201,7 +1201,7 @@
         "Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked decision reaches users.",
         "Add a native regression that fails on the old path. Use a stable report name and add `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test command.",
         "For a newly discovered rule, save the output of `specify guide --format json --fields template` as `finding.json`. Replace the example with the original revision, reproduction, control case and expected and observed results. Preview `specify capture --input finding.json`. Review the draft before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For existing requirements, use a MODIFIED delta and preserve prior evidence.",
-        "Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link on its own list item. Use project-relative paths.",
+        "Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling waiver still requires a named passing test. Keep each link on its own list item. Use project-relative paths.",
         "Prefer contracts on the actual implementation. For a model, document the state and action mapping and replay traces through the production API. Test propagation of the result through callers, including a deliberately wrong return value.",
         "Implement the smallest change, rerun the regression and inspect the final diff for untracked behavior changes. Update the lock after reviewing link and property changes."
       ],
@@ -1244,7 +1244,7 @@
         "Incremental policy accepts unchanged baseline gaps. New or changed gaps block. For an unbound production file, use `specify impact --file src/queue.py` to trace the behavior. Add `- Implementation: src/queue.py` to the relevant requirement, close its coverage gaps and exercise the actual change.",
         "Missing or failing Verify results and failed formal checks still block a full incremental gate. Check report paths and exact test names, rerun native tests and fix failures. The baseline cannot excuse them.",
         "Run `specify baseline --refresh` after resolving debt. Inspect and commit the reduction. If refresh rejects growth, fix each new gap and retry. Preserve the previous baseline for comparison.",
-        "Run the native suite and a full gate in CI. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
+        "Before pushing, run native tests locally, refresh configured receipts and run specify gate --base <ref> --no-cache. Quick hooks skip reports. CI is optional. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
         "For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`, preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the pinned launcher and rerun verification."
       ],
       "commands": ["status", "drift", "baseline", "gate", "doctor", "upgrade"]

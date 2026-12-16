@@ -85,7 +85,21 @@ pub fn policy(scan: &Value) -> Vec<Value> {
         };
         let mut refs = own(&scan["references"], id).peekable();
         let waived = own(&scan["waivers"], id).next().is_some();
+        let exempt = own(&scan["exemptions"], id).count();
+        let verified = own(&scan["verifies"], id).next().is_some();
+        if exempt > 0 && (!waived || verified || exempt > 1 || refs.peek().is_some()) {
+            add(
+                "invalid-exemption",
+                "Verify: none requires one modeling waiver and no test or formal links",
+            );
+        }
         if refs.peek().is_none() {
+            if waived && !verified && exempt == 0 {
+                add(
+                    "no-verify",
+                    "Formal: none waives modeling only. Add Verify: test <test name>",
+                );
+            }
             if !waived {
                 add(
                     "unlinked",
@@ -119,7 +133,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                 )
             }
         }
-        if !checks.is_empty() && own(&scan["verifies"], id).next().is_none() {
+        if !checks.is_empty() && !verified {
             add(
                 "no-verify",
                 "no Verify line ties its checks to a test; add \"Verify: test <test name>\"",
@@ -259,10 +273,17 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     let skip = opts["skip-verify"] == true;
     let mut pending = arr(&scan["references"]).to_vec();
     let mut findings = policy(scan);
+    let mut exemptions = arr(&scan["exemptions"]).to_vec();
     let mut sections = arr(&scan["requirements"]).to_vec();
     let mut links = arr(&scan["verifies"]).to_vec();
     for change in spec::changes(root) {
         let overlay = spec::overlay(root, &change)?;
+        exemptions.extend(
+            arr(&overlay["exemptions"])
+                .iter()
+                .filter(|x| from_change(x))
+                .cloned(),
+        );
         for r in arr(&overlay["references"])
             .iter()
             .filter(|x| from_change(x))
@@ -346,6 +367,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         "ok"
     };
     let mut weakenings = vec![];
+    let mut base_lock = Value::Null;
     if let Some(files) = &changed
         && let Some(old) = workflow::file_at(root, base, LOCK)
     {
@@ -354,7 +376,8 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
                 if v["requirements"].is_object()
                     && (v["version"] == 1 || v["version"] == 2 && v["review"].is_object()) =>
             {
-                weakenings = diff_locks(&v, &current, &workflow::covered(root, files))
+                weakenings = diff_locks(&v, &current, &workflow::covered(root, files));
+                base_lock = v;
             }
             _ => status = "invalid",
         }
@@ -387,6 +410,19 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             }
         };
     }
+    // Approval comes only from the target, never the proposed lock or a matching delta.
+    for exemption in &exemptions {
+        let id = s(&exemption["requirementId"]);
+        if from_change(exemption)
+            || base_lock["version"] != 2
+            || base_lock["requirements"][id] != current["requirements"][id]
+            || base_lock["review"][id] != current["review"][id]
+        {
+            problem!(format!(
+                "{id}: Verify: none is not approved for this requirement at {base}. Add Verify: test <test name>"
+            ))
+        }
+    }
     let mut evidence = bindings(root, &sections, skip);
     if !skip && cfg["receipt"].is_string() {
         let problem = check_receipt(root, arr(&reports));
@@ -413,7 +449,9 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             opt(o, "message", s(&o["status"]))
         );
         if opts["hook"].is_string() && o["status"] == "unavailable" {
-            warnings.push(format!("{label} (not run here; CI runs it)"))
+            warnings.push(format!(
+                "{label} (install the tool and run the full gate locally)"
+            ))
         } else {
             failures.push(label)
         }
@@ -482,7 +520,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     }
     let ok = results.iter().filter(|r| r["ok"] == true).count();
     Ok(
-        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

@@ -1,7 +1,10 @@
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { gates, timeout } from './check-gates.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { marked } from 'marked';
 import { parse } from 'yaml';
@@ -221,7 +224,15 @@ function checkWiring(jobs) {
     upload.with.path.replace(/\/$/, ''),
     'Use the same reports directory',
   );
-  for (const job of [self, jobs['formal-example']]) {
+  const hosted = Object.keys(jobs).filter(
+    (name) => jobs[name].uses === './.github/workflows/formal.yml',
+  );
+  assert.deepEqual(hosted.sort(), Object.keys(gates).sort(), 'Gate targets differ');
+  for (const [name, local] of Object.entries(gates)) {
+    const job = jobs[name];
+    for (const [key, value] of Object.entries({ ...local, 'timeout-ms': timeout })) {
+      assert.equal(job.with[key] ?? inputs[key].default, value, name + ' differs on ' + key);
+    }
     assert.equal(job.uses, './.github/workflows/formal.yml');
     assert.equal(job.with['specify-ref'], ref, 'Build the CLI from the tested revision');
   }
@@ -230,6 +241,341 @@ function checkWiring(jobs) {
 test('ci-workflow/Local and CI checks agree', () => {
   const { jobs } = parse(read('.github/workflows/ci.yml'));
   checkWiring(jobs);
+  assert.throws(
+    () => checkWiring({ ...jobs, extra: jobs['formal-example'] }),
+    /Gate targets differ/,
+  );
+  jobs['gate-self'].with.policy = 'warn';
+  assert.throws(() => checkWiring(jobs), /differs on policy/);
+  jobs['gate-self'].with.policy = 'strict';
   jobs['gate-self'].with['test-reports-artifact'] = 'missing';
   assert.throws(() => checkWiring(jobs), /same test artifact/);
+});
+
+const formalSteps = workflow.jobs.formal.steps;
+const formalStep = (name) => formalSteps.find((step) => step.name === name);
+const gate = formalStep('specify gate');
+const ci = parse(read('.github/workflows/ci.yml'));
+
+function workflowSandbox(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'specify-workflow-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = (name) => join(dir, name);
+  const put = (name, contents, mode) => writeFileSync(file(name), contents, { mode });
+  const get = (name) => read(file(name));
+  const run = (script, settings = {}, stubs = '') => {
+    const result = spawnSync('bash', ['-c', stubs + '\n' + script], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        RUNNER_TEMP: dir,
+        GITHUB_OUTPUT: file('output'),
+        GITHUB_STEP_SUMMARY: file('summary'),
+        GITHUB_PATH: file('path'),
+        TIMEOUT_MS: inputs['timeout-ms'].default,
+        POLICY: '',
+        BASE_REF: '',
+        USE_CACHE: 'true',
+        TOOL_FILTER: '',
+        USE_LEAN: 'false',
+        ...settings,
+      },
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  return { file, put, get, run };
+}
+
+const recordGate = 'specify() { printf "%s\\n" "$@"; }';
+
+test('ci-workflow/Reusable workflow', (t) => {
+  const sandbox = workflowSandbox(t);
+  const install = formalStep('Install Specify');
+  assert.equal(install.env.REF, '${{ inputs.specify-ref }}');
+  assert.match(install.run, /git .* fetch .* "\$REF"/);
+  assert.match(install.run, /cargo build .* --bin specify --example linked-tools/);
+  const select = formalStep('Select formal tools');
+  assert.equal(inputs.tools.default, 'auto');
+  assert.equal(select['working-directory'], '${{ inputs.root }}');
+  assert.equal(gate['working-directory'], '${{ inputs.root }}');
+  assert.equal(gate.env.TOOL_FILTER, '${{ steps.tools.outputs.filter }}');
+  assert.ok(!Object.values(gate.env).includes('${{ inputs.change }}'));
+
+  const selector = 'specify-src/target/debug/examples/linked-tools';
+  mkdirSync(sandbox.file('specify-src/target/debug/examples'), { recursive: true });
+  sandbox.put(selector, '#!/usr/bin/env bash\nprintf "quint,verus\\n"\n', 0o700);
+  for (const [tools, outputs, filter] of [
+    ['auto', 'quint=true\nverus=true\n', ''],
+    ['lean', 'lean=true\n', 'lean'],
+    ['quint, lean', 'quint=true\nlean=true\n', ''],
+  ]) {
+    sandbox.put('output', '');
+    const selection = sandbox.run(select.run, { TOOLS: tools });
+    assert.equal(selection.status, 0, selection.stderr);
+    assert.equal(sandbox.get('output'), outputs + 'filter=' + filter + '\n');
+    const result = sandbox.run(
+      gate.run,
+      { TOOL_FILTER: filter, POLICY: 'strict', TIMEOUT_MS: '123' },
+      recordGate,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trimEnd().split('\n'), [
+      'gate',
+      '--root',
+      '.',
+      '--format',
+      'markdown',
+      '--timeout-ms',
+      '123',
+      '--policy',
+      'strict',
+      ...(filter ? ['--tool', filter] : []),
+    ]);
+  }
+  assert.notEqual(sandbox.run(select.run, { TOOLS: 'unknown' }).status, 0);
+});
+
+test('ci-workflow/Base ref and test reports', (t) => {
+  const sandbox = workflowSandbox(t);
+  assert.equal(gate.env.BASE_REF, '${{ github.event.pull_request.base.sha }}');
+  const pull = sandbox.run(gate.run, { BASE_REF: 'base-sha' }, recordGate);
+  assert.equal(pull.status, 0, pull.stderr);
+  assert.match(pull.stdout, /\n--base\nHEAD\^1\n/);
+  const push = sandbox.run(gate.run, {}, recordGate);
+  assert.equal(push.status, 0, push.stderr);
+  assert.doesNotMatch(push.stdout, /\n--base\n/);
+  assert.equal(
+    formalSteps.find((step) => step.uses?.startsWith('actions/checkout@')).with['fetch-depth'],
+    0,
+  );
+  const download = formalSteps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
+  assert.ok(formalSteps.indexOf(download) < formalSteps.indexOf(gate));
+  assert.equal(download.if, "inputs.test-reports-artifact != ''");
+  assert.deepEqual(download.with, {
+    name: '${{ inputs.test-reports-artifact }}',
+    path: '${{ inputs.root }}/${{ inputs.test-reports-path }}',
+  });
+  checkWiring(ci.jobs);
+});
+
+test('ci-workflow/Checksum-pinned tools', (t) => {
+  const sandbox = workflowSandbox(t);
+  const noInstall =
+    'npm() { echo unexpected-install >&2; exit 80; }\n' +
+    'tar() { echo unexpected-extract >&2; exit 81; }\n' +
+    'unzip() { echo unexpected-extract >&2; exit 82; }\n';
+  const fakeDownload = 'curl() { while [ "$#" -gt 2 ]; do shift; done; printf tampered > "$1"; }\n';
+  const portability =
+    'base64() { command base64 | tr -d "\\n"; }\n' +
+    'sha256sum() { local expected archive; read -r expected archive; ' +
+    'local actual; actual=$(openssl dgst -sha256 "$archive"); ' +
+    'if [[ "${actual##* }" != "$expected" ]]; then echo checksum-mismatch >&2; return 1; fi; }\n';
+  const installers = formalSteps.filter((step) => step.name?.includes('checksum-verified'));
+  assert.equal(installers.length, 5);
+  for (const installer of installers) {
+    const env = Object.fromEntries(
+      Object.entries(installer.env ?? {}).map(([key, expression]) => {
+        const input = expression.match(/inputs\.([\w-]+)/)[1];
+        return [key, inputs[input].default];
+      }),
+    );
+    const lemmaScript = installer.if.includes('lemmascript');
+    const script = lemmaScript ? read('scripts/install-lemmascript.sh') : installer.run;
+    const checkTampered = (overrides = {}, stubs = '') => {
+      const result = sandbox.run(
+        script,
+        { ...env, ...overrides },
+        fakeDownload + portability + noInstall + stubs,
+      );
+      assert.equal(result.status, 1, installer.name + '\n' + result.stderr);
+      assert.match(result.stderr, /checksum[ -]mismatch/);
+      assert.doesNotMatch(result.stderr, /unexpected-/);
+      return result.stderr;
+    };
+    checkTampered();
+    if (env.QUINT_INTEGRITY || lemmaScript) {
+      // Let the registry tarball pass so the next download reaches its independent check.
+      const registryDigest = lemmaScript
+        ? script.match(/^expected='([^']+)'$/m)[1]
+        : env.QUINT_INTEGRITY.slice('sha512-'.length);
+      const stderr = checkTampered(
+        { REGISTRY_DIGEST: registryDigest },
+        'base64() { cat >/dev/null; printf "%s" "$REGISTRY_DIGEST"; }\n' + 'npm() { return 0; }\n',
+      );
+      assert.equal(stderr.trim(), 'checksum-mismatch');
+    }
+  }
+});
+
+test('ci-workflow/Results in the job summary', (t) => {
+  const sandbox = workflowSandbox(t);
+  const table = '| Requirement | Status |\n| Example | FAIL |';
+  const result = sandbox.run(
+    gate.run,
+    { TABLE: table },
+    'specify() { printf "%s\\n" "$TABLE"; return 7; }',
+  );
+  assert.equal(result.status, 7, result.stderr);
+  assert.equal(result.stdout, table + '\n');
+  assert.equal(sandbox.get('summary'), '## Specify gate\n\n' + table + '\n');
+});
+
+test('ci-workflow/Gate result cache', (t) => {
+  const sandbox = workflowSandbox(t);
+  assert.equal(inputs.cache.default, true);
+  assert.equal(gate.env.USE_CACHE, '${{ inputs.cache }}');
+  const restore = formalStep('Restore gate cache');
+  const save = formalStep('Save gate cache');
+  assert.ok(restore.uses.startsWith('actions/cache/restore@'));
+  assert.ok(save.uses.startsWith('actions/cache/save@'));
+  assert.equal(restore.if, 'inputs.cache');
+  assert.match(save.if, /steps\.gate-cache\.outputs\.cache-primary-key != ''/);
+  assert.equal(restore.with.path, '${{ inputs.root }}/.specify/cache/gate');
+  assert.equal(save.with.path, restore.with.path);
+  assert.equal(save.with.key, '${{ steps.gate-cache.outputs.cache-primary-key }}');
+  for (const value of ['specify-ref', 'quint-version', 'apalache-version', 'lean-version']) {
+    assert.ok(restore.with.key.includes('inputs.' + value));
+  }
+  assert.match(restore.with.key, /hashFiles.*\*\.qnt.*\*\.lean/);
+  for (const enabled of ['true', 'false']) {
+    const result = sandbox.run(gate.run, { USE_CACHE: enabled }, recordGate);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.includes('--no-cache'), enabled === 'false');
+  }
+});
+
+test('ci-workflow/Opt-in pull request comment', (t) => {
+  const sandbox = workflowSandbox(t);
+  const comments = parse(read('.github/workflows/gate-comment.yml'));
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  assert.ok(!Object.keys(inputs).some((name) => name.includes('comment')));
+  assert.deepEqual(comments.permissions, { 'pull-requests': 'write' });
+  assert.equal(
+    comments.on.workflow_call.inputs.artifact.default,
+    inputs['gate-table-artifact'].default,
+  );
+  const [download, post] = comments.jobs.comment.steps;
+  assert.equal(download.with.name, '${{ inputs.artifact }}');
+  assert.equal(download.with.path, '${{ runner.temp }}/gate-table');
+  assert.equal(formalStep('Upload gate table').with.path, '${{ runner.temp }}/formal.md');
+  assert.equal(formalStep('Upload gate table').with.name, '${{ inputs.gate-table-artifact }}');
+  mkdirSync(sandbox.file('gate-table'));
+  sandbox.put('gate-table/formal.md', '| Gate table |\n');
+  const gh =
+    'gh() { if [[ "$2" == --paginate ]]; then printf "%s" "$EXISTING"; ' +
+    'else printf "%s %s\\n" "$3" "$4" > "$RUNNER_TEMP/request"; fi; }';
+  for (const [existing, expected] of [
+    ['', 'POST repos/owner/repo/issues/42/comments'],
+    ['19', 'PATCH repos/owner/repo/issues/comments/19'],
+  ]) {
+    const result = sandbox.run(post.run, { EXISTING: existing, REPO: 'owner/repo', PR: '42' }, gh);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(sandbox.get('request').trim(), expected);
+    assert.match(sandbox.get('comment.md'), /^<!-- specify-gate -->[\s\S]*\| Gate table \|/);
+  }
+});
+
+test('ci-workflow/Lean projects', (t) => {
+  const sandbox = workflowSandbox(t);
+  const build = formalStep('Build Lean project');
+  assert.equal(build['working-directory'], '${{ inputs.root }}');
+  assert.equal(build.run, 'lake build');
+  assert.match(build.if, /steps\.tools\.outputs\.lean == 'true'.*lakefile\.lean.*lakefile\.toml/);
+  assert.equal(gate.env.USE_LEAN, '${{ steps.tools.outputs.lean }}');
+  const lake = 'lake() { printf "%s\\n" "$@"; }';
+  const check = (expected) => {
+    const result = sandbox.run(gate.run, { USE_LEAN: 'true' }, recordGate + '\n' + lake);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.startsWith(expected), result.stdout);
+  };
+  check('gate\n');
+  for (const lakefile of ['lakefile.toml', 'lakefile.lean']) {
+    sandbox.put(lakefile, '');
+    check('env\nspecify\ngate\n');
+    rmSync(sandbox.file(lakefile));
+  }
+});
+
+test('ci-workflow/Release tarballs', (t) => {
+  const sandbox = workflowSandbox(t);
+  const release = parse(read('.github/workflows/release.yml'));
+  assert.deepEqual(release.on.push.branches, ['main']);
+  const job = release.jobs.release;
+  assert.equal(job.needs, 'native');
+  const find = job.steps.find((step) => step.id === 'version');
+  const publish = job.steps.find((step) => step.name === 'Publish the release');
+  const pack = job.steps.find((step) => step.run?.includes('npm pack'));
+  for (const step of [pack, publish]) {
+    assert.equal(step.if, "steps.version.outputs.exists == 'false'");
+  }
+  sandbox.put('package.json', '{"version":"0.8.2"}');
+  for (const status of [0, 1]) {
+    sandbox.put('output', '');
+    const result = sandbox.run(
+      find.run,
+      { VIEW_STATUS: String(status) },
+      'gh() { return "$VIEW_STATUS"; }',
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(sandbox.get('output'), 'tag=v0.8.2\nexists=' + (status === 0) + '\n');
+  }
+  const tarball = 'specify-0.8.2.tgz';
+  sandbox.put(tarball, 'package bytes');
+  const result = sandbox.run(
+    publish.run,
+    { TAG: 'v0.8.2', GITHUB_SHA: 'checked-out-revision' },
+    'sha256sum() { shasum -a 256 "$@"; }\ngh() { printf "%s\\n" "$@"; }',
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    sandbox.get('SHA256SUMS'),
+    createHash('sha256').update('package bytes').digest('hex') + '  ' + tarball + '\n',
+  );
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(0, 7), [
+    'release',
+    'create',
+    'v0.8.2',
+    tarball,
+    'SHA256SUMS',
+    '--target',
+    'checked-out-revision',
+  ]);
+});
+
+test('local gates keep both reports and fail without any workflow files', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'local-gates-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, 'specify'), '#!/bin/sh\necho "$@"\n[ "$3" != "." ]\n', { mode: 0o755 });
+  const env = { PATH: process.env.PATH, HOME: cwd, SPECIFY_BASE: 'HEAD' };
+  execFileSync('git', ['init', '-q'], { cwd, env });
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=test@example.org',
+      'commit',
+      '--allow-empty',
+      '-qm',
+      'base',
+    ],
+    { cwd, env },
+  );
+  const run = spawnSync(process.execPath, [resolve('scripts/check-gates.mjs')], {
+    cwd,
+    encoding: 'utf8',
+    env,
+  });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(
+    read(join(cwd, 'reports/gate-self.md')),
+    /--base HEAD --format markdown --no-cache .*--policy strict/,
+  );
+  assert.match(
+    read(join(cwd, 'reports/formal-example.md')),
+    /--root examples\/counter --base HEAD/,
+  );
 });

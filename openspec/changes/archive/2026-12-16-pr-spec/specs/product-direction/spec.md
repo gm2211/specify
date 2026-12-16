@@ -21,6 +21,8 @@ Source (2026-12-16)
 
 > (could also be specify having skills / tools / hooks / ... and settings those up in repos)
 
+- Verify: test ci-workflow/Pull request spec preview
+
 ## MODIFIED Requirements
 
 ### Requirement: Native Rust implementation
@@ -42,3 +44,6 @@ Source (2026-12-16)
 
 - **WHEN** a project runs the native CLI with its existing requirements and reports
 - **THEN** the CLI preserves command names, output formats, evidence rules and exit statuses
+
+- Verify: test formal-check/Verus process exit
+- Verify: test gate_hook_exit_contract
