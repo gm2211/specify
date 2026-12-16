@@ -83,7 +83,7 @@ fn incremental_coverage() {
     put(root, "src/q.ts", "export default 1");
     assert_eq!(init(root)["adoption"]["gaps"], 1);
     let main = spec::parse(root).unwrap();
-    let assess = |extra: &[Value]| assess_baseline(root, &main, "HEAD", true, extra);
+    let assess = |extra: &[Value]| assess_baseline(root, &main, "HEAD", true, extra, &Value::Null);
     assert_eq!(assess(&[])["grandfathered"], json!(["queue/Retry"]));
     put(root, "src/q.ts", "export default 2");
     assert!(!arr(&assess(&[])["errors"]).is_empty());
@@ -339,5 +339,44 @@ fn walkthrough_brief() {
     assert_eq!(
         report["drift"]["projectRemovals"][0]["requirementId"],
         "queue/Retry"
+    );
+}
+
+#[test]
+fn architecture_debt() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/old.go", "package old");
+    baseline(root, false).unwrap();
+    save(root);
+    let scan = scan(root, None).unwrap();
+    let inventory = json!({"restricted":true,"error":null,"uncovered":["src/old.go"]});
+    let evaluate = |inventory: &Value| {
+        assess_baseline(root, &scan, "HEAD", true, &[], inventory)["errors"].clone()
+    };
+    assert!(!arr(&evaluate(&inventory)).is_empty());
+    let mut ledger: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(BASELINE)).unwrap()).unwrap();
+    ledger["architecture"] = ledger["sources"].clone();
+    put(root, BASELINE, &ledger.to_string());
+    assert_eq!(evaluate(&inventory), json!([]));
+    save(root);
+    put(root, "src/new.go", "package new");
+    ledger["architecture"]["src/new.go"] = json!(format!(
+        "{:x}",
+        <sha2::Sha256 as sha2::Digest>::digest("package new")
+    ));
+    put(root, BASELINE, &ledger.to_string());
+    assert!(
+        evaluate(&inventory)
+            .to_string()
+            .contains("without AEL ownership")
+    );
+    ledger.as_object_mut().unwrap().remove("architecture");
+    put(root, BASELINE, &ledger.to_string());
+    assert!(
+        evaluate(&inventory)
+            .to_string()
+            .contains("Cannot drop architecture")
     );
 }

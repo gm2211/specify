@@ -111,7 +111,17 @@ root and on `examples/counter`.
 ## Formal properties (Specify)
 
 Use `./specify capabilities` and `./specify guide` for current commands and examples. Run
-`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. Run
+`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. For
+“assess this repo using specify”, complete adoption unless the user requests a read-only review. The
+`assess` command itself stays read-only. Verify the latest official release archive against
+SHA256SUMS, compare capabilities and use that release to preview `upgrade --dry-run`, review and
+apply `upgrade`, or run `init` for a new project. Preserve customizations. Adopt applicable features
+including CI, hooks and PR previews. Check the installed version and run `doctor`, the full gate
+below and report any exclusions with reasons.
+
+Review architecture separately with `./specify assess`. Model boundaries in `.ael/`, bind production
+sources, declare forbidden dependencies and add a negative control in `.ael/control.json`. Check AEL
+in CI. For unsupported languages record a reviewed waiver with a reason. Run
 `./specify investigate --deep` to examine a suspected bug. Confirm intent, reproduce the
 counterexample through a production caller and keep a passing control. Preview
 `./specify capture --input finding.json` before writing a proposal. Review changed paths with

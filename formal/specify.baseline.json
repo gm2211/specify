@@ -4,5 +4,6 @@
     "examples/audit/clamp.mjs": "75d6c1657c50950c086ef0ebf16edf7ca7a2bd583f2a70fd44b0dc68b6a2311e",
     "scripts/install-lemmascript.sh": "4cb3b853dab3e3cb99ba77103555f4a7574fe8fdd1a064a9ead2b49a15a96388"
   },
-  "findings": {}
+  "findings": {},
+  "architecture": {}
 }

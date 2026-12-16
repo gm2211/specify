@@ -225,7 +225,7 @@ pub(super) fn quint_with_endpoint(
         format!("Quint returned an unrecognized result for {prop}"),
     )
 }
-fn ael(root: &Path, bin: &str, ms: u64) -> Value {
+pub(super) fn ael(root: &Path, bin: &str, ms: u64) -> Value {
     let v = pending("architecture");
     if !root
         .join(".ael")

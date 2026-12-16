@@ -8,10 +8,10 @@ A reusable GitHub workflow lets any repository run its formal checks in CI with 
 
 ### Requirement: Reusable workflow
 
-`.github/workflows/formal.yml` SHALL install `specify-ref` and run `specify gate` under `root`. It
-accepts `tools`, `policy` and `timeout-ms` and ignores `change` because all active changes run.
-Default `auto` installs tools linked by main specs or active changes. One explicit tool filters
-checks to that tool. A list installs the requested tools and gates all links.
+The workflow SHALL install `specify-ref` and gate `root` with the requested policy and timeout. All
+active changes run. Auto installs linked tools. A single tool filters behavioral checks. A list
+installs the selected tools and gates all links. A configured `.ael/kcl.mod` SHALL always select
+AEL.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Reusable workflow
@@ -55,6 +55,7 @@ when selected, and MUST fail before running checks when a download does not matc
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Checksum-pinned tools
+- Implementation: scripts/install-ael.sh
 
 #### Scenario: Tampered download
 

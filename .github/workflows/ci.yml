@@ -27,6 +27,11 @@ jobs:
           bash scripts/install-lemmascript.sh
           npm install --prefix "$RUNNER_TEMP/replay" --ignore-scripts --no-audit @informalsystems/quint@0.33.1
           echo "$RUNNER_TEMP/replay/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install AEL (checksum-verified)
+        env:
+          AEL_VERSION: 0.3.0
+          AEL_SHA256: 77fb50379f891f3ae3923cd16dbd9d64b5da8dfcbc3b19fc58583ac9240c4b4c
+        run: bash scripts/install-ael.sh
       - run: npm run check:core
       - uses: actions/upload-artifact@v4
         if: always()

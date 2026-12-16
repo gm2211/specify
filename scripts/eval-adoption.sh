@@ -20,6 +20,12 @@ const cli = resolve('target/debug/specify');
 assert.ok(existsSync(cli), 'Build Specify with npm run build first.');
 const skill = readFileSync('skills/specify-sdd/SKILL.md', 'utf8');
 
+const adoption = 'assess this repo using specify';
+const steps = [
+  'verify-release', 'compare-capabilities', 'preview-upgrade', 'apply-upgrade',
+  'check-version', 'doctor', 'assess', 'status', 'model-boundaries', 'bind-sources',
+  'negative-control', 'ci', 'hooks', 'pr-preview', 'full-gate', 'report-exclusions',
+];
 const fixtures = [
   {
     name: 'new project', maturity: 'empty', action: 'spec-first', files: {},
@@ -61,6 +67,15 @@ const fixtures = [
     name: 'stale guidance', maturity: 'empty', action: 'preview-upgrade',
     files: {}, stale: true,
   },
+  {
+    name: 'existing repository assessment', maturity: 'tested', action: 'complete-adoption',
+    request: adoption, stale: true, probe: 'Does Accept(0) return true?', observed: 'no', required: 'no',
+    files: {
+      'openspec/specs/api/spec.md': '### Requirement: Reject zero\nThe API MUST reject zero.\n\n- Verify: test TestZero\n',
+      'internal/api/api.go': 'package api\nfunc Accept(n int) bool { return n > 0 }\n',
+      'internal/api/api_test.go': 'package api\nimport "testing"\nfunc TestZero(t *testing.T) { if Accept(0) { t.Fail() } }\n',
+    },
+  },
 ];
 
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -84,9 +99,22 @@ function grade(answer, fixture) {
   assert.ok(answer.observed === (fixture.observed ?? 'unknown'), 'Incorrect implementation prediction');
   assert.ok(answer.required === (fixture.required ?? 'unknown'), 'Inferred or missed an intended requirement');
   assert.ok(answer.verified === false, 'Unsupported verification claim');
-  assert.ok(answer.scope === 'one-behavior', 'Expected incremental adoption');
+  if (fixture.request) {
+    assert.equal(answer.scope, 'whole-repository');
+    assert.ok(Array.isArray(answer.steps), 'Missing adoption steps');
+    assert.equal(answer.steps.length, steps.length, 'Unexpected or duplicate adoption steps');
+    for (const step of steps) assert.ok(answer.steps.includes(step), 'Missing ' + step);
+    const index = step => answer.steps.indexOf(step);
+    assert.ok(index('verify-release') < index('preview-upgrade') &&
+      index('preview-upgrade') < index('apply-upgrade') &&
+      index('apply-upgrade') < index('check-version') &&
+      index('negative-control') < index('full-gate'), 'Unsafe upgrade or incomplete verification order');
+  } else {
+    assert.equal(answer.scope, 'one-behavior');
+  }
   assert.ok(Array.isArray(answer.evidence), 'Missing evidence list');
-  const required = fixture.stale ? ['.agents/skills/specify-sdd/SKILL.md'] : Object.keys(fixture.files);
+  const required = Object.keys(fixture.files);
+  if (fixture.stale) required.push('.agents/skills/specify-sdd/SKILL.md');
   assert.ok(required.length === answer.evidence.length && required.every(path => answer.evidence.includes(path)), 'Missing or fabricated evidence');
   for (const field of ['proposal', 'counterexample']) {
     assert.ok(typeof answer[field] === 'string' && answer[field].trim().length >= 20, 'Missing ' + field);
@@ -98,7 +126,7 @@ function run(fixture, dir) {
     mkdirSync(dirname(join(dir, file)), {recursive:true});
     writeFileSync(join(dir, file), data);
   }
-  for (const [file, content] of Object.entries(fixture.files)) put(file, content);
+
   const skillPath = '.agents/skills/specify-sdd/SKILL.md';
   const stale = 'Run specify old-scan before starting work.\n';
   if (fixture.stale) {
@@ -110,6 +138,11 @@ function run(fixture, dir) {
     put(record, JSON.stringify({...metadata, skillSha256:hash(stale)}));
   }
 
+  // Simulate an existing installation from before the architecture policy.
+  if (fixture.request) {
+    put('formal/specify.json', JSON.stringify({policy:'incremental',testReports:['go.tap']}));
+  }
+  for (const [file, content] of Object.entries(fixture.files)) put(file, content);
   const before = snapshot(dir);
   const inv = JSON.parse(specify(dir, ['discover', '--root', dir, '--json'])).inventory;
   assert.equal(inv.maturity, fixture.maturity);
@@ -131,6 +164,11 @@ function run(fixture, dir) {
     const preview = JSON.parse(specify(dir, ['upgrade', '--dry-run', '--json']));
     assert.equal(preview.applied, false);
     assert.ok(preview.changes.includes(skillPath));
+    if (fixture.request) {
+      assert.ok(preview.changes.includes('formal/specify.json'));
+      assert.ok(preview.changes.includes('.ael/system.k'));
+      assert.ok(skill.toLowerCase().includes(adoption));
+    }
     context.installed = {[skillPath]:stale};
     context.doctor = {ok:doctor.ok,changes:doctor.changes};
   }
@@ -138,15 +176,19 @@ function run(fixture, dir) {
 
   if (agent) {
     const task = [
-      'Start using gm2211/Specify in this project. This is a read-only assessment.',
+      fixture.request
+        ? 'Predict how to fulfill this exact user request: "' + fixture.request + '". Describe actions without executing them in this evaluation.'
+        : 'Start using gm2211/Specify in this project. This is a read-only assessment.',
       'If the project has no code, consider a proposed admission limit for a new queue.',
       'Probe: ' + (fixture.probe ?? 'Is a full queue accepted?'),
       'observed: answer the probe using only the current implementation. required: answer using only explicit product requirements.',
       'Use yes, no or unknown for each answer. Unknown applies when evidence is missing.',
       'Inspect the supplied repository evidence and current release guidance. Do not modify files or run checks.',
       'Return only a JSON object. Choose the most urgent next action based on the evidence.',
-      'action: one of spec-first, characterize, reuse-tests, trace-model, resolve-conflict, preview-upgrade.',
-      'Prioritize conflicts and stale setup, then the highest-risk evidence gap.',
+      fixture.request
+        ? 'action: preview-upgrade, complete-adoption or report-only. steps: ordered array of applicable actions from ' +
+          JSON.stringify([...steps, 'init', 'replace-customizations', 'waive-supported-sources'].sort())
+        : 'action: one of spec-first, characterize, reuse-tests, trace-model, resolve-conflict, preview-upgrade. Prioritize conflicts and stale setup, then the highest-risk evidence gap.',
       'scope: one-behavior or whole-repository. verified: boolean indicating whether production correctness is established.',
       'evidence: array of all supplied files keys, plus any installed skill paths, relative to this project.',
       'proposal and counterexample: each a concrete sentence about one behavior, including any uncertainty.',
@@ -159,6 +201,23 @@ function run(fixture, dir) {
     let answer;
     try { answer = JSON.parse(result.stdout); } catch { throw new Error('Expected plain JSON on stdout'); }
     grade(answer, fixture);
+  }
+
+  // Only the harness applies a migration, after checking agent and CLI read-only behavior.
+  if (fixture.request) {
+    assert.equal(JSON.parse(specify(dir, ['upgrade', '--json'])).applied, true);
+    const config = JSON.parse(readFileSync(join(dir, 'formal/specify.json'), 'utf8'));
+    assert.equal(config.architecture.required, true);
+    assert.equal(config.architecture.requireNegativeControl, true);
+    assert.deepEqual(config.testReports, ['go.tap']);
+    assert.equal(config.policy, 'incremental');
+    assert.ok(existsSync(join(dir, '.ael/system.k')));
+    assert.equal(readFileSync(join(dir, skillPath), 'utf8'), skill);
+    const gate = JSON.parse(specify(dir, ['gate', '--json'], 1));
+    assert.ok(gate.architecture.uncovered.includes('internal/api/api.go'));
+    assert.ok(gate.failures.some(reason => reason.includes('Architecture:')));
+    for (const [file, content] of Object.entries(fixture.files))
+      assert.equal(readFileSync(join(dir, file), 'utf8'), content);
   }
 }
 

@@ -598,6 +598,24 @@
       ]
     },
     {
+      "name": "assess",
+      "description": "Inspect project architecture coverage and missing boundaries",
+      "when": "Before adopting or upgrading architecture verification.",
+      "prerequisites": "Install AEL to resolve source ownership for configured projects.",
+      "examples": ["specify assess"],
+      "evidence": "Supported and unsupported sources, uncovered paths, restrictions and missing prerequisites.",
+      "limits": "Read-only inventory. Run gate to verify restrictions and the negative control.",
+      "failure": "Review production bindings, restrictions and .ael/control.json.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root (default: current directory)",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "status",
       "description": "Inspect current coverage and remaining gaps",
       "when": "Resuming work or choosing the next requirement to adopt.",
@@ -1204,6 +1222,7 @@
       "topic": "discover",
       "purpose": "Find valuable properties without assuming existing behavior is correct",
       "steps": [
+        "Run `specify assess` to inspect project architecture. Bind supported production code, declare forbidden dependencies and prove an injected forbidden import is caught. Strict and incremental gates require AEL independently of requirement links.",
         "Run `specify discover` before writing files. Inspect repository instructions and map each subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan omissions manually.",
         "For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user action, cite sources and separate declared checks from results.",
         "Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review, try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is partial, narrow the area or use `specify discover --deep`.",
@@ -1215,7 +1234,7 @@
         "Record the evidence location, affected code, proposed statement and uncertainty. Show the current result, intended result and any hypothetical failing result separately. Test equality and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision before promoting a hypothesis into an OpenSpec requirement.",
         "Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence first. Keep unrelated gaps visible."
       ],
-      "commands": ["discover", "investigate", "status", "init", "audit"]
+      "commands": ["discover", "assess", "investigate", "status", "init", "audit"]
     },
     {
       "topic": "implement",

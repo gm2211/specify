@@ -114,7 +114,9 @@ interpretations, prepared mappings and preflight checks cannot open the gate.
 - **AEL** checks the declared project architecture in `.ael/` using a strict, noninteractive
   working-tree check. It requires a nonempty model and completed source checks. The
   `--allow-spec-edit` flag permits checking pending rules. Specify checks drift against the base, so
-  review rule changes in the PR. AEL sees only bound, supported source structures.
+  review rule changes in the PR. AEL sees only bound, supported source structures. The
+  [project gate](adoption.md#architecture) requires ownership and a forbidden-import control even
+  without an explicit AEL link. A single tool filter still runs project architecture checks.
 - **Quint and Lean** check the linked model or theorem. Keep examples and test evidence alongside
   the proofs. Human review establishes whether each contract captures the intended requirement. JSON
   scope remains `formal-models-only` for model-only runs. Runs including Rust, TypeScript or
@@ -353,14 +355,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.9
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.8 # keep equal to the tag above
+      specify-ref: v0.13.9 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -380,12 +382,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.9
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.8
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.9
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -413,7 +415,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.9
     with: { test-reports-artifact: test-reports }
 ```
 

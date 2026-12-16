@@ -25,39 +25,42 @@ Related commands include `specify discover`, `specify doctor`, `specify guide`,
 
 ## Find valuable properties without assuming existing behavior is correct
 
-1. Run `specify discover` before writing files. Inspect repository instructions and map each
+1. Run `specify assess` to inspect project architecture. Bind supported production code, declare
+   forbidden dependencies and prove an injected forbidden import is caught. Strict and incremental
+   gates require AEL independently of requirement links.
+2. Run `specify discover` before writing files. Inspect repository instructions and map each
    subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan
    omissions manually.
-2. For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user
+3. For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user
    action, cite sources and separate declared checks from results.
-3. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
+4. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
    try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is
    partial, narrow the area or use `specify discover --deep`.
-4. With sanitized JSON Lines observations from the production caller, run
+5. With sanitized JSON Lines observations from the production caller, run
    `specify discover --observations events.jsonl` separately. Review support counts, missing cases
    and trace continuity. A repeated bug can look like an invariant. Check each candidate against
    independent intent and unseen cases.
-5. For an empty project, start from a user goal and one observable success and failure scenario. For
+6. For an empty project, start from a user goal and one observable success and failure scenario. For
    untested code, characterize a high-risk path before refactoring it.
-6. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
+7. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
    assumptions, model boundaries and production callers. In mixed repositories, choose the approach
    independently per subsystem.
-7. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
+8. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
    behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs,
    assertions, schemas, retries and state changes.
-8. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
+9. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
    boundary case and an independent oracle. For example, a duplicate delivery test suggests
    idempotence. Check whether the guarantee survives a process restart and whether the requirement
    actually promises that.
-9. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
-   result, intended result and any hypothetical failing result separately. Test equality and
-   neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
-   before promoting a hypothesis into an OpenSpec requirement.
-10. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
+10. Record the evidence location, affected code, proposed statement and uncertainty. Show the
+    current result, intended result and any hypothetical failing result separately. Test equality
+    and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
+    before promoting a hypothesis into an OpenSpec requirement.
+11. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
     first. Keep unrelated gaps visible.
 
-Related commands include `specify discover`, `specify investigate`, `specify status`,
-`specify init`, `specify audit`.
+Related commands include `specify discover`, `specify assess`, `specify investigate`,
+`specify status`, `specify init`, `specify audit`.
 
 ## Change the requirement and its production implementation together
 
@@ -419,6 +422,19 @@ Inventory the project or infer candidate rules from recorded executions
 - `--deep` — Expand the bounded inventory and candidate search
 - `--observations` — Recorded JSON Lines events
 - `--requirement` — Filter recorded events by requirement. Requires --observations.
+
+### specify assess
+
+Inspect project architecture coverage and missing boundaries
+
+- **When** Before adopting or upgrading architecture verification.
+- **Prerequisites** Install AEL to resolve source ownership for configured projects.
+- **Examples** `specify assess`
+- **Evidence** Supported and unsupported sources, uncovered paths, restrictions and missing
+  prerequisites.
+- **Limits** Read-only inventory. Run gate to verify restrictions and the negative control.
+- **On failure** Review production bindings, restrictions and .ael/control.json.
+- `--root` — Project root (default: current directory)
 
 ### specify status
 

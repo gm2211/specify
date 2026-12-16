@@ -1,4 +1,5 @@
 mod actions;
+mod architecture;
 mod checks;
 mod common;
 mod feedback;
@@ -159,7 +160,7 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
         "discover" if o.get("requirement").is_some() => {
             Err("--requirement needs --observations for discovery".into())
         }
-        "doctor" | "upgrade" => install::run(name, root, o),
+        "doctor" | "upgrade" => install::run(name, root, o, crate::architecture::inventory(root)?),
         "design" | "conform" | "refine" | "mutate" => actions::run(name, root, o),
         "gate" | "verify" | "formal check" | "lock" | "receipt" | "trace export" => {
             checks::run(if name == "verify" { "gate" } else { name }, root, o)

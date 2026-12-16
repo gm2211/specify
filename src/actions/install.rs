@@ -278,7 +278,78 @@ impl Plan<'_> {
         Ok(())
     }
 }
-fn plan<'a>(root: &'a Path, version: &str, o: &Value) -> R<Plan<'a>> {
+fn architecture_policy() -> Value {
+    json!({
+        "required": true,
+        "tool": "ael",
+        "requireNegativeControl": true,
+        "allowCoverageRegression": false
+    })
+}
+
+fn plan_architecture(plan: &mut Plan<'_>, (supported, unsupported): (usize, usize)) -> R<Value> {
+    let root = plan.root;
+    if let Some(raw) = current(root, CONFIG)? {
+        let mut cfg: Value = serde_json::from_str(&raw).map_err(err)?;
+        if cfg.get("architecture").is_none() {
+            cfg["architecture"] = architecture_policy();
+            plan.update(CONFIG, &pretty(&cfg), false, None)?;
+        }
+    }
+    let mut report = json!({"supported":supported,"unsupported":unsupported});
+    if supported > 0 {
+        // A partial or customized AEL project belongs to the user.
+        let manifest = project_file(root, ".ael/kcl.mod")?;
+        if !manifest.exists()
+            && (!root.join(".ael").exists()
+                || fs::read_dir(root.join(".ael"))
+                    .map_err(err)?
+                    .next()
+                    .is_none())
+        {
+            plan.update(
+                ".ael/kcl.mod",
+                r#"[package]
+name = "architecture"
+edition = "v0.13.3"
+version = "0.1.0"
+
+[dependencies]
+ael = { path = ".gen/ael" }
+"#,
+                false,
+                None,
+            )?;
+            plan.update(".ael/.gitignore", ".gen/\n", false, None)?;
+            plan.update(
+                ".ael/system.k",
+                r#"import ael
+import ael.impl
+import ael.ref
+
+# Model reviewed components and their allowed dependencies here.
+# Bind production files with impl.Bind and declare ael.Forbid restrictions.
+# Add a forbidden import in .ael/control.json, then run the Specify gate.
+"#,
+                false,
+                None,
+            )?;
+        }
+        if !manifest.exists() || !root.join(".ael/control.json").is_file() {
+            report["next"] = json!(
+                "Review .ael/ boundaries, bind production files, declare dependency restrictions and add a forbidden import in .ael/control.json. Run the gate to verify them."
+            );
+        }
+    }
+    if unsupported > 0 {
+        report["unsupportedGuidance"] = json!(
+            "Review unsupported sources with status. Record the reason and reviewer in architecture.waiver."
+        );
+    }
+    Ok(report)
+}
+
+fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) -> R<Plan<'a>> {
     let old = previous(root, version, o)?;
     let mut plan = Plan {
         root,
@@ -437,6 +508,7 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value) -> R<Plan<'a>> {
     } else {
         vec![]
     };
+    let architecture = plan_architecture(&mut plan, counts)?;
     let changes = plan
         .edits
         .iter()
@@ -446,7 +518,7 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value) -> R<Plan<'a>> {
     if changes.iter().collect::<HashSet<_>>().len() != changes.len() {
         return Err("Conflicting installation targets".into());
     }
-    plan.report = json!({"root":root,"command":cmd,"tools":tools,"agents":target,"skills":skills,"hooks":hooks,"from":old["cliVersion"],"to":version,"changes":changes,"localSetup":local,"findings":findings});
+    plan.report = json!({"root":root,"architecture":architecture,"command":cmd,"tools":tools,"agents":target,"skills":skills,"hooks":hooks,"from":old["cliVersion"],"to":version,"changes":changes,"localSetup":local,"findings":findings});
     Ok(plan)
 }
 fn init_openspec(root: &Path, o: &Value, tools: &Value) -> R<()> {
@@ -487,14 +559,14 @@ fn init_openspec(root: &Path, o: &Value, tools: &Value) -> R<()> {
     }
     Err("OpenSpec is not installed and npx is unavailable; install @fission-ai/openspec or pass --skip-openspec".into())
 }
-fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
+fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Value, i32)> {
     let version = env!("CARGO_PKG_VERSION");
     let config = project_file(root, CONFIG)?;
     if cmd != "init" && !config.exists() {
         return Err(format!("Missing {CONFIG}. Run init first."));
     }
     crate::common::config(root)?;
-    let mut p = plan(root, version, o)?;
+    let mut p = plan(root, version, o, counts)?;
     if cmd == "init" {
         if !root.is_dir() {
             return Err(format!(
@@ -520,7 +592,7 @@ fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
                 return Ok((Value::Null, 2));
             }
             readme = validate()?;
-            p = plan(root, version, o)?;
+            p = plan(root, version, o, counts)?;
             "initialized"
         };
         if !readme.exists() {
@@ -536,7 +608,7 @@ fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
             create(
                 &config,
                 &pretty(
-                    &json!({"schemaVersion":1,"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"])}),
+                    &json!({"schemaVersion":1,"architecture":architecture_policy(),"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"])}),
                 ),
             )?
         }
@@ -576,8 +648,13 @@ fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     }
     Ok((v, i32::from(!ok)))
 }
-pub(super) fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
-    match execute(cmd, root, o) {
+pub(super) fn run(
+    cmd: &str,
+    root: &Path,
+    o: &Value,
+    files: (Vec<String>, Vec<String>),
+) -> R<(Value, i32)> {
+    match execute(cmd, root, o, (files.0.len(), files.1.len())) {
         Err(e) if cmd != "init" => Ok((
             json!({"root":root,"ok":false,"findings":[e]}),
             if cmd == "doctor" { 1 } else { 2 },

@@ -50,8 +50,9 @@ test cases passing, the strict gate opens.
 
 ### Run both versions
 
-From a clone with Rust 1.99.1+, Node 22.13+ and Java 21, run the [demo](examples/snooze/demo.mjs).
-It formats the gate's JSON and the test diagnostic shown above. The bug runs in a temporary copy.
+From a clone with Rust 1.99.1+, Node 22.13+, AEL 0.3.0 and Java 21, run the
+[demo](examples/snooze/demo.mjs). It formats the gate's JSON and the test diagnostic shown above.
+The bug runs in a temporary copy.
 
 ```sh
 npm ci
@@ -85,7 +86,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.8/specify-0.13.8.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.9/specify-0.13.9.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -96,7 +97,12 @@ project's pinned `./formal/specify` in place of `specify`. Run `specify capabili
 
 Empty projects start with `strict`. Existing work starts with `incremental`, which keeps historical
 coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
-[Adopt one behavior at a time](docs/adoption.md) and keep your native tests and proofs.
+For supported production code, [model architecture boundaries](docs/adoption.md#architecture) and
+add a forbidden import that AEL must catch. Run `specify assess` to see gaps.
+
+**Already using Specify?** Ask your agent “Assess this repo using Specify” to upgrade and adopt
+applicable features. Add “read-only” for a review without edits. The
+[agent skill](skills/specify-sdd/SKILL.md) explains the workflow.
 
 **Give feedback**
 
@@ -179,7 +185,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.9
     with:
       policy: strict
       test-reports-artifact: test-reports

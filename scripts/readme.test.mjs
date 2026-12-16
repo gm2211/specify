@@ -334,6 +334,11 @@ test('ci-workflow/Reusable workflow', (t) => {
       ...(filter ? ['--tool', filter] : []),
     ]);
   }
+  mkdirSync(sandbox.file('.ael'));
+  sandbox.put('.ael/kcl.mod', '[package]\n');
+  sandbox.put('output', '');
+  assert.equal(sandbox.run(select.run, { TOOLS: 'lean' }).status, 0);
+  assert.equal(sandbox.get('output'), 'lean=true\nael=true\nfilter=lean\n');
   assert.notEqual(sandbox.run(select.run, { TOOLS: 'unknown' }).status, 0);
 });
 
@@ -382,7 +387,13 @@ test('ci-workflow/Checksum-pinned tools', (t) => {
       }),
     );
     const lemmaScript = installer.if.includes('lemmascript');
-    const script = lemmaScript ? read('scripts/install-lemmascript.sh') : installer.run;
+    let script = lemmaScript ? read('scripts/install-lemmascript.sh') : installer.run;
+    if (env.AEL_VERSION) {
+      const core = ci.jobs.check.steps.find((step) => step.run === 'bash scripts/install-ael.sh');
+      assert.deepEqual(core.env, env);
+      assert.equal(installer.run, 'bash "$RUNNER_TEMP/specify-src/scripts/install-ael.sh"');
+      script = read('scripts/install-ael.sh');
+    }
     const checkTampered = (overrides = {}, stubs = '') => {
       const result = sandbox.run(
         script,
