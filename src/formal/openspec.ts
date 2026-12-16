@@ -239,13 +239,15 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
       try {
         binding = parseBinding(item, source);
       } catch (error) {
-        (section.bindingSources ??= []).push(source);
+        section.bindingSources ??= [];
+        section.bindingSources.push(source);
         section.bindingErrors ??= [];
         section.bindingErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
       if (binding) {
-        (section.bindingSources ??= []).push(source);
+        section.bindingSources ??= [];
+        section.bindingSources.push(source);
         section.bindings ??= [];
         if (!section.bindings.some((b) => JSON.stringify(b) === JSON.stringify(binding)))
           section.bindings.push(binding);
