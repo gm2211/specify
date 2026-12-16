@@ -98,6 +98,12 @@ export function formatGate(summary: GateSummary): string {
     ),
   ];
   lines.push(...problemLines(summary.results));
+  if (summary.evidence.length) lines.push('', 'Native evidence');
+  for (const entry of summary.evidence) {
+    lines.push(
+      `- ${entry.requirementId} · ${entry.kind} (${entry.scope}) ${entry.valid ? '✓' : '✗'} ${entry.detail}`,
+    );
+  }
   const uncovered = summary.lock.weakenings.filter((weakening) => !weakening.covered);
   const covered = summary.lock.weakenings.length - uncovered.length;
   if (covered) {

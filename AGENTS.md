@@ -64,7 +64,10 @@ before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `
 report. With Quint, Lean, Lake, Verus, LemmaScript, Dafny and AEL on PATH,
 `./specify gate --format text` gates this repository (write the test report first, as CI does:
 `mkdir -p reports && npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml`),
-and `./specify formal check --root examples/counter --tool quint` runs the example end to end.
+then run `bash scripts/observe-exits.sh`, `bash scripts/test-refinement.sh`,
+`bash scripts/test-caller-mutations.sh reports/mutations.json` and
+`./specify receipt > reports/receipt.json` before the gate.
+`./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
 ## Architecture and scope
 
@@ -144,6 +147,11 @@ work on the result.
 - After changing links or properties, run `./specify lock` and commit `formal/specify.lock`.
   Removing a link, flipping `expect` or editing a linked property needs an OpenSpec change proposal
   that names the requirement; never do it just to make a check pass.
+- Run `specify impact --base origin/main` to find affected requirements. Bind callers with
+  `Implementation:`, native harnesses with `Test-source:` and imported contracts with `Dependency:`.
+  Review `discover` candidates against independent intent. Attach checked `Evidence:` lines for
+  `conform`, `refine` or `mutate`. Regenerate configured receipts after fresh native runs. Change
+  intent, selectors, bounds or bindings through a matching OpenSpec delta in the same diff.
 - Use `specify audit` for independent claim review or a Meta code-proof handoff. Replay findings in
   native tests. Keep advisory output separate from gate evidence.
 - Use any application language. Report model results, checked Rust and TypeScript contracts, static

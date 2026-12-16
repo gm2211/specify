@@ -259,7 +259,10 @@ specs, and compares the specs with the lock at the base ref. Each of these is a 
 - `expect` changes (`expect-flipped`),
 - the property's text changes (`definition-changed`; an edit cannot be told apart from a weakening).
 
-A weakening is allowed only when an active OpenSpec change, or one archived in the same diff, names
+[Lock v2](impact.md) also tracks changes to intent, tests, reviewed plans, bindings, declared
+dependencies, whole Quint files and exploration parameters. Review and regenerate v1 locks once.
+
+A weakening is allowed only when an active or archived OpenSpec delta changed in the same diff names
 the requirement in its delta specs. That turns "the agent quietly relaxed the property" into a
 proposal a person reviews. Locally the base is `HEAD`, so uncommitted weakening is caught; CI passes
 the pull request's base branch, so committing does not hide it.
@@ -291,14 +294,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.12.4 # keep equal to the tag above
+      specify-ref: v0.13.1 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -310,12 +313,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.12.4
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.1
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -342,7 +345,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.1
     with: { test-reports-artifact: test-reports }
 ```
 

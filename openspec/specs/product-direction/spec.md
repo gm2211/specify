@@ -183,6 +183,21 @@ of the claims when changing user-visible behavior.
 - **THEN** the record is the request of 2026-12-16, "this should turn into a linter / requirement
   itself: as we update specify, the readme should match (and be easy to the eye)"
 
+### Requirement: Check production behavior
+
+Specify SHALL help teams discover candidate properties, review them against intent and check the
+observed behavior of real callers. It SHALL keep the limits of that evidence visible.
+
+- Formal: none (product decision)
+
+#### Scenario: Research questions
+
+- **WHEN** a reader asks which problems motivated this work
+- **THEN** the user asked “How to make sure proofs are about the actual code, not the abstract model
+  the code is supposed to implement” and “How to discover properties / invariants for an existing
+  system, how to detect drift between code and spec and keep them in sync, how to do spec driven
+  development”
+
 ### Requirement: Agent led feature design
 
 Specify SHALL help agents discover existing practices, investigate invariants and iterate on

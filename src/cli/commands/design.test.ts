@@ -52,7 +52,7 @@ test('feature-design/Design iterations preserve history and evidence through acc
   const original =
     '## Requirements\n' +
     rule.replace('direct mention', 'reply') +
-    '\n\n- Verify: test inbox integration\n- Formal: lean formal/Wake.lean Wake.valid\n\n### Requirement: Unrelated\nKeep this.';
+    '\n\n- Verify: test inbox integration\n- Formal: lean formal/Wake.lean Wake.valid\n- Implementation: inbox.go\n- Test-source: inbox_test.go\n- Dependency: go.mod\n- Evidence: mutate plan.json report.json\n\n### Requirement: Unrelated\nKeep this.';
   fs.writeFileSync(main, original);
   const first = run(['--save'], '## Open questions\nWho counts?\n' + rule);
   assert.equal(first.stage, 'exploring');
@@ -67,11 +67,15 @@ test('feature-design/Design iterations preserve history and evidence through acc
   const accepted = run([...args, '--history', '--details']);
   assert.equal(accepted.stage, 'accepted');
   assert.equal(accepted.iterations.length, 2);
-  assert.equal(accepted.evidence.length, 2);
+  assert.equal(accepted.evidence.length, 6);
   assert.equal(run([]).decision, 'Teammates only.');
   assert.equal(fs.readFileSync(main, 'utf8'), original);
   assert.match(fs.readFileSync(delta, 'utf8'), /^## MODIFIED Requirements/);
   const effective = scanOpenSpec(root, 'wake');
+  assert.deepEqual(
+    effective.requirements.find((r) => r.requirementId === 'inbox/Mention during snooze')?.bindings,
+    scanOpenSpec(root).requirements[0].bindings,
+  );
   assert.equal(effective.verifies.length, 1);
   assert.equal(effective.references[0].check?.tool, 'lean');
   assert.ok(effective.requirementIds.includes('inbox/Unrelated'));

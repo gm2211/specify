@@ -38,17 +38,21 @@ function create(file: string, text: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text, { flag: 'wx' });
 }
+function declarations(scan: OpenSpecScan) {
+  const bindings = scan.requirements.flatMap((r) =>
+    (r.bindingSources ?? []).map((source) => ({ requirementId: r.requirementId, source })),
+  );
+  return [...scan.references, ...scan.verifies, ...scan.waivers, ...bindings];
+}
 function links(scan: OpenSpecScan) {
-  return [...scan.references, ...scan.verifies, ...scan.waivers]
+  return declarations(scan)
     .sort((a, b) => a.source.line - b.source.line)
     .map(({ requirementId, source }) => ({ requirementId, line: source.text }));
 }
 
 // Evidence may evolve after acceptance. Preserve section membership, order and all other text.
 function behaviorText(text: string, scan: OpenSpecScan) {
-  const evidence = new Set(
-    [...scan.verifies, ...scan.references, ...scan.waivers].map((l) => l.source.line),
-  );
+  const evidence = new Set(declarations(scan).map((l) => l.source.line));
   return text
     .split(/\r?\n/)
     .filter((line, i) => !evidence.has(i + 1) && line.trim())
@@ -63,7 +67,7 @@ function inspect(text: string, area: string, base: OpenSpecScan) {
   if (new Set(draft.requirementIds).size !== draft.requirementIds.length)
     concerns.push('Duplicate requirement.');
   if (links(draft).length)
-    concerns.push('Keep Formal and Verify links in the implementation delta.');
+    concerns.push('Keep Formal, Verify and binding links in the implementation delta.');
   const lines = text.split('\n');
   const start = (draft.requirements[0]?.source.line ?? lines.length + 1) - 1;
   const visible = outside(text).split('\n');

@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "sources": [
+    "openspec/specs/formal-check/spec.md",
+    "src/formal/check.ts",
+    "src/formal/verdict.rs",
+    "scripts/build-verdict.sh",
+    "scripts/test-refinement.sh"
+  ],
+  "artifacts": ["src/formal/verdict.generated.ts"],
+  "cases": [
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "holds",
+        "expect": "holds"
+      },
+      "expected": true
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "holds",
+        "expect": "fails"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "fails",
+        "expect": "holds"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "fails",
+        "expect": "fails"
+      },
+      "expected": true
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "error",
+        "expect": "holds"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "error",
+        "expect": "fails"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "timeout",
+        "expect": "holds"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "timeout",
+        "expect": "fails"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "unavailable",
+        "expect": "holds"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Expected outcomes",
+      "input": {
+        "status": "unavailable",
+        "expect": "fails"
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": []
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true]
+      },
+      "expected": true
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, true]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, true]
+      },
+      "expected": true
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, false, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, false, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, true, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, true, false]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, false, true]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, false, true]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [false, true, true]
+      },
+      "expected": false
+    },
+    {
+      "requirement": "formal-check/Report and exit status",
+      "input": {
+        "flags": [true, true, true]
+      },
+      "expected": true
+    }
+  ]
+}

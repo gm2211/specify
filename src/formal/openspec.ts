@@ -19,7 +19,49 @@ export interface FormalReference {
   error?: string;
 }
 
+export type Binding =
+  | { kind: 'Implementation' | 'Test-source' | 'Dependency'; file: string }
+  | { kind: 'Evidence'; tool: 'refine' | 'mutate' | 'conform'; file: string; report: string };
+
+function parseBinding(item: string, source: FormalSource): Binding | undefined {
+  const match =
+    /^(?:\*\*|__)?(Implementation|Test-source|Test-file|Dependency|Evidence):(?:\*\*|__)?\s*(.*)$/.exec(
+      item,
+    );
+  if (!match) return;
+  const [, kind, body] = match;
+  if (kind === 'Implementation' || kind === 'Test-source' || kind === 'Test-file') {
+    // Keep the investigation workflow's quoted paths and legacy Test-file spelling.
+    // Drift must be able to report invalid paths. The gate validates them before reading.
+    return {
+      kind: kind === 'Implementation' ? kind : 'Test-source',
+      file: body.replace(/^`(.*)`$/, '$1'),
+    };
+  }
+  const fields = body.split(/\s+/);
+  const safe = (file: string): boolean =>
+    !/[\\:\0]/.test(file) &&
+    file.split('/').every((part) => !!part && part !== '.' && part !== '..');
+  if (kind === 'Evidence') {
+    const [tool, file, report] = fields;
+    if (
+      fields.length === 3 &&
+      (tool === 'mutate' || tool === 'conform' || tool === 'refine') &&
+      safe(file) &&
+      safe(report)
+    )
+      return { kind, tool, file, report };
+  } else if (kind === 'Dependency' && fields.length === 1 && safe(body))
+    return { kind, file: body };
+  throw new Error(
+    `${source.file}:${source.line}: invalid ${kind} binding, use project-relative file paths`,
+  );
+}
+
 export interface OpenSpecRequirement {
+  bindings?: Binding[];
+  bindingSources?: FormalSource[];
+  bindingErrors?: string[];
   requirementId: string;
   source: FormalSource;
   /** Prose and scenarios without the requirement heading or evidence links. */
@@ -191,6 +233,25 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
+    // Only list items are directives. Leave prose and removal rationales untouched.
+    if (section && !removedSection && item !== line.trim()) {
+      let binding: Binding | undefined;
+      try {
+        binding = parseBinding(item, source);
+      } catch (error) {
+        (section.bindingSources ??= []).push(source);
+        section.bindingErrors ??= [];
+        section.bindingErrors.push(error instanceof Error ? error.message : String(error));
+        continue;
+      }
+      if (binding) {
+        (section.bindingSources ??= []).push(source);
+        section.bindings ??= [];
+        if (!section.bindings.some((b) => JSON.stringify(b) === JSON.stringify(binding)))
+          section.bindings.push(binding);
+        continue;
+      }
+    }
     const verify = VERIFY.exec(item);
     if (verify) {
       verifies.push({
