@@ -28,6 +28,18 @@
     "ci-workflow/Reusable workflow": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "feature-design/Acceptance guards": {
+      "waived": "filesystem and revision checks"
+    },
+    "feature-design/Agent guidance": {
+      "waived": "filesystem inventory and instructions"
+    },
+    "feature-design/Behavior review": {
+      "waived": "natural language heuristics"
+    },
+    "feature-design/Design iterations": {
+      "waived": "Markdown and filesystem integration"
+    },
     "formal-check/Approved theorem comparison": {
       "waived": "runner behavior covered by regression tests"
     },
@@ -220,6 +232,9 @@
     },
     "init/Set up OpenSpec": {
       "waived": "file setup behavior, covered by unit tests"
+    },
+    "product-direction/Agent led feature design": {
+      "waived": "product decision"
     },
     "product-direction/Encode properties formally": {
       "waived": "product decision"

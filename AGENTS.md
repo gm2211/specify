@@ -94,6 +94,12 @@ CI runs the gate on the repository root and on `examples/counter`.
 OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
 work on the result.
 
+- Start with `specify guide --workflow adopt` in unfamiliar projects. Choose `design`,
+  `investigate`, `develop` or `reconcile` for the task at hand.
+- For feature discussions, show one plain rule and contrasting examples per decision. Keep
+  assumptions and open questions separate. Use `specify design --area <area> --change <name> --save`
+  with Markdown on stdin. Add `--propose` for review. Accept only agreed behavior with
+  `--accept <revision> --decision <quote-or-reference>`. Check the delta against production paths.
 - Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`

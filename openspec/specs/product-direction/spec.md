@@ -132,3 +132,28 @@ Source (2026-12-16, approving the five proposed integrations) "do it".
 
 - **WHEN** a project has no Rust or TypeScript
 - **THEN** it can use independent models and its native test reports
+
+### Requirement: Agent led feature design
+
+Specify SHALL help agents discover existing practices, investigate invariants and iterate on
+readable feature behavior across languages.
+
+- Formal: none (product decision)
+
+#### Scenario: Feature conversation
+
+- **WHEN** the user changes a proposed behavior
+- **THEN** the agent can show revised examples and remaining questions before implementation
+
+User requests (2026-12-16)
+
+> I should be able to ask any agent on any repo to start using specify and it should work regardless
+> of whether it's a new repo just getting started, an repo with different and varying levels of
+> formal validation and/or testing - let's talk through what you think that should look like
+
+> I should be able to ask any agent to find bugs in a repo by using specify and it should be able to
+> proceed in a principled way + capture invariants both formally and in human intelligible spec for
+> review and to prevent regressions
+
+> I should be able to work with specify via an agent to iterate on new features and capture their
+> behavior crisply but in a human intelligible way

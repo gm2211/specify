@@ -10,10 +10,17 @@ LemmaScript verifies the TypeScript policy for failed tests, and AEL checks the 
 the CLI, verification core and project setup. The CLI includes the Rust functions as WebAssembly.
 Using it requires Node, with no Rust build in consuming projects.
 
+## Work with an agent
+
+Ask your agent to “use Specify to design snooze, show me what would wake a thread and leave open
+questions visible.” The agent can run `specify guide --workflow design` before setup. Review the
+rules and examples together, then publish the agreed behavior as an OpenSpec change. See
+[feature design](docs/feature-design.md) for a worked revision and the checks that follow.
+
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.12.0/specify-0.12.0.tgz
 specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
 specify gate    # checks, coverage policy, Verify test results and the drift lock
 ```
@@ -24,11 +31,11 @@ branch, and puts the result table in the job summary:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.0
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.11.3`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.12.0`. Bumping the tag
 is how a project picks up a new Specify.
 
 ## What a link looks like
