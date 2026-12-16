@@ -7,6 +7,7 @@ import { capture, template } from '../../formal/capture.js';
 import { discover, type Discovery } from '../../formal/discovery.js';
 import { impact, type Impact } from '../../formal/drift.js';
 import { investigate, status, steps } from '../../formal/investigation.js';
+import { walkthrough } from '../../formal/walkthrough.js';
 import { writeOutput } from '../output.js';
 import type { CliContext } from '../types.js';
 
@@ -158,6 +159,21 @@ export function workflow(name: string, options: Map<string, string>, ctx: CliCon
     impact(root, inventory.scope.comparisonCommit, focus.change),
     focus,
   );
+  if (options.has('--walkthrough')) {
+    const brief = walkthrough(result);
+    const { instructions, ...evidence } = brief;
+    // Fence repository text as data even if a requirement contains Markdown fences.
+    const data = JSON.stringify(evidence, null, 2).replaceAll('`', '\\u0060');
+    return show(
+      brief,
+      [
+        '# HTML walkthrough brief',
+        ...instructions,
+        '## Project evidence',
+        '```json\n' + data + '\n```',
+      ].join('\n\n'),
+    );
+  }
   return show(
     result,
     [

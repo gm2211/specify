@@ -17,7 +17,8 @@ commands named specify.
    `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
 3. For a suspected bug run `investigate --deep`. Confirm intent, reproduce the failure through its
    production caller and keep a passing control. Preview `capture --input finding.json` before
-   proposing a change. Use `drift` to review changed paths.
+   proposing a change. Use `drift` to review changed paths. For offline HTML walkthroughs, run
+   `investigate --walkthrough --deep` and follow the brief.
 4. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
    requirement first, and link evidence from the production path. Run the project's tests and
    `gate`. Report proof scope, tests, assumptions and gaps separately. Preserve existing checks.

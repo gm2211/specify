@@ -123,6 +123,10 @@ counterexample through a production caller and keep a passing control. Preview
 `./specify capture --input finding.json` before writing a proposal. Review changed paths with
 `./specify drift`.
 
+For an offline HTML walkthrough, run `./specify investigate --walkthrough --deep`. Trace one user
+action through requirements, callers and counterexamples. Cite sources, distinguish declared checks
+from results and flag evidence gaps.
+
 Use `./specify guide --workflow design` to review contrasting examples, decisions and open
 questions. Save Markdown drafts with `./specify design --area <area> --change <name> --save`.
 Propose them for review before accepting an agreed revision with its decision source.

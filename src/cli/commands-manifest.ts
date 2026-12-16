@@ -425,7 +425,14 @@ export const COMMANDS: CommandDefinition[] = [
     limits: 'A lead needs independent confirmation. No test or verifier is executed.',
     failure:
       'Check the selected requirement and change. If history is unavailable, inspect the affected files directly.',
-    parameters: [...scope, ...focus],
+    parameters: [
+      ...scope,
+      ...focus,
+      flag(
+        '--walkthrough',
+        'Prepare an evidence brief for an agent to write an offline HTML walkthrough',
+      ),
+    ],
   },
   {
     name: 'capture',

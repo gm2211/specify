@@ -157,15 +157,15 @@ test('init/Release integrity: reject bad checksums, run a verified release and r
   assert.match(read(wrapper), /github.com\/gm2211\/specify\/releases\/download/);
 });
 
-test('init/Installation drift: migrate the shipped 0.13.1 Claude skill and preserve custom edits', (t) => {
+test('init/Installation drift: migrate the shipped 0.13.2 Claude skill and preserve custom edits', (t) => {
   const { root, file, read, write } = fixture(t);
   const legacy = '.claude/skills/specify-formal-properties/SKILL.md';
-  const shipped = fs.readFileSync('src/init/fixtures/legacy-0.13.1.txt', 'utf8');
+  const shipped = fs.readFileSync('src/init/fixtures/legacy-0.13.2.txt', 'utf8');
   write(legacy, shipped + 'custom');
-  assert.throws(() => planInstallation(root, '0.13.2', { tools: 'claude' }), /customized/);
+  assert.throws(() => planInstallation(root, '0.13.3', { tools: 'claude' }), /customized/);
   assert.equal(read(legacy), shipped + 'custom');
   write(legacy, shipped);
-  planInstallation(root, '0.13.2', { tools: 'claude' }).apply();
+  planInstallation(root, '0.13.3', { tools: 'claude' }).apply();
   assert.ok(!fs.existsSync(file(legacy)));
   assert.equal(read('.claude/' + skill), fs.readFileSync(skill, 'utf8'));
 });

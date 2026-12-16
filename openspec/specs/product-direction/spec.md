@@ -237,3 +237,17 @@ adoption workflow to this repository.
 
 > do it all, including the discovery and incremental adoption workflow we discussed. make sure
 > specify uses all of this on itself, get fable to review, iterate and merge
+
+### Requirement: Agent-authored walkthroughs
+
+Specify SHALL supply the evidence an agent needs to explain a system in a portable HTML walkthrough.
+The agent owns the narrative and presentation.
+
+- Formal: none (product direction)
+
+#### Scenario: Source of the decision
+
+- **WHEN** a reviewer asks where the design boundary comes from
+- **THEN** the requests of 2026-12-16 are "I would like to be able to ask an agent to produce an
+  html walkthrough of the salient designs and properties of a system (leveraging specify)" and
+  "specify itself does not need a UI"

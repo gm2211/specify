@@ -36,6 +36,7 @@ export const WORKFLOWS: Workflow[] = [
     purpose: 'Find valuable properties without assuming existing behavior is correct',
     steps: [
       'Run `specify discover` before writing files. Inspect repository instructions and map each subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan omissions manually.',
+      'For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user action, cite sources and separate declared checks from results.',
       'Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review, try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is partial, narrow the area or use `specify discover --deep`.',
       'With sanitized JSON Lines observations from the production caller, run `specify discover --observations events.jsonl` separately. Review support counts, missing cases and trace continuity. A repeated bug can look like an invariant. Check each candidate against independent intent and unseen cases.',
       'For an empty project, start from a user goal and one observable success and failure scenario. For untested code, characterize a high-risk path before refactoring it.',

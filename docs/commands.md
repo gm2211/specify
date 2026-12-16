@@ -25,31 +25,33 @@ Related commands include `specify discover`, `specify doctor`, `specify guide`,
 1. Run `specify discover` before writing files. Inspect repository instructions and map each
    subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan
    omissions manually.
-2. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
+2. For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user
+   action, cite sources and separate declared checks from results.
+3. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
    try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is
    partial, narrow the area or use `specify discover --deep`.
-3. With sanitized JSON Lines observations from the production caller, run
+4. With sanitized JSON Lines observations from the production caller, run
    `specify discover --observations events.jsonl` separately. Review support counts, missing cases
    and trace continuity. A repeated bug can look like an invariant. Check each candidate against
    independent intent and unseen cases.
-4. For an empty project, start from a user goal and one observable success and failure scenario. For
+5. For an empty project, start from a user goal and one observable success and failure scenario. For
    untested code, characterize a high-risk path before refactoring it.
-5. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
+6. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
    assumptions, model boundaries and production callers. In mixed repositories, choose the approach
    independently per subsystem.
-6. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
+7. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
    behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs,
    assertions, schemas, retries and state changes.
-7. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
+8. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
    boundary case and an independent oracle. For example, a duplicate delivery test suggests
    idempotence. Check whether the guarantee survives a process restart and whether the requirement
    actually promises that.
-8. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
+9. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
    result, intended result and any hypothetical failing result separately. Test equality and
    neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
    before promoting a hypothesis into an OpenSpec requirement.
-9. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
-   first. Keep unrelated gaps visible.
+10. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
+    first. Keep unrelated gaps visible.
 
 Related commands include `specify discover`, `specify investigate`, `specify status`,
 `specify init`, `specify audit`.
@@ -490,6 +492,7 @@ Prioritize counterexample searches using evidence, gaps and Git changes
 - `--requirement` — OpenSpec capability/requirement
 - `--test-report` — Read this native JUnit or TAP report instead of configured reports
 - `--change` — Overlay an active OpenSpec change
+- `--walkthrough` — Prepare an evidence brief for an agent to write an offline HTML walkthrough
 
 ### specify capture
 

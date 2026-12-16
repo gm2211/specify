@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.2/specify-0.13.2.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.3/specify-0.13.3.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -129,6 +129,12 @@ Run `specify impact --base origin/main` to find affected requirements and tests,
 [Bind the caller and reports](docs/impact.md) under the requirement in OpenSpec. For example,
 `- Implementation: src/orders.py` records the production path.
 
+**Ask for a [system walkthrough](docs/walkthrough.md)**
+
+> Use `specify investigate --walkthrough --deep` to write a standalone HTML walkthrough for a new
+> teammate. Follow one request through the system. Explain why the design works, show where it can
+> fail and link each promise to code and evidence.
+
 ### Enforce the agreed behavior
 
 Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
@@ -153,7 +159,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
     with:
       policy: strict
       test-reports-artifact: test-reports

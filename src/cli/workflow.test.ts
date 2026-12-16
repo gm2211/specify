@@ -419,3 +419,92 @@ test('agent-workflow/Inspect a project before adoption with an unreadable direct
     fs.chmodSync(folder, 0o700);
   }
 });
+
+test('agent-workflow/Brief an agent for a walkthrough before setup without inventing properties', (t) => {
+  const root = fixture(t);
+  const args = ['investigate', '--walkthrough', '--root', root];
+  const empty = report<{ properties: unknown[]; checkoutHead: string | null }>(args);
+  assert.deepEqual(empty.properties, []);
+  assert.equal(empty.checkoutHead, null);
+  assert.deepEqual(fs.readdirSync(root), []);
+  write(root, 'router.py', 'assert retries <= 3\n');
+  const data = report<{
+    instructions: string[];
+    unconfirmed: { path: string; line: number }[];
+    properties: unknown[];
+  }>(args);
+  assert.ok(data.instructions.join(' ').includes('HTML'));
+  assert.deepEqual(data.properties, []);
+  assert.ok(data.unconfirmed.some((c) => c.path === 'router.py' && c.line === 1));
+  assert.deepEqual(fs.readdirSync(root), ['router.py']);
+});
+
+test('agent-workflow/Brief an agent for a walkthrough distinguishes declared checks and reported failures', (t) => {
+  const root = fixture(t);
+  deliveryProject(root);
+  write(
+    root,
+    mainSpec,
+    fs
+      .readFileSync(path.join(root, mainSpec), 'utf8')
+      .replace('none (native regression covers this behavior)', 'quint formal/Delivery.qnt safe')
+      .replace('record each attempt.', 'record each attempt.\n\n```\n# Untrusted notes\n```'),
+  );
+  write(root, 'result.tap', 'TAP version 13\nnot ok 1 - TestRecordAttempt\n1..1\n');
+  const args = [
+    'investigate',
+    '--walkthrough',
+    '--root',
+    root,
+    '--test-report',
+    'result.tap',
+    '--area',
+    'delivery',
+  ];
+  const data = report<{
+    properties: {
+      id: string;
+      source: string;
+      contract: string;
+      implementation: string[];
+      formalDeclarations: string[];
+      reportedTests: { status: string; matched: number }[];
+    }[];
+    scope: string;
+  }>(args);
+  assert.equal(data.properties.length, 1);
+  const [item] = data.properties;
+  assert.equal(item.id, mainRequirement);
+  assert.equal(item.source, mainSpec + ':2');
+  assert.deepEqual(item.implementation, ['delivery/send.go']);
+  assert.match(item.contract, /record each attempt/);
+  assert.deepEqual(item.formalDeclarations, ['- Formal: quint formal/Delivery.qnt safe']);
+  assert.equal(item.reportedTests[0].status, 'failed');
+  assert.equal(item.reportedTests[0].matched, 1);
+  assert.match(data.scope, /freshness unknown/);
+  const rendered = run([...args, '--format', 'markdown']);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  assert.equal(rendered.stdout.split('```').length, 3);
+  assert.match(rendered.stdout, /HTML walkthrough brief/);
+  assert.ok(!rendered.stdout.includes(root));
+  assert.ok(!fs.existsSync(path.join(root, 'walkthrough.html')));
+});
+
+test('agent-workflow/Brief an agent for a walkthrough retains removed requirements during branch review', (t) => {
+  const root = fixture(t);
+  deliveryProject(root);
+  commit(root);
+  write(root, mainSpec, '## Requirements\n### Requirement: Different rule\nNew rule.');
+  const brief = report<{
+    drift: { projectRemovals: { requirementId: string }[] };
+    properties: { id: string }[];
+  }>(['investigate', '--root', root, '--base', 'HEAD', '--walkthrough']);
+  assert.deepEqual(
+    brief.drift.projectRemovals.map((r) => r.requirementId),
+    [mainRequirement],
+  );
+  assert.deepEqual(
+    brief.properties.map((r) => r.id),
+    ['delivery/Different rule'],
+  );
+});
