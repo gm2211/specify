@@ -107,17 +107,25 @@ fi"#,
 }
 #[test]
 fn gate_checks_bound_evidence() {
-    let dir = project("- Formal: none (test fixture)\n- Evidence: conform rules.json events.jsonl");
+    let dir = project(
+        "- Formal: none (test fixture)\n- Evidence: conform rules.json events.jsonl\n- Verify: test behavior",
+    );
     let root = dir.path();
     fs::write(
         root.join("rules.json"),
         r#"[{"operation":"check","requirement":"sample/Safety","expect":{"output.ok":true}}]"#,
     )
     .unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
     run("lock", root, &json!({})).unwrap();
     for ok in [true, false] {
         fs::write(root.join("events.jsonl"),json!({"operation":"check","requirement":"sample/Safety","input":{},"output":{"ok":ok}}).to_string()).unwrap();
-        let (v, exit) = run("gate", root, &json!({"policy":"strict"})).unwrap();
+        let (v, exit) = run(
+            "gate",
+            root,
+            &json!({"policy":"strict","test-report":"tests.tap"}),
+        )
+        .unwrap();
         assert_eq!(exit, (!ok) as i32, "{v}");
         assert_eq!(v["evidence"][0]["valid"], ok, "{v}");
     }
@@ -170,7 +178,21 @@ fn report_failure_beats_pass_and_skips() {
     let links = [json!({"test":"name","requirementId":"sample/Safety"})];
     let v = verify(root, &links, &[json!("report.tap"), json!("report.xml")]);
     assert_eq!(v[0]["status"], "failed");
-    assert_eq!(v[0]["matched"], 3)
+    assert_eq!(v[0]["matched"], 3);
+    assert_eq!(
+        verify(root, &links, &[json!("absent.tap")])[0]["status"],
+        "no-report"
+    );
+    fs::write(root.join("report.tap"), "ok 1 - unrelated\n").unwrap();
+    assert_eq!(
+        verify(root, &links, &[json!("report.tap")])[0]["status"],
+        "missing"
+    );
+    fs::write(root.join("report.tap"), "ok 1 - a longer name\n").unwrap();
+    assert_eq!(
+        verify(root, &links, &[json!("report.tap")])[0]["status"],
+        "passed"
+    );
 }
 #[test]
 #[cfg(unix)]
@@ -203,8 +225,18 @@ fn gate_cache_tracks_models_and_filters_failed_runs() {
         root,
         r#"case "$*" in
     --version) echo 'quint fixture' ;;
-    *broken*) echo '[State 1]'; echo 'value = 1'; echo '[violation] Found an issue'; exit 1 ;;
-    *) if test -f fail; then exit 2; fi; echo '[ok] No violation found' ;;
+    *broken*)
+        touch before-started
+        echo '[State 1]'; echo 'value = 1'; echo '[violation] Found an issue'; exit 1 ;;
+    *)
+        if test -f fail; then exit 2; fi
+        attempts=0
+        until test -f before-started; do
+            attempts=$((attempts + 1))
+            test "$attempts" -lt 100 || exit 2
+            sleep 0.02
+        done
+        echo '[ok] No violation found' ;;
 esac"#,
     );
     run("lock", root, &json!({})).unwrap();
@@ -213,6 +245,8 @@ esac"#,
         let (v, status) = run("gate", root, &opts).unwrap();
         assert_eq!(status, 0, "{v}");
         assert_eq!(v["cachedChecks"], n);
+        assert_eq!(v["results"][0]["check"]["expect"], "holds");
+        assert_eq!(v["results"][1]["check"]["expect"], "fails");
         assert_eq!(v["results"][1]["outcome"]["trace"], "[State 1]\nvalue = 1");
     }
     fs::write(root.join("dependency.qnt"), "module Other {}").unwrap();
@@ -316,4 +350,236 @@ printf '{"severity":"information","data":"%s{\\"theorem\\":\\"Proof.ok\\",\\"sta
             .0["results"][0]["outcome"]["status"],
         "error"
     )
+}
+
+#[test]
+fn gate_requires_before_model() {
+    let dir = project("- Formal: quint model.qnt safe");
+    let (v, _) = run("gate", dir.path(), &json!({})).unwrap();
+    assert!(arr(&v["findings"]).iter().any(|f| {
+        f["rule"] == "no-before"
+            && f["requirementId"] == "sample/Safety"
+            && s(&f["message"]).contains("safe has no expect=fails link")
+    }));
+}
+
+#[test]
+fn gate_detects_stale_lock() {
+    let dir = project(
+        "- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4\n- Verify: test behavior",
+    );
+    let root = dir.path();
+    let model = root.join("model.qnt");
+    fs::write(
+        &model,
+        "module Model {\n  val safe = and {\n    true,\n\n    true\n  }\n}",
+    )
+    .unwrap();
+    let gate = || {
+        run("gate", root, &json!({"quint-bin": "./missing-tool"}))
+            .unwrap()
+            .0
+    };
+    assert_eq!(gate()["lock"]["status"], "missing");
+    run("lock", root, &json!({})).unwrap();
+    let first = parse(&read(root.join(LOCK)).unwrap()).unwrap();
+    assert_eq!(gate()["lock"]["status"], "ok");
+    fs::write(
+        &model,
+        "module Model {\n  val safe = and {\n    true,\n\n    false\n  }\n}",
+    )
+    .unwrap();
+    assert_eq!(gate()["lock"]["status"], "stale");
+    run("lock", root, &json!({})).unwrap();
+    let second = parse(&read(root.join(LOCK)).unwrap()).unwrap();
+    let definition =
+        |lock: &Value| lock["requirements"]["sample/Safety"]["links"][0]["definition"].clone();
+    assert!(definition(&first).is_string());
+    assert_ne!(definition(&first), definition(&second));
+}
+
+#[cfg(unix)]
+fn commit_fixture(root: &Path) {
+    for args in [
+        &["init", "-q"][..],
+        &["add", "."],
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+    ] {
+        let output = std::process::Command::new("git")
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn gate_requires_delta_for_weakening() {
+    let dir = project(
+        "- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4\n- Verify: test behavior",
+    );
+    let root = dir.path();
+    fs::write(root.join("model.qnt"), "module Model { val safe = true }").unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    commit_fixture(root);
+    fs::write(
+        root.join("openspec/specs/sample/spec.md"),
+        "### Requirement: Safety\n- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4 expect=fails\n- Verify: test behavior\n",
+    ).unwrap();
+    let model = fixture(root, "echo '[violation] Found an issue'; exit 1");
+    run("lock", root, &json!({})).unwrap();
+    let opts = json!({"policy": "strict", "quint-bin":model, "test-report":"tests.tap"});
+    for covered in [false, true] {
+        if covered {
+            let delta = root.join("openspec/changes/fix/specs/sample");
+            fs::create_dir_all(&delta).unwrap();
+            fs::write(delta.join("spec.md"), "## MODIFIED Requirements\n\n### Requirement: Safety\n- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4 expect=fails\n- Verify: test behavior\n").unwrap();
+        }
+        let (v, code) = run("gate", root, &opts).unwrap();
+        assert_eq!(code, i32::from(!covered), "{v}");
+        assert!(
+            arr(&v["lock"]["weakenings"])
+                .iter()
+                .any(|w| w["kind"] == "expect-flipped" && w["covered"] == covered),
+            "{v}"
+        );
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn gate_checks_active_change() {
+    let dir = project("- Formal: none (fixture)\n- Verify: test behavior");
+    let root = dir.path();
+    let delta = root.join("openspec/changes/proposal/specs/sample");
+    fs::create_dir_all(&delta).unwrap();
+    fs::write(delta.join("spec.md"), "## ADDED Requirements\n\n### Requirement: Pending\n- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4 expect=fails\n- Verify: test behavior\n").unwrap();
+    fs::write(root.join("model.qnt"), "module Model {}").unwrap();
+    let tool = fixture(root, "echo '[violation] Found an issue'; exit 1");
+    let (v, _) = run("gate", root, &json!({"quint-bin":tool})).unwrap();
+    assert_eq!(v["results"][0]["change"], "proposal", "{v}");
+    assert_eq!(v["results"][0]["requirementId"], "sample/Pending", "{v}");
+    assert_eq!(v["results"][0]["ok"], true, "{v}");
+}
+
+#[test]
+#[cfg(unix)]
+fn gate_changed_only_checks() {
+    let dir = project(
+        "- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4 expect=fails\n- Formal: verus lib.rs\n- Verify: test behavior",
+    );
+    let root = dir.path();
+    fs::write(root.join("model.qnt"), "module Model {}").unwrap();
+    fs::write(root.join("lib.rs"), "pub fn check() {}").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    commit_fixture(root);
+    let tool = fixture(root, "echo '[violation] Found an issue'; exit 1");
+    let opts = json!({"changed":true,"quint-bin":tool,"verus-bin":"./missing-tool"});
+    let (v, _) = run("gate", root, &opts).unwrap();
+    assert_eq!(v["skippedChecks"], 1);
+    assert_eq!(v["results"][0]["check"]["tool"], "verus");
+    assert_eq!(v["lock"]["status"], "ok");
+    fs::write(root.join("model.qnt"), "module Changed {}").unwrap();
+    let (v, _) = run("gate", root, &opts).unwrap();
+    assert_eq!(v["skippedChecks"], 0);
+    assert_eq!(v["results"][0]["check"]["tool"], "quint");
+    assert_eq!(v["lock"]["status"], "stale");
+}
+
+#[test]
+#[cfg(unix)]
+fn gate_reports_counterexample() {
+    let dir = project(
+        "- Formal: quint model.qnt safe mode=simulate samples=1 seed=3 max-steps=4\n- Formal: quint model.qnt safe main=broken mode=simulate samples=1 seed=3 max-steps=4 expect=fails\n- Verify: test behavior",
+    );
+    let root = dir.path();
+    fs::write(root.join("model.qnt"), "module Model {}").unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
+    let tool = fixture(
+        root,
+        "echo '[State 1]'; echo 'value = 1'; echo '[violation] Found an issue'; exit 1",
+    );
+    run("lock", root, &json!({})).unwrap();
+    let mut opts = json!({"quint-bin":tool,"test-report":"tests.tap"});
+    let (v, code) = run("gate", root, &opts).unwrap();
+    assert_eq!(code, 1);
+    assert_eq!(v["results"][0]["outcome"]["trace"], "[State 1]\nvalue = 1");
+    opts["format"] = json!("text");
+    let (v, _) = run("gate", root, &opts).unwrap();
+    let text = s(&v);
+    assert!(
+        text.contains("| Requirement | Model | Before model | Test |"),
+        "{text}"
+    );
+    assert!(
+        text.contains("| sample/Safety | 0/1 ✗ | 1/1 ✓ | 1/1 ✓ |"),
+        "{text}"
+    );
+    assert_eq!(text.matches("| sample/Safety |").count(), 1);
+    assert!(text.contains("[State 1]\n      value = 1"), "{text}");
+    assert!(
+        text.contains("Model results cover the linked properties only."),
+        "{text}"
+    );
+}
+
+#[test]
+#[cfg(unix)]
+fn gate_exports_deterministic_traces() {
+    let dir = project(
+        "- Formal: quint model.qnt safe main=Current\n- Formal: quint model.qnt safe main=Before expect=fails",
+    );
+    let root = dir.path();
+    fs::write(
+        root.join("model.qnt"),
+        "module Current {}\nmodule Before {}",
+    )
+    .unwrap();
+    let tool = fixture(
+        root,
+        r##"test "$1" = run || exit 2
+while test "$#" -gt 0; do
+    case "$1" in
+        --seed) seed="$2" ;;
+        --out-itf) path="$2" ;;
+    esac
+    shift
+done
+test "$seed" = 7 && test -n "$path" || exit 2
+dir=${path%/*}
+printf '{"#meta":{"timestamp":"%s"},"states":[{"value":1}]}\n' "$(cat stamp)" > "$dir/trace-0.itf.json""##,
+    );
+    let opts = json!({"quint-bin":tool,"seed":"7","traces":"1"});
+    let path = root.join("formal/traces/Current/trace-0.itf.json");
+    let export = |stamp| {
+        fs::write(root.join("stamp"), stamp).unwrap();
+        let (v, code) = run("trace export", root, &opts).unwrap();
+        assert_eq!(code, 0, "{v}");
+        assert_eq!(arr(&v["models"]).len(), 1, "{v}");
+        assert!(!root.join("formal/traces/Before").exists());
+        read(&path).unwrap()
+    };
+    let first = export("one");
+    assert_eq!(first, export("two"));
+    assert!(!first.contains("timestamp"));
 }

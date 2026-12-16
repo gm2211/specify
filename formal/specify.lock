@@ -589,29 +589,53 @@
     },
     "ci-workflow/Base ref and test reports": {
       "intent": "80903c5423d25150",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Base ref and test reports",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "ci-workflow/Checksum-pinned tools": {
       "intent": "6996d0a5659bc5c8",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Checksum-pinned tools",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "ci-workflow/Gate result cache": {
       "intent": "f03c49e748df5afa",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Gate result cache",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "ci-workflow/Lean projects": {
       "intent": "6596b98776b24077",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Lean projects",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -639,14 +663,24 @@
     },
     "ci-workflow/Opt-in pull request comment": {
       "intent": "17cb2d5029bf42cf",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Opt-in pull request comment",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "ci-workflow/Release tarballs": {
       "intent": "64fb8f006377cc89",
-      "tests": [],
+      "tests": [
+        "ci-workflow/Release tarballs",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Dependency .github/workflows/release.yml 02aa33b26373a5001a34b1827889aaf4c076ca9f21258a7bd52ed27285db1b86",
         "Implementation Cargo.toml",
@@ -659,14 +693,24 @@
     },
     "ci-workflow/Results in the job summary": {
       "intent": "647bfc69cc90e750",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Results in the job summary",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "ci-workflow/Reusable workflow": {
       "intent": "7231e28cba12a463",
-      "tests": [],
+      "tests": [
+        "ci-workflow/Reusable workflow",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation examples/linked-tools.rs",
         "receipt: reports/receipt.json"
@@ -760,7 +804,12 @@
     },
     "formal-check/Caller-owned tools": {
       "intent": "704629178a927f7e",
-      "tests": [],
+      "tests": [
+        "formal-check/Verus process exit",
+        "missing_quint_is_unavailable",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/runner.rs",
         "receipt: reports/receipt.json"
@@ -770,8 +819,14 @@
     },
     "formal-check/Evidence boundary": {
       "intent": "86abba5c7af67831",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "evidence_scope_matches_the_selected_links",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -806,7 +861,12 @@
     },
     "formal-check/Formal lines link checks to requirements": {
       "intent": "d216b107d11bbbbe",
-      "tests": [],
+      "tests": [
+        "formal-check/OpenSpec change overlay",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
       "bindings": [
         "Implementation src/checks.rs",
         "Implementation src/spec.rs",
@@ -817,14 +877,25 @@
     },
     "formal-check/Invariant and temporal Quint properties": {
       "intent": "2608b25f8b0717cd",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "TLC temporal checks",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "formal-check/Lean theorems": {
       "intent": "cf01178dd25dfdbb",
-      "tests": [],
+      "tests": [
+        "checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/adapters.rs",
         "receipt: reports/receipt.json"
@@ -905,7 +976,12 @@
     },
     "formal-check/Rust verification": {
       "intent": "5bc4baa1bbefec52",
-      "tests": [],
+      "tests": [
+        "checks::tests::verus_rejects_exclusions_and_external_inputs_before_spawn",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "verus_rejects_an_empty_verification"
+      ],
       "bindings": [
         "Implementation src/checks/adapters/proofs.rs",
         "receipt: reports/receipt.json"
@@ -915,7 +991,12 @@
     },
     "formal-check/TypeScript verification": {
       "intent": "034025ad68d79d5c",
-      "tests": [],
+      "tests": [
+        "checks::tests::lemmascript_rejects_classes_and_bypass_directives",
+        "lemmascript_requires_dafny",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/adapters/proofs.rs",
         "receipt: reports/receipt.json"
@@ -925,7 +1006,11 @@
     },
     "gate/Active changes are checked": {
       "intent": "ba2a33f81a8ae682",
-      "tests": [],
+      "tests": [
+        "gate_checks_active_change",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Caller src/main.rs",
         "Implementation src/checks.rs",
@@ -936,37 +1021,69 @@
     },
     "gate/Before models are required": {
       "intent": "6fe2042db03ca463",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "gate_requires_before_model",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Changed-only runs": {
       "intent": "afc21d595409445d",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "gate_changed_only_checks",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Checks run concurrently": {
       "intent": "0bbca0656eec78a3",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "gate_cache_tracks_models_and_filters_failed_runs",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Counterexamples are shown": {
       "intent": "61a570ed5a9f6aff",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "gate_reports_counterexample",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "gate/Coverage policy": {
-      "intent": "a1a21ee32d81432d",
-      "tests": [],
+      "intent": "b3ac76e81996d2fd",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "waiver_evidence"
+      ],
       "bindings": [
         "Implementation src/checks.rs",
+        "Implementation src/checks/lock.rs",
+        "Implementation src/checks/report.rs",
+        "Implementation src/spec.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -974,7 +1091,11 @@
     },
     "gate/Drift lock": {
       "intent": "ef8067da2814c043",
-      "tests": [],
+      "tests": [
+        "gate_detects_stale_lock",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/lock.rs",
         "receipt: reports/receipt.json"
@@ -984,7 +1105,11 @@
     },
     "gate/Hook mode": {
       "intent": "1ac7d7811f4f580e",
-      "tests": [],
+      "tests": [
+        "gate_hook_exit_contract",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/main.rs",
         "receipt: reports/receipt.json"
@@ -994,7 +1119,11 @@
     },
     "gate/Passing checks are cached": {
       "intent": "30022ca82ee2fe10",
-      "tests": [],
+      "tests": [
+        "gate_cache_tracks_models_and_filters_failed_runs",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/runner.rs",
         "receipt: reports/receipt.json"
@@ -1036,7 +1165,11 @@
     },
     "gate/Trace export": {
       "intent": "2a5896611ef7c5f7",
-      "tests": [],
+      "tests": [
+        "gate_exports_deterministic_traces",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/report.rs",
         "receipt: reports/receipt.json"
@@ -1046,7 +1179,11 @@
     },
     "gate/Traceability report": {
       "intent": "dcb1db5d2fcc9c5e",
-      "tests": [],
+      "tests": [
+        "gate_reports_counterexample",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/checks/report.rs",
         "Implementation src/main.rs",
@@ -1057,7 +1194,11 @@
     },
     "gate/Verify links read test reports": {
       "intent": "f3dbdb7b58afc501",
-      "tests": [],
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "report_failure_beats_pass_and_skips"
+      ],
       "bindings": [
         "Implementation src/checks/evidence.rs",
         "receipt: reports/receipt.json"
@@ -1067,8 +1208,14 @@
     },
     "gate/Weakening needs a change proposal": {
       "intent": "a162e10ba54a94f2",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "gate_requires_delta_for_weakening",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1121,8 +1268,14 @@
     },
     "init/Agent Stop hook": {
       "intent": "40d37b1d2fed64e8",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "init/Portable bootstrap",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1141,8 +1294,14 @@
     },
     "init/Formal folder": {
       "intent": "d6d0fea6dc5e88e1",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "init/Portable bootstrap",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1182,7 +1341,11 @@
     },
     "init/Pre-push hook": {
       "intent": "31fcfacf0bdb8b6a",
-      "tests": [],
+      "tests": [
+        "init/Portable bootstrap",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/actions/install.rs",
         "receipt: reports/receipt.json"
@@ -1192,7 +1355,12 @@
     },
     "init/Set up OpenSpec": {
       "intent": "1489f93b69b53604",
-      "tests": [],
+      "tests": [
+        "actions::tests::openspec_setup_preserves_existing_project",
+        "actions::tests::setup_failure_does_not_apply_installation",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
         "Implementation src/main.rs",
         "receipt: reports/receipt.json"
@@ -1251,72 +1419,138 @@
     },
     "product-direction/Agent feedback": {
       "intent": "db469d0e310fc567",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "feedback_issue",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Agent independent adoption": {
       "intent": "b5ea942ec1eecf4b",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "agent-workflow/Capture a candidate and inspect native regression evidence",
+        "agent-workflow/Inspect a project before adoption",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Agent led feature design": {
       "intent": "fc9315fccb3b8209",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "feature-design/Design iterations preserve history and evidence through acceptance",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Agent-authored walkthroughs": {
       "intent": "4770f7d41913f9fd",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "agent-workflow/Brief an agent for a walkthrough",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Check production behavior": {
       "intent": "ac34c4fc58efa62f",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "mutation/Caller mutation evidence",
+        "observations/Observed conformance",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Continuous discovery and incremental adoption": {
       "intent": "832bcc2976ceaff6",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "adoption/Incremental coverage",
+        "discovery ranks inferred properties and distinguishes evidence across subsystems",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Encode properties formally": {
       "intent": "57434ee0ec44c3bf",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "agent-workflow/Capture a candidate with a falsifiable formal model",
+        "gate_requires_before_model",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Enforce spec-driven development": {
-      "intent": "0606197ea237b1bb",
-      "tests": [],
-      "bindings": [],
+      "intent": "ca286eb180687fab",
+      "tests": [
+        "gate_requires_delta_for_weakening",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "waiver_evidence"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Language-independent self-verification": {
       "intent": "e0528d60782ca696",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Local and CI checks agree",
+        "formal-check/Architecture checks",
+        "gate/Rust trace replay",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Native Rust implementation": {
       "intent": "10c224ced0e08592",
-      "tests": [],
+      "tests": [
+        "formal-check/Verus process exit",
+        "gate_hook_exit_contract",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
       "bindings": [
-        "Dependency Cargo.lock f7bb19a7ccf6019b13f4d8da9af0aff4ed319a78b3969313c7578a62820f354f",
+        "Dependency Cargo.lock e63e86fe1450a7ebc024f1d93cea3358138b16d52c39b044227b43f972e71631",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1328,15 +1562,30 @@
     },
     "product-direction/OpenSpec formal companion": {
       "intent": "598d693d82a17827",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "adoption/Greenfield",
+        "init/Portable bootstrap",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Proof review and conformance": {
       "intent": "bdf6913d17636187",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "formal-check/Approved theorem comparison",
+        "formal-check/Mutation controls",
+        "gate/Rust trace replay",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1355,15 +1604,29 @@
     },
     "product-direction/Results visible in a UI": {
       "intent": "94d318139c65e122",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "ci-workflow/Results in the job summary",
+        "gate_reports_counterexample",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
     "product-direction/Same setup across projects": {
       "intent": "40809d11e2622670",
-      "tests": [],
-      "bindings": [],
+      "tests": [
+        "init/Release integrity",
+        "init/Upgrade safety",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },

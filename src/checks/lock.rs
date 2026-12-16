@@ -153,7 +153,10 @@ pub fn build_lock(root: &Path, scan: &Value) -> Result<Value, String> {
         if !links.is_empty() {
             req[s(id)] = json!({"links":links})
         } else if let Some(w) = own(&scan["waivers"], id).next() {
-            req[s(id)] = json!({"waived":w["reason"]})
+            req[s(id)] = json!({"waived":w["reason"]});
+            if let Some(exemption) = own(&scan["exemptions"], id).next() {
+                req[s(id)]["unverified"] = exemption["reason"].clone();
+            }
         }
     }
     Ok(json!({"version":2,"requirements":req,"review":review}))

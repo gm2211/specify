@@ -309,6 +309,7 @@ fn status(scan: &Value, tests: &[Value], policy: &[Value], o: &Value) -> Vec<Val
     "tests": tests,
     "links": links,
     "waivers": own(&scan["waivers"],id).collect::<Vec<_>>(),
+    "unverified": own(&scan["exemptions"],id).collect::<Vec<_>>(),
     "gaps": gaps})
         })
         .collect()

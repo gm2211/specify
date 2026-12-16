@@ -28,6 +28,9 @@ do it".
 - **WHEN** a user wants requirements with formal checks in a new repository
 - **THEN** they run `specify init` and add `Formal:` lines under OpenSpec requirements
 
+- Verify: test adoption/Greenfield
+- Verify: test init/Portable bootstrap
+
 ### Requirement: Enforce spec-driven development
 
 Specify SHALL enforce spec-driven development rather than only report on it: one gate covers the
@@ -36,6 +39,8 @@ project's test reports and MUST NOT run application tests. New projects start `s
 ones start `incremental` unless a prior configuration is present.
 
 - Formal: none (product decision)
+- Verify: test gate_requires_delta_for_weakening
+- Verify: test waiver_evidence
 
 #### Scenario: Source of the decision
 
@@ -44,6 +49,17 @@ ones start `incremental` unless a prior configuration is present.
   how we could turn this more and more into something of a useful companion to enforce
   spec-driven-development and formal validation", followed by "implement plan" in reply to the
   roadmap that recommended reading test reports without running tests, and strict for new projects
+
+#### Scenario: Verification exemptions
+
+- **WHEN** an agent adds an exemption and regenerates the lock in its own change
+- **THEN** the strict gate rejects the change against the protected target
+
+Source (2026-12-16), on preventing agents from introducing their own exemptions
+
+> do it
+
+> why not fix and ship 202 instead of replacement
 
 #### Scenario: Agent weakens a property
 
@@ -59,6 +75,8 @@ Source (2026-10-03): "also I wanted it to be a companion that helped encode prop
 validation languages like quint.sh or Lean".
 
 - Formal: none (product decision)
+- Verify: test agent-workflow/Capture a candidate with a falsifiable formal model
+- Verify: test gate_requires_before_model
 
 #### Scenario: Agent adds a property
 
@@ -75,6 +93,8 @@ Source (2026-11-04): "how do I replicate this setup across all projects". Delive
 name `specify` belongs to someone else.
 
 - Formal: none (product decision)
+- Verify: test init/Upgrade safety
+- Verify: test init/Release integrity
 
 #### Scenario: Version bump
 
@@ -97,6 +117,9 @@ summary is the shared view for now.
 - **WHEN** a user runs `specify gate --format text` or opens the CI job summary
 - **THEN** they see one row per requirement
 
+- Verify: test ci-workflow/Results in the job summary
+- Verify: test gate_reports_counterexample
+
 ### Requirement: Language-independent self-verification
 
 Specify SHALL run its strict gate on itself with every supported tool. Projects in any language
@@ -118,6 +141,10 @@ including verus and ael - though it must work with any language"
 - **WHEN** a Python project links only Quint and a passing pytest JUnit report
 - **THEN** the gate can pass without Rust, Verus, AEL, Lean or LemmaScript
 
+- Verify: test ci-workflow/Local and CI checks agree
+- Verify: test gate/Rust trace replay
+- Verify: test formal-check/Architecture checks
+
 ### Requirement: Proof review and conformance
 
 Specify SHALL support approved Lean statements, witnesses, mutation controls, advisory claim review
@@ -127,6 +154,9 @@ application language.
 Source (2026-12-16, approving the five proposed integrations) "do it".
 
 - Formal: none (product decision)
+- Verify: test formal-check/Approved theorem comparison
+- Verify: test formal-check/Mutation controls
+- Verify: test gate/Rust trace replay
 
 #### Scenario: Other languages
 
@@ -139,6 +169,8 @@ Specify SHALL let agents investigate behavioral bugs and propose reviewable requ
 checks and native regressions.
 
 - Formal: none (product direction)
+- Verify: test agent-workflow/Inspect a project before adoption
+- Verify: test agent-workflow/Capture a candidate and inspect native regression evidence
 
 #### Scenario: Incremental adoption
 
@@ -189,6 +221,8 @@ Specify SHALL help teams discover candidate properties, review them against inte
 observed behavior of real callers. It SHALL keep the limits of that evidence visible.
 
 - Formal: none (product decision)
+- Verify: test observations/Observed conformance
+- Verify: test mutation/Caller mutation evidence
 
 #### Scenario: Research questions
 
@@ -204,6 +238,7 @@ Specify SHALL help agents discover existing practices, investigate invariants an
 readable feature behavior across languages.
 
 - Formal: none (product decision)
+- Verify: test feature-design/Design iterations preserve history and evidence through acceptance
 
 #### Scenario: Feature conversation
 
@@ -221,6 +256,8 @@ Specify SHALL guide agents across project maturity levels, keep discovery curren
 adoption workflow to this repository.
 
 - Formal: none (product direction)
+- Verify: test adoption/Incremental coverage
+- Verify: test discovery ranks inferred properties and distinguishes evidence across subsystems
 
 #### Scenario: Adoption decisions
 
@@ -244,6 +281,7 @@ Specify SHALL supply the evidence an agent needs to explain a system in a portab
 The agent owns the narrative and presentation.
 
 - Formal: none (product direction)
+- Verify: test agent-workflow/Brief an agent for a walkthrough
 
 #### Scenario: Source of the decision
 
@@ -272,6 +310,9 @@ Source (2026-12-16)
 - **WHEN** a project runs the native CLI with its existing requirements and reports
 - **THEN** the CLI preserves command names, output formats, evidence rules and exit statuses
 
+- Verify: test formal-check/Verus process exit
+- Verify: test gate_hook_exit_contract
+
 ### Requirement: Agent feedback
 
 Specify SHALL invite agents to share feedback through GitHub issues.
@@ -289,3 +330,5 @@ Source (2026-12-16)
 
 - **WHEN** an agent reads the general guide
 - **THEN** it can find the feedback command and learn what to report
+
+- Verify: test feedback_issue

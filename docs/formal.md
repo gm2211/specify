@@ -175,13 +175,13 @@ each active OpenSpec change. The policy in `formal/specify.json` controls enforc
 { "policy": "strict", "testReports": ["reports/junit.xml"] }
 ```
 
-| Rule                 | Fails when                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| Coverage             | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
-| Before models        | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
-| Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red          |
-| Bound evidence       | A declared path is missing, a linked evidence check fails or the configured receipt is stale |
-| Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal  |
+| Rule           | Fails when                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| Coverage       | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
+| Before models  | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
+| Test evidence  | A requirement lacks a selector or approved exemption, or its test is missing, skipped or red |
+| Bound evidence | A declared path is missing, a linked evidence check fails or the configured receipt is stale |
+| Drift lock     | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal  |
 
 Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
 rules produce warnings. Failed formal checks and malformed links block all policies. Under
@@ -209,8 +209,23 @@ specify gate --jobs 2                      # checks run at once (default 1)
 Not every requirement should be modeled. Say so explicitly, with a reason:
 
 ```markdown
-- Formal: none (pure input/output, covered by tests)
+- Formal: none (pure input/output)
+- Verify: test rejects duplicate delivery
 ```
+
+Since 0.13.6, strict mode requires a passing named test even when modeling is waived. To migrate,
+run `specify status`, link real JUnit or TAP cases, add missing tests, and include the matching
+OpenSpec delta before refreshing the lock. Incremental projects can retire existing baseline
+findings over time. Do not expand the baseline to silence new findings.
+
+A previously reviewed `Verify: none (reason)` on a waived requirement is **unverified**. It cannot
+accompany tests or model links. Strict and incremental gates reject new exemptions, including active
+changes. The target's v2 lock must already contain the same exemption, modeling waiver, intent and
+reviewed inputs. A proposal and a regenerated local lock cannot authorize it.
+
+Run CI with a protected target revision as `--base` and enforce the gate independently of the
+author. The local default `HEAD` checks working changes only. Git history alone does not identify a
+human reviewer. If no trusted exemption exists, supply test evidence.
 
 ### Verify lines and test reports
 
@@ -314,14 +329,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.5 # keep equal to the tag above
+      specify-ref: v0.13.6 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -333,12 +348,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.6
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -365,7 +380,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.6
     with: { test-reports-artifact: test-reports }
 ```
 

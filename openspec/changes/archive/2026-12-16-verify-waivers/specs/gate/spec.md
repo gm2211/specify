@@ -1,0 +1,243 @@
+## MODIFIED Requirements
+
+### Requirement: Coverage policy
+
+The gate SHALL report a finding for every requirement that has neither a `Formal:` link nor a
+`Formal: none (<reason>)` waiver, and for every requirement that has both. A waiver without a reason
+SHALL be an invalid line.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test waiver_evidence
+- Test-source: tests/cli.rs
+- Implementation: src/spec.rs
+- Implementation: src/checks/lock.rs
+- Implementation: src/checks/report.rs
+- Implementation: src/checks.rs
+
+#### Scenario: Unlinked requirement under the strict policy
+
+- **WHEN** a requirement has no `Formal:` line and the policy is `strict`
+- **THEN** the gate fails and names the requirement
+
+#### Scenario: Waived requirement under the strict policy
+
+- **WHEN** a requirement carries `Formal: none (reason)`
+- **THEN** the gate requires a passing `Verify: test` link or a previously authorized
+  `Verify: none (reason)` waiver
+- **AND** the gate counts requirements with `Verify: none (reason)` as unverified
+
+#### Scenario: No self-approval
+
+- **WHEN** a strict or incremental gate encounters a verification exemption
+- **THEN** it accepts only a sole exemption on a waived main requirement with identical waiver,
+  reason, intent and reviewed inputs in the target lock, even if test execution is skipped
+- **AND** it rejects new exemptions in active changes and reports missing approvals in warn mode
+
+### Requirement: Before models are required
+
+For every Quint property a requirement expects to hold, the gate SHALL report a finding unless the
+same requirement links the same property with `expect=fails`.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_requires_before_model
+
+#### Scenario: Property that cannot be shown to fail
+
+- **WHEN** a requirement links `safe` with `expect=holds` only
+- **THEN** the gate reports that `safe` has no `expect=fails` link
+
+### Requirement: Verify links read test reports
+
+A `Verify: test <name>` line SHALL pass only when the project's test reports (JUnit XML or TAP, from
+`testReports` or `--test-report`) hold a test case whose name contains `<name>`, with at least one
+match passed and none failed. Every requirement with a formal link SHALL have a `Verify:` line.
+Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of the verdict.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test report_failure_beats_pass_and_skips
+
+#### Scenario: Linked test is missing
+
+- **WHEN** no test case in the reports matches a `Verify:` name
+- **THEN** that link is reported as `missing`
+
+#### Scenario: No report
+
+- **WHEN** no configured report file exists
+- **THEN** every `Verify:` link is reported as `no-report`
+
+- Implementation: src/checks/evidence.rs
+
+### Requirement: Drift lock
+
+`specify lock` SHALL record each main requirement's waiver or links, expectations and hashes in
+`formal/specify.lock`. Hash whole Quint definitions through nested declarations and blank lines,
+whole Lean files (the approved file for comparisons), linked Rust and TypeScript files, mutation
+recipes and the AEL configuration. The gate SHALL report missing or stale locks.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/checks/lock.rs
+
+#### Scenario: Edit after a blank line
+
+- **WHEN** a property's definition has several paragraphs and only a later paragraph is edited
+- **THEN** the property's hash in the lock changes
+
+#### Scenario: Links changed without relocking
+
+- **WHEN** a `Formal:` line is added and `specify lock` is not run
+- **THEN** the gate reports that the lock does not match the specs
+
+- Verify: test gate_detects_stale_lock
+
+### Requirement: Weakening needs a change proposal
+
+The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
+requirement or link, links replaced by a waiver, a flipped expectation, or an edited property SHALL
+be a weakening unless an active or archived OpenSpec delta changed in the same diff names that
+requirement.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_requires_delta_for_weakening
+
+#### Scenario: Flipped expectation
+
+- **WHEN** a link's `expect=holds` becomes `expect=fails` with no change proposal
+- **THEN** the strict gate fails with `expect-flipped` for that requirement
+
+#### Scenario: Covered by a proposal
+
+- **WHEN** an active change's delta spec names the requirement whose property was edited
+- **THEN** the gate reports the change as covered and does not fail for it
+
+### Requirement: Passing checks are cached
+
+For Quint and Lean without a challenge, the gate SHALL reuse a passing check's stored outcome (under
+`.specify/cache/gate`) instead of running the tool, while the check, the model files and the tool's
+`--version` output are unchanged. Failing checks SHALL always re-run, an unreadable tool version
+SHALL disable caching, and `--no-cache` SHALL bypass it.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/checks/runner.rs
+
+#### Scenario: Unchanged model
+
+- **WHEN** the gate runs twice on the same models and tool version
+- **THEN** the second run reports its passing checks as reused from the cache
+
+- Verify: test gate_cache_tracks_models_and_filters_failed_runs
+
+### Requirement: Checks run concurrently
+
+The gate SHALL run up to `--jobs` checks at the same time (default 1, serial) and report them in
+link order.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_cache_tracks_models_and_filters_failed_runs
+
+#### Scenario: Mixed results
+
+- **WHEN** one of several concurrent checks fails
+- **THEN** each result is reported at its link's position
+
+#### Scenario: Edited model
+
+- **WHEN** any model file changes, or the tool version differs
+- **THEN** every check runs again
+
+### Requirement: Active changes are checked
+
+The gate SHALL run the `Formal:` links in the delta specs of every active OpenSpec change (each
+directory under `openspec/changes` except `archive`) and apply the policy to each change's overlay,
+without a `--change` option.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_checks_active_change
+- Implementation: src/checks.rs
+- Caller: src/main.rs
+
+#### Scenario: Pending proposal
+
+- **WHEN** an active change adds a requirement with a `Formal:` link
+- **THEN** the gate runs that link and labels the result with the change's name
+
+### Requirement: Changed-only runs
+
+Verus, LemmaScript, Lean Comparator and AEL SHALL always run uncached, including in changed-only
+runs, because dependencies can span the project. With `--changed`, the gate SHALL otherwise run only
+the links whose spec file or model file differs from the base ref or is uncommitted, and SHALL still
+apply the policy and the lock to every requirement. Outside a git work tree it SHALL run every link.
+
+- Formal: none (input/output behavior, covered by unit tests)
+
+#### Scenario: Nothing changed
+
+- **WHEN** no spec or model file differs from the base ref
+- **THEN** the gate skips unchanged Quint and ordinary Lean checks, reports the count and still runs
+  any Verus, LemmaScript, Lean Comparator and AEL checks
+
+- Verify: test gate_changed_only_checks
+
+### Requirement: Hook mode
+
+With `--hook stop` or `--hook pre-push`, the gate SHALL write its report to standard error only when
+it fails, SHALL NOT fail for a check whose tool is not installed, and SHALL exit 2 for `stop` and 1
+for `pre-push` on failure. For `stop`, it SHALL exit 0 without checking when the hook input on
+standard input has `stop_hook_active` set, so an agent is sent back at most once per attempt to
+finish.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_hook_exit_contract
+
+#### Scenario: Agent finishes on a red gate
+
+- **WHEN** an agent tries to stop while a changed model's check fails
+- **THEN** the Stop hook exits 2 and the agent receives the report
+
+- Implementation: src/main.rs
+
+### Requirement: Counterexamples are shown
+
+When a property expected to hold fails, the text report SHALL include the counterexample states the
+tool printed, and the JSON result SHALL carry them as `trace`.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_reports_counterexample
+
+#### Scenario: Violated invariant
+
+- **WHEN** TLC finds a counterexample for a `holds` link
+- **THEN** the report shows the states leading to the violation under that requirement
+
+### Requirement: Trace export
+
+`specify trace export` SHALL write ITF traces of every Quint model that a requirement expects to
+hold into `formal/traces/<module>/`, sampled with a fixed seed and without timestamps, so
+conformance tests can replay them against the implementation and the files can be committed.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_exports_deterministic_traces
+- Implementation: src/checks/report.rs
+
+#### Scenario: Reproducible traces
+
+- **WHEN** `trace export` runs twice with the same seed on an unchanged model
+- **THEN** it writes identical files
+
+### Requirement: Traceability report
+
+The gate's text output SHALL show one row per requirement with its model checks, its before models
+and its `Verify:` tests, followed by every reason the gate is closed, and SHALL state that results
+cover only the linked evidence. TypeScript, Rust, mutation and architecture checks SHALL be
+identified separately from model checks.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_reports_counterexample
+
+#### Scenario: Reading the verdict
+
+- **WHEN** a user runs `specify gate --format text`
+- **THEN** each requirement appears once with model, before-model and test columns
+
+- Implementation: src/checks/report.rs
+- Implementation: src/main.rs
