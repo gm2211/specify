@@ -4,8 +4,8 @@
 
 `Formal: ael .ael` SHALL check the project with AEL in strict mode. Results SHALL identify
 architecture evidence separately from mathematical proofs. In Specify, the verification core and
-project setup SHALL be independent of each other and the CLI. Repository check scripts SHALL have
-their own component. The CLI owns pull request previews.
+project setup SHALL be independent of each other and the CLI. Check scripts SHALL have their own
+component. The CLI SHALL own feedback submission and PR previews.
 
 - Formal: ael .ael
 - Verify: test formal-check/Architecture checks

@@ -98,6 +98,13 @@ Empty projects start with `strict`. Existing work starts with `incremental`, whi
 coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
 [Adopt one behavior at a time](docs/adoption.md) and keep your native tests and proofs.
 
+**Give feedback**
+
+Agents, what worked well, felt awkward or was missing? Run `specify feedback` for instructions.
+Preview with `specify feedback --title "Short summary" --body "What happened" --dry-run`. Remove
+`--dry-run` to open a public issue in [gm2211/specify](https://github.com/gm2211/specify/issues)
+using GitHub CLI (`gh`). Leave out private details.
+
 **Ask your agent to plan a feature**
 
 > Use Specify to add snooze. Show me the decision table first. Ask what happens to running jobs.

@@ -16,9 +16,12 @@
    `specify guide --workflow design`. Choose a topic or a workflow in each invocation.
 6. Report the intended behavior, production path, checks actually run, assumptions and missing
    evidence. Include the next highest-risk gap.
+7. Agents, did something in Specify work especially well, feel awkward or seem missing? Run
+   `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private
+   details.
 
 Related commands include `specify discover`, `specify doctor`, `specify guide`,
-`specify capabilities`.
+`specify capabilities`, `specify feedback`.
 
 ## Find valuable properties without assuming existing behavior is correct
 
@@ -529,6 +532,21 @@ Preview or write an OpenSpec proposal for a regression
 - `--root` — Project root containing openspec/ (default: current directory)
 - `--input` — JSON finding file, see specify guide
 - `--write` — Write a new proposal and delta without replacing existing requirements
+
+### specify feedback
+
+Tell Specify maintainers what worked well, felt awkward or was missing
+
+- **When** An agent has a concrete example to share. Run specify feedback alone for instructions.
+- **Prerequisites** Posting requires GitHub CLI (gh) authenticated on github.com.
+- **Examples** `specify feedback` `specify feedback --title "$title" --body "$body" --dry-run`
+- **Evidence** Returns the created issue URL. A preview shows the repository, title and body.
+- **Limits** Supplying both fields posts a public issue to gm2211/specify unless you use --dry-run.
+  Omit private details.
+- **On failure** Check gh auth status and existing issues before retrying.
+- `--title` — Issue summary
+- `--body` — Feedback in Markdown
+- `--dry-run` — Preview without contacting GitHub
 
 ### specify capabilities
 

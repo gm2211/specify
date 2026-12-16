@@ -31,6 +31,9 @@
     "adoption/Source budget": {
       "waived": "Git and filesystem comparisons"
     },
+    "adoption/Submit feedback": {
+      "waived": "GitHub CLI integration test"
+    },
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
@@ -99,7 +102,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:eedc1f8ef854327d"
+          "definition": "tree:488d615752540436"
         }
       ]
     },
@@ -299,6 +302,9 @@
     "observations/Observed conformance": {
       "waived": "finite evidence check"
     },
+    "product-direction/Agent feedback": {
+      "waived": "product direction"
+    },
     "product-direction/Agent independent adoption": {
       "waived": "product direction"
     },
@@ -472,6 +478,23 @@
       "bindings": [
         "Implementation src/workflow/debt.rs",
         "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Submit feedback": {
+      "intent": "95bac4506a9987a4",
+      "tests": [
+        "feedback_issue",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/commands.json",
+        "Implementation src/feedback.rs",
+        "Implementation src/main.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -748,7 +771,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "ba37f8e44448e583",
+      "intent": "8ba9cd2f9f24998d",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1250,6 +1273,13 @@
         "Test-source src/actions/tests.rs",
         "receipt: reports/receipt.json"
       ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Agent feedback": {
+      "intent": "db469d0e310fc567",
+      "tests": [],
+      "bindings": [],
       "bounds": [],
       "models": []
     },

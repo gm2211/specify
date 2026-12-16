@@ -75,6 +75,78 @@ export function check(value: boolean): boolean { return value; }
 }
 
 #[test]
+fn feedback_issue() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let bin = root.join("bin");
+    fs::create_dir(&bin).unwrap();
+    let gh_args = root.join("gh-args");
+    let gh_body = root.join("gh-body");
+    let gh = bin.join("gh");
+    fs::write(
+        &gh,
+        r#"#!/bin/sh
+printf '%s\n' "$@" > "$GH_ARGS"
+/bin/cat > "$GH_BODY"
+if [ "${GH_FAIL:-}" = 1 ]; then
+  exit 17
+fi
+printf '%s\n' 'https://github.com/gm2211/specify/issues/123'
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&gh, fs::Permissions::from_mode(0o700)).unwrap();
+    let run = |args: &[&str], fail: bool| {
+        Command::new(env!("CARGO_BIN_EXE_specify"))
+            .current_dir(root)
+            .env("PATH", &bin)
+            .env("GH_ARGS", &gh_args)
+            .env("GH_BODY", &gh_body)
+            .env("GH_FAIL", if fail { "1" } else { "0" })
+            .arg("feedback")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let invitation = run(&[], false);
+    assert!(invitation.status.success());
+    assert!(String::from_utf8_lossy(&invitation.stdout).contains("gm2211/specify"));
+    for args in [
+        &["--title", "Summary"][..],
+        &["--body", "Details"][..],
+        &["--title", " ", "--body", "Details"][..],
+        &["--title", "Summary", "--body", "\n"][..],
+    ] {
+        assert!(!run(args, false).status.success(), "{args:?}");
+    }
+    let title = "Feedback on `guide`";
+    let body = "Helpful examples.\nPlease explain $(pwd) and $PATH.";
+    let args = ["--title", title, "--body", body];
+    let preview = run(&[&args[..], &["--dry-run"]].concat(), false);
+    assert!(preview.status.success());
+    let data: Value = serde_json::from_slice(&preview.stdout).unwrap();
+    assert_eq!(data["title"], title);
+    assert_eq!(data["body"], body);
+    assert!(!gh_args.exists(), "gh invoked before submission");
+
+    let submitted = run(&args, false);
+    assert!(submitted.status.success(), "{submitted:?}");
+    let report: Value = serde_json::from_slice(&submitted.stdout).unwrap();
+    assert_eq!(
+        report["url"],
+        "https://github.com/gm2211/specify/issues/123"
+    );
+    assert_eq!(
+        fs::read_to_string(&gh_args).unwrap(),
+        format!(
+            "issue\ncreate\n--repo\ngithub.com/gm2211/specify\n--title\n{title}\n--body-file\n-\n"
+        )
+    );
+    assert_eq!(fs::read_to_string(&gh_body).unwrap(), body);
+    assert!(!run(&args, true).status.success());
+}
+
+#[test]
 fn pr_spec_local() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("repo");
