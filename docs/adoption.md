@@ -116,6 +116,11 @@ project root and inspect the plan. Apply with `upgrade`. Review major migrations
 manual resolution. CLI version, installation schema, policy schema and baseline version are tracked
 separately.
 
+When migrating a v2 drift lock, run `impact --base origin/main`. Normalizing a leading `./` or
+recognizing `Caller:` and `Decision:` paths can change recorded links. Use backticks for ambiguous
+root filenames such as `Node.js`. Review the matching active or archived OpenSpec change before
+running `lock`. Commit the proposal and updated lock together.
+
 `init --ci` adds starter GitHub workflows. Remove the first `# Managed by Specify.` header before
 customizing the starter gate in place. Doctor still flags stale pins for manual review. Upgrades
 preserve project-owned workflows and include findings in the update PR. For tests, use a

@@ -38,7 +38,8 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
     if (/^[a-z]+:\/\//i.test(body) || (/\s/.test(body) && !/[/.]/.test(body))) return;
     if (
       ['Dependency', 'Caller', 'Decision'].includes(kind) &&
-      (!/[/.]/.test(body.split(/\s+/)[0]) || /^node\.js$/i.test(body))
+      (!/[/.]/.test(body.split(/\s+/)[0]) ||
+        /^(?:[Nn]ode\.js|(?:Express|Next|Vue|Nuxt)\.js|v?\d+(?:\.\d+)+)$/.test(body))
     )
       return;
   }

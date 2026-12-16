@@ -149,6 +149,10 @@ test('classification agrees with discovery for changed paths including deleted s
   const { root, put } = fixture(t);
   const sources = ['custom/engine.stateful', 'services/client/src/send.cs', 'src/model.rs'];
   const excluded = [
+    'bun.lockb',
+    'Package.resolved',
+    'gradle.lockfile',
+    'assets/logo.webp',
     'node_modules/module/index.js',
     'dist/bundle.ts',
     'src/output.generated.ts',

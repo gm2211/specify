@@ -124,6 +124,8 @@ test('adoption/Greenfield starts strict, upgrades preserve custom settings and n
   assert.equal(run(0, 'status').initialized, false);
   assert.deepEqual(fs.readdirSync(root), []);
   init();
+  put('bun.lockb', 'lock');
+  put('assets/logo.webp', 'image');
   assert.equal(run(0, 'gate').policy, 'strict');
   assert.equal(run(0, 'doctor').ok, true);
   const record = 'formal/specify.install.json';
@@ -164,6 +166,8 @@ test('adoption/Impact follows callers, missing decisions, removed Verify links a
   assert.deepEqual(impact.requirements[0].affected, ['src/caller.ts']);
   assert.equal(impact.requirements[0].observed, 'contradicted');
   assert.equal(impact.reportRevision, 'unverified');
+  assert.deepEqual(run(0, 'impact', '--file', './src/q.ts').affectedRequirements, ['queue/Retry']);
+  run(10, 'impact', '--file', '../outside.ts');
   run(1, 'verify');
   put('queue.tap', 'TAP version 13\nok 1 - retry\n1..1\n');
   run(0, 'gate');
@@ -227,7 +231,7 @@ test('adoption/Impact tolerates preexisting decision prose and repairs invalid h
     '## Purpose\nDependency: Redis\n\n' +
     legacy +
     waiver +
-    '- Decision: use a queue: FIFO\n- Decision: use SQLite\n- Implementation: ./src/queue.py\n- Dependency: Node.js\n- Decision: https://example.com/adr/7\n';
+    '- Decision: use a queue: FIFO\n- Decision: use SQLite\n- Implementation: ./src/queue.py\n- Dependency: Node.js\n- Dependency: Express.js\n- Decision: v2.0\n- Decision: https://example.com/adr/7\n';
   put('src/queue.py', 'def retry(): pass');
   put(spec, prose);
   init();

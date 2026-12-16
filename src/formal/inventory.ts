@@ -232,6 +232,12 @@ type Category = Exclude<keyof Scope, 'path' | 'languages' | 'maturity' | 'gaps'>
 
 function classify(file: string): Category[] {
   const name = posix.basename(file);
+  if (
+    /\.(?:lockb|lockfile|resolved|webp|avif|heic|ico|bmp|tiff?|ttf|otf|eot|m4[av]|mov|webm|wav|ogg|flac)$/i.test(
+      name,
+    )
+  )
+    return [];
   if (ci.test(file)) {
     return ['ci'];
   } else if (manifest.test(name)) {
