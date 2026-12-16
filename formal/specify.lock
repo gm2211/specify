@@ -609,7 +609,7 @@
       "models": []
     },
     "change-review/Account for changed behavior": {
-      "intent": "987a12ca310db0f2",
+      "intent": "e1569ca0796269d3",
       "tests": [
         "ci-workflow/Base ref and test reports",
         "report: reports/junit.xml",

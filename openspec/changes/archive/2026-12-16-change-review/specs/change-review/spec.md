@@ -2,24 +2,11 @@
 
 ### Requirement: Account for changed behavior
 
-Specify SHALL require a decision for each changed production path and affected requirement in
-review, including new code in previously mapped files. A project opting into change review SHALL
-enforce it in the full gate even when the proposed configuration disables the check. Review SHALL
-reject stale decisions, unrelated edits and unsupported claims of passing tests. It SHALL identify
-candidates for an optional independent review without granting it gate authority.
+Specify SHALL require a decision per production path and affected requirement. The full gate SHALL
+enforce the target's review policy and reject stale decisions, unrelated edits and unsupported
+claims of passing tests. Independent findings SHALL remain advisory.
 
 - Formal: none (Git snapshots, native reports and reviewer integration)
-- Implementation: src/review.rs
-- Implementation: src/review/signals.rs
-- Implementation: .github/workflows/formal.yml
-- Implementation: src/checks.rs
-- Implementation: src/common.rs
-- Implementation: src/main.rs
-- Implementation: src/workflow/debt.rs
-- Test-source: src/review/tests.rs
-- Verify: test review::tests::reconcile_changes
-- Verify: test ci-workflow/Base ref and test reports
-- Test-source: scripts/readme.test.mjs
 
 #### Scenario: An existing file gains a new action
 
@@ -36,6 +23,18 @@ candidates for an optional independent review without granting it gate authority
 - **WHEN** a reviewed implementation changes again
 - **THEN** the previous comparison digest cannot approve it
 
+- Implementation: src/review.rs
+- Implementation: src/review/signals.rs
+- Implementation: .github/workflows/formal.yml
+- Implementation: src/checks.rs
+- Implementation: src/common.rs
+- Implementation: src/main.rs
+- Implementation: src/workflow/debt.rs
+- Test-source: src/review/tests.rs
+- Verify: test review::tests::reconcile_changes
+- Verify: test ci-workflow/Base ref and test reports
+- Test-source: scripts/readme.test.mjs
+
 ### Requirement: Plan and audit changes
 
 Specify SHALL rank relevant requirements for a task and summarize first-parent history or selected
@@ -44,6 +43,12 @@ history SHALL support selected legacy YAML directories without migration. Histor
 MUST NOT be presented as semantic compliance.
 
 - Formal: none (Git history and spec format interoperability)
+
+#### Scenario: Existing project
+
+- **WHEN** an agent selects a legacy catalog and a series of merge commits
+- **THEN** the audit distinguishes changes in the selected catalog from other paths
+
 - Implementation: src/review/catalog.rs
 - Implementation: src/review/history.rs
 - Implementation: src/commands.json
@@ -51,8 +56,3 @@ MUST NOT be presented as semantic compliance.
 - Implementation: skills/specify-sdd/SKILL.md
 - Test-source: src/review/tests.rs
 - Verify: test review::tests::history_and_context
-
-#### Scenario: Existing project
-
-- **WHEN** an agent selects a legacy catalog and a series of merge commits
-- **THEN** the audit distinguishes changes in the selected catalog from other paths
