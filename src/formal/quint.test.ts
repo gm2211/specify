@@ -79,7 +79,7 @@ const tlc: QuintFormalCheck = {
   main: 'snoozeResume',
 };
 
-test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint', async () => {
+test('TLC temporal checks pass --temporal and an allocated translation endpoint without a step bound', async () => {
   let args: string[] = [];
   let ports = 0;
   const outcome = await checkQuint(tlc, '/p/formal/snooze.qnt', {
@@ -97,7 +97,7 @@ test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint
   });
   assert.equal(outcome.status, 'holds');
   assert.equal(outcome.evidence, 'exhaustive-model-check');
-  assert.equal(ports, 0);
+  assert.equal(ports, 1);
   assert.deepEqual(args, [
     'verify',
     '/p/formal/snooze.qnt',
@@ -109,6 +109,8 @@ test('TLC temporal checks pass --temporal and no step bound or Apalache endpoint
     '3',
     '--main',
     'snoozeResume',
+    '--server-endpoint',
+    '127.0.0.1:1',
   ]);
 });
 

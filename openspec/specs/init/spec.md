@@ -71,20 +71,20 @@ an older copy.
 
 ### Requirement: Gate policy file
 
-Init SHALL create `formal/specify.json` when it is absent, with the `strict` policy when init also
-initialized OpenSpec and the `warn` policy when `openspec/` already existed, and SHALL leave an
-existing file untouched.
+Init SHALL create `formal/specify.json` when it is absent, with the `strict` policy for new projects
+and the `warn` policy when `openspec/` or recognizable source, test, spec or formal files already
+existed, and SHALL leave an existing file untouched.
 
 - Formal: none (file setup behavior, covered by unit tests)
 
 #### Scenario: New project
 
-- **WHEN** init runs where no `openspec/` exists
+- **WHEN** init runs in an empty directory
 - **THEN** `formal/specify.json` sets `"policy": "strict"`
 
 #### Scenario: Existing project
 
-- **WHEN** init runs where `openspec/` already exists
+- **WHEN** init runs where `openspec/` or project source already exists
 - **THEN** `formal/specify.json` sets `"policy": "warn"`
 
 ### Requirement: Agent Stop hook
