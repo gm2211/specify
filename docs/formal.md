@@ -67,11 +67,12 @@ existence of a valid list. A proof rewrite can pass while replacing a predicate 
 even if the theorem text stays identical.
 
 Use two distinct, standalone Lean files that need only the toolchain. Specify copies them into a
-temporary Lake project, fixes the standard axiom list and requires Comparator acceptance. The
-default requires Linux with bubblewrap and working user namespaces. Only for trusted local files on
-a host without sandbox support, run `SPECIFY_TRUSTED_LOCAL_LEAN=1 ./specify gate`. This executes
-Lean code without sandboxing and the report flags it. The override is ignored when `CI` is set.
-Ordinary Lean checks still use `lean` and can use project imports.
+temporary Lake project with the caller’s `lean-toolchain` pin when present, fixes the standard axiom
+list and requires Comparator acceptance. The default requires Linux with bubblewrap and working user
+namespaces. Only for trusted local files on a host without sandbox support, run
+`SPECIFY_TRUSTED_LOCAL_LEAN=1 ./specify gate`. This executes Lean code without sandboxing and the
+report flags it. The override is ignored when `CI` is set. Ordinary Lean checks still use `lean` and
+can use project imports.
 
 ### Mutation controls
 
@@ -284,14 +285,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.11.0 # keep equal to the tag above
+      specify-ref: v0.11.1 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -303,12 +304,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.0
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.1
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -335,7 +336,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
     with: { test-reports-artifact: test-reports }
 ```
 

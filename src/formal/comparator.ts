@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runProcess } from './process.js';
@@ -36,6 +36,12 @@ export async function compareLean(
         message: 'Comparator requires two distinct Lean files',
       };
     }
+    // Let Elan find a project-local version even without a global default.
+    await copyFile(join(root, 'lean-toolchain'), join(dir, 'lean-toolchain')).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      },
+    );
     await writeFile(join(dir, 'Challenge.lean'), await readFile(approved));
     await writeFile(join(dir, 'Solution.lean'), await readFile(solution));
     await writeFile(

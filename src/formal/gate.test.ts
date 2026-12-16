@@ -628,6 +628,8 @@ test('formal-check/Approved theorem comparison locks meaning and checks the sepa
     write('Proof.lean', vacuous);
     assert.equal(writeLock(root).changed, true, 'theorem unchanged but predicate edited');
     requirements(link + ' challenge=Approved.lean witness=V.example');
+    write('lean-toolchain', 'leanprover/lean4:v4.35.0');
+    write('lakefile.lean', 'this project file must not be copied');
     write('Approved.lean', good);
     write('Proof.lean', good);
     writeLock(root);
@@ -637,6 +639,7 @@ test('formal-check/Approved theorem comparison locks meaning and checks the sepa
         process.execPath +
         `
  const fs=require('node:fs');
+ if(fs.existsSync('lakefile.lean')||fs.readFileSync('lean-toolchain','utf8')!=='leanprover/lean4:v4.35.0') process.exit(4);
  const config=JSON.parse(fs.readFileSync('comparator.json','utf8'));
  if(process.argv[2]!=='comparator'||config.theorem_names.join(',')!=='V.correct,V.example') process.exit(2);
  if(!fs.readFileSync('Challenge.lean','utf8').includes('True'))process.exit(3);
