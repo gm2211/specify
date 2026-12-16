@@ -1,4 +1,27 @@
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** Keep the declared spelling in the lock but match both the link and its target in Git. */
+export function gitPaths(root: string, file: string): string[] {
+  const absolute = path.resolve(root, file);
+  const relative = (base: string, target: string) =>
+    path.relative(base, target).split(path.sep).join('/');
+  const declared = relative(root, absolute);
+  try {
+    const target = relative(fs.realpathSync(root), fs.realpathSync(absolute));
+    if (
+      target !== declared &&
+      target !== '..' &&
+      !target.startsWith('../') &&
+      !path.isAbsolute(target)
+    )
+      return [declared, target];
+  } catch {
+    // Deletions still match the declared name.
+  }
+  return [declared];
+}
 
 function git(root: string, args: string[]): string | undefined {
   const result = spawnSync('git', ['-C', root, ...args], {

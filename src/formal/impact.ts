@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { changedFiles, fileAtRef } from './git.js';
+import { changedFiles, fileAtRef, gitPaths } from './git.js';
 import {
   buildLock,
-  coveredByChanges,
+  changedDeltas,
   diffLocks,
   LOCK_FILE,
   parseLock,
@@ -17,7 +17,8 @@ export function impactReport(root: string, base = 'HEAD') {
   const lock = buildLock(root, main);
   const prior = fileAtRef(root, base, LOCK_FILE);
   const previous = prior === undefined ? undefined : parseLock(prior);
-  const drift = previous ? diffLocks(previous, lock, coveredByChanges(root, changed)) : [];
+  const deltas = changedDeltas(root, changed);
+  const drift = previous ? diffLocks(previous, lock, new Set(deltas.keys())) : [];
   const tests = new Map<string, Set<string>>();
   const affected = new Map<string, Set<string>>();
   const unmapped = new Set(changed);
@@ -27,11 +28,17 @@ export function impactReport(root: string, base = 'HEAD') {
     affected.set(id, reasons);
   }
   function match(id: string, kind: string, file: string, directory = false) {
-    for (const name of changed) {
-      if (name === file || (directory && name.startsWith(file + '/'))) {
-        add(id, kind + ' ' + name);
-        unmapped.delete(name);
-      }
+    for (const candidate of gitPaths(root, file)) {
+      const paths = directory
+        ? [...changed].filter(
+            (name) => !candidate || name === candidate || name.startsWith(candidate + '/'),
+          )
+        : [candidate];
+      for (const name of paths)
+        if (changed.has(name)) {
+          add(id, kind + ' ' + name);
+          unmapped.delete(name);
+        }
     }
   }
   for (const scan of [
@@ -58,6 +65,7 @@ export function impactReport(root: string, base = 'HEAD') {
       if (check.tool === 'verus' && check.mutation) match(id, 'mutation', check.mutation);
     }
   }
+  for (const [id, files] of deltas) for (const file of files) match(id, 'spec', file);
   for (const entry of drift)
     add(entry.requirementId, entry.kind + (entry.covered ? ' (covered)' : ' (needs delta)'));
   const current = path.join(root, LOCK_FILE);

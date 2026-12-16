@@ -6,10 +6,10 @@ import path from 'node:path';
 import { CheckCache, mapLimit } from './cache.js';
 import { matchesExpectation, runReferences, type CheckFormalOptions } from './check.js';
 import { loadConfig, type Policy } from './config.js';
-import { changedFiles, fileAtRef } from './git.js';
+import { changedFiles, fileAtRef, gitPaths } from './git.js';
 import {
   buildLock,
-  coveredByChanges,
+  changedDeltas,
   diffLocks,
   LOCK_FILE,
   parseLock,
@@ -119,9 +119,10 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     }
   }
 
+  const touchedFile = (file: string) => gitPaths(root, file).some((name) => changed?.has(name));
   const touched = new Set(
     sections
-      .filter((r) => r.bindings?.some((b) => changed?.has(b.file)))
+      .filter((r) => r.bindings?.some((b) => touchedFile(b.file)))
       .map((r) => r.requirementId),
   );
   const dependent = new Set(
@@ -139,7 +140,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
             (ref.check?.tool === 'lean' && ref.check.challenge !== undefined) ||
             touched.has(ref.requirementId) ||
             changed.has(ref.source.file) ||
-            (ref.check && changed.has(ref.check.file)),
+            (ref.check && touchedFile(ref.check.file)),
         )
       : pending;
   const byTool = selected.filter(
@@ -189,7 +190,11 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const baseText = changed ? fileAtRef(root, options.base ?? 'HEAD', LOCK_FILE) : undefined;
   if (baseText !== undefined) {
     try {
-      weakenings = diffLocks(parseLock(baseText), current, coveredByChanges(root, changed));
+      weakenings = diffLocks(
+        parseLock(baseText),
+        current,
+        new Set(changedDeltas(root, changed).keys()),
+      );
     } catch {
       status = 'invalid';
     }

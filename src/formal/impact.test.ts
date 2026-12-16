@@ -124,3 +124,51 @@ test('gate checks bound evidence for this requirement and rejects stale inputs',
   write(spec, text.replace('src/cart.go', '../cart.go'));
   await assert.rejects(runGate({ root }), /invalid Implementation/);
 });
+
+test('impact detects removal deltas and ignores proposal examples as drift approval', async (t) => {
+  const { root, write, commit } = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const original = heading + 'Must deny.\n- Formal: none (native behavior)\n- Verify: test stock\n';
+  write(spec, original);
+  commit();
+  const delta = 'openspec/changes/undo/specs/cart/spec.md';
+  write(delta, '## REMOVED Requirements\n' + heading);
+  const pending = impactReport(root);
+  assert.deepEqual(pending.affected, [
+    { requirementId: 'cart/Reserve', reasons: ['spec ' + delta], tests: ['stock'] },
+  ]);
+  fs.unlinkSync(path.join(root, delta));
+  write('openspec/changes/undo/examples/specs/cart/spec.md', heading);
+  write(spec, original.replace('deny', 'allow'));
+  writeLock(root);
+  const gate = await runGate({ root, skipVerify: true });
+  assert.match(gate.failures.join(' '), /intent-changed without an OpenSpec change/);
+  write(
+    'openspec/changes/archive/2026-12-16-undo/specs/cart/spec.md',
+    '## MODIFIED Requirements\n' + heading + 'Must allow.',
+  );
+  const archived = await runGate({ root, skipVerify: true });
+  assert.deepEqual(archived.failures, []);
+});
+
+test('impact detects normalized model paths and --changed runs their checks', async (t) => {
+  const { root, write, commit } = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  write(spec, heading + '- Formal: lean ./formal/Proof.lean Reserve.ok\n- Verify: test stock\n');
+  write('formal/Proof.lean', 'theorem Reserve.ok : True := trivial');
+  commit();
+  write('formal/Proof.lean', 'invalid');
+  writeLock(root);
+  write('openspec/changes/archive/2026-12-16-fix/specs/cart/spec.md', heading);
+  const impact = impactReport(root);
+  assert.ok(impact.affected[0].reasons.includes('lean formal/Proof.lean'));
+  const gate = await runGate({
+    root,
+    changed: true,
+    skipVerify: true,
+    leanBin: path.join(root, 'absent'),
+  });
+  assert.equal(gate.skippedChecks, 0);
+  assert.equal(gate.results[0].outcome.status, 'unavailable');
+  assert.equal(gate.valid, false);
+});

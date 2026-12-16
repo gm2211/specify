@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from './config.js';
-import { bindingHash } from './bindings.js';
+import { boundFile, bindingHash } from './bindings.js';
 import type { OpenSpecScan } from './openspec.js';
-import { scanSpecMarkdown } from './openspec.js';
+import { listActiveChanges, scanSpecMarkdown } from './openspec.js';
 import type { FormalCheck } from './types.js';
 
 export const LOCK_FILE = path.join('formal', 'specify.lock');
@@ -308,39 +308,33 @@ export function diffLocks(base: Lock, current: Lock, covered: Set<string>): Weak
 }
 
 /**
- * Requirements named by an OpenSpec change proposal: active and archived changes
- * among `changed` files (a change archived in the same diff still covers its requirements).
+ * Only changed delta specs in actual change directories can explain drift.
+ * Example snippets elsewhere in a proposal are not part of its requirements.
  */
-export function coveredByChanges(root: string, changed: Set<string> | undefined): Set<string> {
-  const covered = new Set<string>();
-  const changesDir = path.join(root, 'openspec', 'changes');
-  const specFiles: string[] = [];
-  const walk = (dir: string): void => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name === 'spec.md') specFiles.push(full);
-    }
-  };
-  if (fs.existsSync(changesDir)) {
-    for (const entry of fs.readdirSync(changesDir, { withFileTypes: true })) {
-      if (entry.isDirectory() && entry.name !== 'archive') walk(path.join(changesDir, entry.name));
-    }
-  }
+export function changedDeltas(
+  root: string,
+  changed: Set<string> | undefined,
+): Map<string, Set<string>> {
+  const active = new Set(listActiveChanges(root));
+  const deltas = new Map<string, Set<string>>();
   for (const file of changed ?? []) {
-    if (/^openspec\/changes\/archive\/.+\/specs\/.+\/spec\.md$/.test(file)) {
-      const full = path.join(root, file);
-      if (fs.existsSync(full)) specFiles.push(full);
+    const match = /^openspec\/changes\/(archive\/)?([\w.-]+)\/specs\/(.+)\/spec\.md$/.exec(file);
+    if (!match) continue;
+    const [, archived, change, capability] = match;
+    if (!archived && !active.has(change)) continue;
+    const full = path.join(root, file);
+    if (!fs.existsSync(full) || fs.realpathSync(full) !== path.join(fs.realpathSync(root), file))
+      continue;
+    const delta = scanSpecMarkdown(
+      fs.readFileSync(boundFile(root, file), 'utf8'),
+      capability,
+      file,
+    );
+    for (const id of [...delta.requirementIds, ...delta.removedIds]) {
+      const files = deltas.get(id) ?? new Set<string>();
+      files.add(file);
+      deltas.set(id, files);
     }
   }
-  for (const file of specFiles) {
-    const relative = path.relative(root, file).split(path.sep).join('/');
-    if (changed && !changed.has(relative)) continue;
-    const capability = /\/specs\/(.+)\/spec\.md$/.exec(relative)?.[1];
-    if (!capability) continue;
-    const scan = scanSpecMarkdown(fs.readFileSync(file, 'utf8'), capability, relative);
-    for (const id of [...scan.requirementIds, ...scan.removedIds]) covered.add(id);
-  }
-  return covered;
+  return deltas;
 }

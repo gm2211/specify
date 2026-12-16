@@ -22,7 +22,7 @@ checks to that tool. A list installs the requested tools and gates all links.
 
 ### Requirement: Base ref and test reports
 
-On pull requests the workflow SHALL pass the base branch to the gate as `--base`. When the
+On pull requests the workflow SHALL pass the base commit to the gate as `--base`. When the
 `test-reports-artifact` input names an artifact uploaded earlier in the run, the workflow SHALL
 download it into the root before the gate runs.
 
@@ -32,6 +32,11 @@ download it into the root before the gate runs.
 
 - **WHEN** a pull request edits a linked property with no change proposal
 - **THEN** the gate compares against the base branch's lock and the job fails
+
+#### Scenario: Evidence for the proposed merge
+
+- **WHEN** Specify tests itself on a pull request
+- **THEN** the report producer and strict gate check the same proposed merge revision
 
 #### Scenario: Test results from another job
 
