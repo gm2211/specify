@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -37,7 +37,7 @@ on:
         type: string
         default: ''
       gate-table-artifact:
-        description: Name of the uploaded gate table
+        description: Name of the artifact containing the gate table and PR summary
         type: string
         default: specify-gate-table
       test-reports-path:
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.7
+        default: v0.13.8
       quint-version:
         type: string
         default: 0.33.1
@@ -130,6 +130,16 @@ jobs:
           (cd "$src" && cargo build --locked --bin specify --example linked-tools)
           "$src/target/debug/specify" --version
           echo "$src/target/debug" >> "$GITHUB_PATH"
+      - name: Summarize proposed requirements
+        if: github.event_name == 'pull_request'
+        working-directory: ${{ inputs.root }}
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/pr-spec.md"
+          if ! specify pr-spec --base HEAD^1 --format markdown > "$summary"; then
+            echo "Specify could not compare requirements. See the formal job log." > "$summary"
+          fi
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
       - name: Select formal tools
         id: tools
         working-directory: ${{ inputs.root }}
@@ -302,5 +312,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.gate-table-artifact }}
-          path: ${{ runner.temp }}/formal.md
+          path: |
+            ${{ runner.temp }}/formal.md
+            ${{ runner.temp }}/pr-spec.md
           if-no-files-found: ignore

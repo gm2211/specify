@@ -24,3 +24,7 @@ commands named specify.
    configured receipts and run `gate --base <ref> --no-cache` against the target before pushing.
    Quick hooks skip reports. Report proof scope, tests, assumptions and gaps separately. Preserve
    existing checks.
+5. After committing, run `pr-spec --base origin/main --format markdown` with the fetched PR target.
+   Include the marked output in the PR description even without CI. On updates, save the latest
+   description and pass `--body current.md` to refresh the section. Review stdout before publishing
+   and preserve unrelated text. Never redirect output into the input file.

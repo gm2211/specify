@@ -339,6 +339,29 @@ Source (2026-12-16)
 
 - Verify: test feedback_issue
 
+### Requirement: Reviewable feature specs
+
+Specify SHALL make new behavior and changes to existing behavior easy to review in pull requests.
+
+Source (2026-12-16)
+
+> I want PRs for repos using specify to have a quick high-level (ideally with charts, tiny code
+> snippets, properties, ...) easy to digest spec for new features or spec changes for modifications
+> to be included in pull requests
+
+- Formal: none (reviewer comprehension requires human review)
+
+#### Scenario: Review a feature
+
+- **WHEN** a reviewer opens a pull request with a new requirement
+- **THEN** the preview describes the feature and its declared checks
+
+Source (2026-12-16)
+
+> (could also be specify having skills / tools / hooks / ... and settings those up in repos)
+
+- Verify: test ci-workflow/Pull request spec preview
+
 ### Requirement: Experimental verification rollout
 
 Specify SHALL keep experimental verification separate from release decisions while evaluating the

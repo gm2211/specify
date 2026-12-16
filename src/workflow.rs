@@ -60,6 +60,7 @@ fn content(scan: &Value, r: &Value) -> Value {
 mod debt;
 pub use debt::*;
 mod inventory;
+pub mod pr_spec;
 pub use inventory::*;
 mod finding;
 pub mod reports;
