@@ -642,8 +642,9 @@ test('formal-check/Approved theorem comparison locks meaning and checks the sepa
  if(fs.existsSync('lakefile.lean')||fs.readFileSync('lean-toolchain','utf8')!=='leanprover/lean4:v4.35.0') process.exit(4);
  const config=JSON.parse(fs.readFileSync('comparator.json','utf8'));
  if(process.argv[2]!=='comparator'||config.theorem_names.join(',')!=='V.correct,V.example') process.exit(2);
- if(!fs.readFileSync('Challenge.lean','utf8').includes('True'))process.exit(3);
- if(fs.readFileSync('Solution.lean','utf8').includes('False'))process.exit(1);
+ if(fs.existsSync('Challenge.lean')||fs.existsSync('Solution.lean'))process.exit(5);
+ if(!fs.readFileSync(config.challenge_module+'.lean','utf8').includes('True'))process.exit(3);
+ if(fs.readFileSync(config.solution_module+'.lean','utf8').includes('False'))process.exit(1);
  console.log('Your solution is okay!');`,
     );
     fs.chmodSync(path.join(root, 'lake'), 0o700);

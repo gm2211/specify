@@ -181,11 +181,21 @@ the application satisfies the model.
 
 ### Requirement: Rust verification
 
-`Formal: verus path/to/library.rs` SHALL invoke Verus on a project-relative Rust library source. The
-result SHALL require successful verification of at least one item with no errors. It covers checked
-contracts only. A crate summary cannot establish a named function or property.
+`Formal: verus path/to/library.rs` SHALL verify a single project-relative Rust library file. Reject
+out-of-line modules, file includes and explicit trust exclusions. Require at least one verified item
+and zero errors. The result covers checked contracts only.
 
 - Formal: none (tool integration covered by runner tests and the verdict proof)
+
+#### Scenario: Unlocked Rust dependencies
+
+- **WHEN** the library loads a second module through `mod rules;` or a file inclusion macro
+- **THEN** the link fails because that source is outside the single-file lock
+
+#### Scenario: Hidden exclusion
+
+- **WHEN** a string contains a comment marker before a verifier exclusion attribute
+- **THEN** the attribute still causes the check to fail
 
 #### Scenario: Empty result
 
@@ -235,10 +245,16 @@ temporary copy. Only a verification failure on the mutant satisfies the link.
 
 ### Requirement: TypeScript verification
 
-LemmaScript links SHALL check standalone TypeScript contracts with Dafny and reject missing proof
-obligations or verification errors.
+LemmaScript links SHALL check standalone TypeScript function contracts with Dafny. Reject class
+declarations, selective verification, missing proof obligations and verification errors.
 
 - Formal: none (adapter behavior covered by tests)
+
+#### Scenario: Partial selection
+
+- **WHEN** one function verifies but another contract on a function or class method was omitted by
+  LemmaScript
+- **THEN** the link fails even if Dafny verified every selected declaration
 
 #### Scenario: Missing backend
 

@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { runProcess } from './process.js';
+import { rustSourceProblem } from './rust-source.js';
 import type { FormalOutcome } from './types.js';
 
 function verificationResults(stdout: string): Record<string, unknown> | undefined {
@@ -39,15 +40,8 @@ export async function runVerus(
     return { ...pending, status: 'error', message: `Could not read Verus source: ${file}` };
   }
 
-  // This catches common explicit exclusions in the linked source. It is not an audit of
-  // the expanded Rust program or of the trusted Verus toolchain and libraries.
-  const uncommented = source.replaceAll(/\/\*[^]*?\*\/|\/\/[^\r\n]*/g, ' ');
-  const bypass = /\b(?:verifier|verus)\s*::\s*(?:r#)?(?:external\w*|trusted|internal)\b/u.exec(
-    uncommented,
-  );
-  if (bypass) {
-    return { ...pending, status: 'error', message: `Verus source declares ${bypass[0]}` };
-  }
+  const problem = rustSourceProblem(source);
+  if (problem) return { ...pending, status: 'error', message: problem };
 
   const result = await runProcess(
     bin,

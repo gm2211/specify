@@ -23,7 +23,13 @@ jobs:
           scripts/build-verdict.sh --check
       - run: npm ci
       - run: npm run quality
+      - name: Install pinned tools for TypeScript regression tests
+        run: bash scripts/install-lemmascript.sh
+      - name: Verify the self-review lemma
+        run: dafny verify formal/Verdict.dfy
       - name: Test (JUnit report for the gate's Verify lines)
+        env:
+          SPECIFY_REAL_LEMMASCRIPT: '1'
         run: >-
           mkdir -p reports && npm test -- --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=junit --test-reporter-destination=reports/junit.xml

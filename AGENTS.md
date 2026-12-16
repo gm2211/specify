@@ -47,7 +47,8 @@ without asking first (Giulio, 2026-11-04: "do it all, merge without asking for s
 
 ## Build & Test
 
-Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
+For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
+before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
 `rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap` for the Rust replay
 report. With Quint, Lean, Lake, Verus, LemmaScript, Dafny and AEL on PATH,
 `./specify gate --format text` gates this repository (write the test report first, as CI does:

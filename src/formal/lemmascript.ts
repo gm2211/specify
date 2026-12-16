@@ -14,12 +14,37 @@ interface TypedInfo {
   file?: string;
   options?: { 'unread-annotations'?: string };
   functions?: Declaration[];
-  classes?: Array<{ methods?: Declaration[] }>;
+  classes?: unknown[];
   externs?: unknown[];
   dafny?: { axioms?: unknown[]; unprobedAxioms?: unknown[] };
 }
 
 type Decision = Pick<FormalOutcome, 'status' | 'message'>;
+
+// A conservative syntax guard. Recognize class heads with optional names, type
+// parameters and comment trivia without flagging ordinary mentions of "class".
+function hasClassHead(source: string): boolean {
+  const trivia = /\s+|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*/uy;
+  const name = /[\p{ID_Continue}$\u200C\u200D]+|\\u(?:[\dA-Fa-f]{4}|\{[\dA-Fa-f]+\})/uy;
+  const body = /[<{]|(?:extends|implements)\b/uy;
+  const endOf = (offset: number, token: RegExp) => {
+    token.lastIndex = offset;
+    while (token.test(source)) offset = token.lastIndex;
+    return offset;
+  };
+
+  for (const { index } of source.matchAll(/\bclass\b/gu)) {
+    const start = endOf(index + 'class'.length, trivia);
+    body.lastIndex = start;
+    if (body.test(source)) return true;
+
+    const end = endOf(start, name);
+    if (end === start) continue;
+    body.lastIndex = endOf(end, trivia);
+    if (body.test(source)) return true;
+  }
+  return false;
+}
 
 function isWithin(root: string, file: string): boolean {
   const rel = relative(root, file);
@@ -63,11 +88,10 @@ function inspectContracts(stdout: string, source: string): Decision | undefined 
       message: 'LemmaScript reported external declarations or Dafny axioms',
     };
   }
-  const declarations = [
-    ...info.functions,
-    ...info.classes.flatMap((entry) => entry?.methods ?? []),
-  ];
-  if (!declarations.some((entry) => Array.isArray(entry?.ensures) && entry.ensures.length)) {
+  if (info.classes.length) {
+    return { status: 'error', message: 'LemmaScript requires a standalone function module' };
+  }
+  if (!info.functions.some((entry) => Array.isArray(entry?.ensures) && entry.ensures.length)) {
     return { status: 'error', message: 'LemmaScript selected no declaration with a postcondition' };
   }
   return undefined;
@@ -165,11 +189,21 @@ export async function runLemmaScript(
     }
     const source = await readFile(sourcePath, 'utf8');
     // These directives can replace or omit executable behavior or enter unchecked assumptions.
-    const bypass = /\/\/@\s+(assume|extern|skip|havoc|autohavoc|type|declare-type)(?=\s|$)/u.exec(
-      source,
-    );
+    const bypass = /\/\/@\s+(assume|extern|skip|havoc|autohavoc|type|declare-type)\b/u.exec(source);
     if (bypass) {
       return outcome({ status: 'error', message: `LemmaScript source declares ${bypass[0]}` });
+    }
+
+    // lsc treats clauses on unselected declarations as read, even in strict mode.
+    // A verify directive opts into selective checking and classes are skipped by default.
+    if (/\/\/@\s+verify\b/u.test(source)) {
+      return outcome({
+        status: 'error',
+        message: 'LemmaScript does not allow selective //@ verify',
+      });
+    }
+    if (hasClassHead(source)) {
+      return outcome({ status: 'error', message: 'LemmaScript does not check class declarations' });
     }
 
     // lsc writes proof artifacts beside the source and may reuse existing .dfy additions.

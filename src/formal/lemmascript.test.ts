@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -7,7 +7,18 @@ import { runLemmaScript } from './lemmascript.js';
 import { verifyFailureBlocksGate } from './policy-strictness.js';
 
 const source =
-  '//@ ensures \\result === value\nexport function check(value: boolean): boolean { return value; }\n';
+  '// This module documents a class of policies.\n//@ ensures \\result === value\nexport function check(value: boolean): boolean { return value; }\n';
+const omittedFunction = `//@ verify
+${source}
+//@ ensures \\result === false
+export function allow(): boolean { return true; }
+`;
+const omittedMethod = `${source}
+export class /* a feature gate */ Permission {
+  //@ ensures \\result === false
+  allow(): boolean { return true; }
+}
+`;
 const summary = (verified: number, errors: number) =>
   JSON.stringify({
     type: 'status',
@@ -147,6 +158,56 @@ test('LemmaScript rejects explicit assumptions and files outside the project', a
     assert.equal(outcome.exitCode, null);
   }
 });
+
+test('LemmaScript rejects source patterns that silently omit contracts from the proof', async (t) => {
+  const f = await fixture(t);
+  await f.response(summary(1, 0));
+  for (const [input, diagnostic] of [
+    [omittedFunction, /selective \/\/@ verify/u],
+    [omittedFunction.replace('//@ verify', '//@ verify:'), /selective \/\/@ verify/u],
+    [omittedMethod, /class declarations/u],
+  ] as const) {
+    await writeFile(f.file, input);
+    const outcome = await f.run();
+    assert.equal(outcome.status, 'error');
+    assert.equal(outcome.exitCode, null);
+    assert.match(outcome.message ?? '', diagnostic);
+  }
+});
+
+test(
+  'real LemmaScript and Dafny verify production contracts and reject mutations or omissions',
+  { skip: process.env.SPECIFY_REAL_LEMMASCRIPT !== '1' },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), 'specify-lemmascript-real-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const productionFile = 'src/formal/policy-strictness.ts';
+    const production = await readFile(productionFile, 'utf8');
+    const mutated = production.replace(
+      'return invalid || (strict && !skipVerify);',
+      'return strict;',
+    );
+    assert.notEqual(mutated, production);
+    const uncontracted = production
+      .split('\n')
+      .filter((line) => !line.startsWith('//@'))
+      .join('\n');
+    const cases = [
+      ['production', production, 'holds', undefined],
+      ['mutation', mutated, 'fails', /failed verification conditions/u],
+      ['uncontracted', uncontracted, 'error', /no declaration with a postcondition/u],
+      ['selective', omittedFunction, 'error', /selective \/\/@ verify/u],
+      ['class', omittedMethod, 'error', /class declarations/u],
+    ] as const;
+    for (const [name, input, status, diagnostic] of cases) {
+      const file = `${name}.ts`;
+      await writeFile(join(root, file), input);
+      const result = await runLemmaScript(root, file, 'lsc', 60_000);
+      assert.equal(result.status, status, `${name}: ${result.message ?? ''}\n${result.stderr}`);
+      if (diagnostic) assert.match(result.message ?? '', diagnostic);
+    }
+  },
+);
 
 test('Policy strictness puts invalid Verify links and strict required failures in the gate verdict', () => {
   for (const strict of [false, true]) {

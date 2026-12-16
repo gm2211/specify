@@ -90,8 +90,10 @@ errors cannot pass. Review the edit to ensure it targets the intended behavior.
 Install LemmaScript 0.6.20 (`lsc`) and Dafny 4.11.0 (`dafny`). Link a standalone module in the
 supported TypeScript subset. Specify checks a fresh copy with strict annotations, requires a
 postcondition and rejects reported externs and axioms. It requires positive Dafny verification with
-no errors. This covers the translated contracts. Test callers and the surrounding application
-separately. See `src/formal/policy-strictness.ts` for the production example.
+no errors. Use top-level functions. The adapter rejects selective `//@ verify` and class
+declarations because either can silently omit contracts from the translated program. Use `lsc`
+directly for those workflows. This covers the translated contracts. Test callers and the surrounding
+application separately. See `src/formal/policy-strictness.ts` for the production example.
 
 ### Advisory review
 
@@ -104,18 +106,20 @@ interpretations, prepared mappings and preflight checks cannot open the gate.
   `--crate-type=lib --no-cheating --output-json`. Specify requires a successful whole-crate run with
   positive verified count and zero errors. Evidence covers the contracts Verus actually checked in
   that configuration. Ordinary Rust outside verification, external dependencies, compiler behavior,
-  and calls from other languages remain outside that result. The additional source check for
-  explicit trust annotations is conservative and cannot audit macro expansion. This adapter does not
-  build Cargo workspaces.
+  and calls from other languages remain outside that result. Keep the crate in one file so the lock
+  covers its source. Out-of-line modules (`mod rules;`), file inclusion macros and explicit trust
+  exclusions fail the source check. The check recognizes Rust strings and comments but cannot audit
+  arbitrary macro expansion. This adapter does not build Cargo workspaces.
 - **AEL** checks the declared project architecture in `.ael/` using a strict, noninteractive
   working-tree check. It requires a nonempty model and completed source checks. The
   `--allow-spec-edit` flag permits checking pending rules. Specify checks drift against the base, so
   review rule changes in the PR. AEL sees only bound, supported source structures.
 - **Quint and Lean** check the linked model or theorem. Keep examples and test evidence alongside
   the proofs. Human review establishes whether each contract captures the intended requirement. JSON
-  scope remains `formal-models-only` for model-only runs. Runs including Rust or architecture checks
-  use `linked-checks-only` and distinguish `rust-verification` and `architecture` evidence. Runs
-  with test links alone use `test-reports-only`.
+  scope remains `formal-models-only` for model-only runs. Runs including Rust, TypeScript or
+  architecture checks use `linked-checks-only` and distinguish `rust-verification`, `mutation`,
+  `typescript-verification` and `architecture` evidence. Runs with test links alone use
+  `test-reports-only`.
 
 ### How Specify checks itself
 
@@ -285,14 +289,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.11.1 # keep equal to the tag above
+      specify-ref: v0.11.2 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -304,12 +308,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.2
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -336,7 +340,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
     with: { test-reports-artifact: test-reports }
 ```
 

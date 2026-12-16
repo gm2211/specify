@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -42,11 +43,23 @@ export async function compareLean(
         if (error.code !== 'ENOENT') throw error;
       },
     );
-    await writeFile(join(dir, 'Challenge.lean'), await readFile(approved));
-    await writeFile(join(dir, 'Solution.lean'), await readFile(solution));
+    // Fixed module names would let an otherwise empty solution resolve an
+    // accidental "import Challenge" against the approved proof in this project.
+    const suffix = randomUUID().replaceAll('-', '');
+    const challengeModule = 'Challenge' + suffix;
+    const solutionModule = 'Solution' + suffix;
+    await writeFile(join(dir, challengeModule + '.lean'), await readFile(approved));
+    await writeFile(join(dir, solutionModule + '.lean'), await readFile(solution));
     await writeFile(
       join(dir, 'lakefile.toml'),
-      'name = "specify"\n[[lean_lib]]\nname = "Challenge"\n[[lean_lib]]\nname = "Solution"\n',
+      [
+        'name = "specify"',
+        ...[challengeModule, solutionModule].flatMap((name) => [
+          '[[lean_lib]]',
+          'name = ' + JSON.stringify(name),
+        ]),
+        '',
+      ].join('\n'),
     );
     await writeFile(
       join(dir, 'lake-manifest.json'),
@@ -62,8 +75,8 @@ export async function compareLean(
     await writeFile(
       join(dir, 'comparator.json'),
       JSON.stringify({
-        challenge_module: 'Challenge',
-        solution_module: 'Solution',
+        challenge_module: challengeModule,
+        solution_module: solutionModule,
         theorem_names: check.witness ? [check.property, check.witness] : [check.property],
         permitted_axioms: ['propext', 'Classical.choice', 'Quot.sound'],
       }),

@@ -28,7 +28,7 @@ Pick the tool:
 | Something good eventually happens (liveness)              | Quint temporal + fairness | `- Formal: quint formal/x.qnt progress temporal` |
 | A property of a function or data structure for all inputs | Lean theorem              | `- Formal: lean formal/X.lean X.theorem`         |
 | Contracts on executable Rust in a standalone library      | Verus                     | `- Formal: verus src/library.rs`                 |
-| Contracts on standalone TypeScript                        | LemmaScript and Dafny     | `- Formal: lemmascript src/policy.ts`            |
+| Contracts on standalone TypeScript functions              | LemmaScript and Dafny     | `- Formal: lemmascript src/policy.ts`            |
 | Declared source architecture                              | AEL                       | `- Formal: ael .ael`                             |
 
 Choose only applicable tools. Projects in any language can link models and JUnit or TAP reports.
