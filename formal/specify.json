@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "policy": "strict",
+  "changeReview": true,
   "testReports": ["reports/junit.xml", "reports/quint-connect.tap"],
   "receipt": "reports/receipt.json",
   "architecture": {

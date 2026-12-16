@@ -46,6 +46,8 @@ pub fn config(root: &Path) -> Result<Value, String> {
     for (k, v) in obj {
         match k.as_str() {
             "schemaVersion" => (),
+            "changeReview" if v.is_boolean() => cfg[k] = v.clone(),
+            "changeReview" => return Err(format!("{CONFIG}: changeReview must be boolean")),
             "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
             _ => extra.push(k.as_str()),
         }

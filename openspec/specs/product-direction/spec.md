@@ -400,6 +400,23 @@ Source (2026-12-16)
 - **WHEN** an agent adopts or upgrades Specify in a project with existing proofs
 - **THEN** it is guided to challenge a production caller and identify uncovered behavior
 
+### Requirement: Agent change reconciliation
+
+Specify SHALL help agents plan changes and account for behavior through review, history, legacy
+compatibility and optional independent assessment.
+
+Source (2026-12-16), "what can we change in specify so that agents are more compliant", then "do it"
+in response to the proposal for mandatory review, CI enforcement, YAML support, planning context,
+changed symbols, a historical audit and independent review.
+
+- Formal: none (product decision)
+- Verify: test review::tests::reconcile_changes
+
+#### Scenario: Review a proposed change
+
+- **WHEN** an agent changes production behavior
+- **THEN** the workflow asks for a corresponding decision and evidence before completion
+
 ### Requirement: Architecture by default
 
 Specify SHALL require project architecture verification independently of behavioral check selection.

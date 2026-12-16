@@ -279,6 +279,11 @@ component. The CLI SHALL own feedback, assessment and PR previews.
 - Implementation: src/checks/adapters.rs
 - Decision: .ael/system.k
 
+#### Scenario: Review modules
+
+- **WHEN** AEL checks Specify
+- **THEN** the verification core owns change review and catalog loading
+
 #### Scenario: Missing architecture
 
 - **WHEN** the project has no AEL configuration
