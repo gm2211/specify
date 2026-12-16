@@ -9,3 +9,6 @@ slowed them down and what was missing.
 
 Add a guide invitation and a CLI command to preview or submit a public GitHub issue. Assign
 submission to the CLI so checking a project never sends feedback.
+
+Release 0.13.5 updates the Native Rust implementation binding to Cargo.lock for the new package
+version. No third-party dependencies change.
