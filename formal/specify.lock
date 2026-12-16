@@ -31,6 +31,9 @@
     "adoption/Source budget": {
       "waived": "Git and filesystem comparisons"
     },
+    "adoption/Submit feedback": {
+      "waived": "GitHub CLI integration test"
+    },
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
@@ -96,7 +99,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:3e2004cc6f264c4d"
+          "definition": "tree:a91f8ac46980e1f9"
         }
       ]
     },
@@ -296,6 +299,9 @@
     "observations/Observed conformance": {
       "waived": "finite evidence check"
     },
+    "product-direction/Agent feedback": {
+      "waived": "product direction"
+    },
     "product-direction/Agent independent adoption": {
       "waived": "product direction"
     },
@@ -466,6 +472,23 @@
       "bindings": [
         "Implementation src/workflow/debt.rs",
         "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Submit feedback": {
+      "intent": "95bac4506a9987a4",
+      "tests": [
+        "feedback_issue",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/commands.json",
+        "Implementation src/feedback.rs",
+        "Implementation src/main.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -721,7 +744,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "59a9fb8d21376368",
+      "intent": "0447819fdb61a590",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1226,6 +1249,13 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Agent feedback": {
+      "intent": "db469d0e310fc567",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Agent independent adoption": {
       "intent": "b5ea942ec1eecf4b",
       "tests": [],
@@ -1286,7 +1316,7 @@
       "intent": "10c224ced0e08592",
       "tests": [],
       "bindings": [
-        "Dependency Cargo.lock 6ea4880b150b7024543e2bf76966b95ac51c1bb98e433c7f3535682bc62da7b9",
+        "Dependency Cargo.lock f7bb19a7ccf6019b13f4d8da9af0aff4ed319a78b3969313c7578a62820f354f",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

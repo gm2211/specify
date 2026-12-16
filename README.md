@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.4/specify-0.13.4.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.5/specify-0.13.5.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -97,6 +97,13 @@ project's pinned `./formal/specify` in place of `specify`. Run `specify capabili
 Empty projects start with `strict`. Existing work starts with `incremental`, which keeps historical
 coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
 [Adopt one behavior at a time](docs/adoption.md) and keep your native tests and proofs.
+
+**Give feedback**
+
+Agents, what worked well, felt awkward or was missing? Run `specify feedback` for instructions.
+Preview with `specify feedback --title "Short summary" --body "What happened" --dry-run`. Remove
+`--dry-run` to open a public issue in [gm2211/specify](https://github.com/gm2211/specify/issues)
+using GitHub CLI (`gh`). Leave out private details.
 
 **Ask your agent to plan a feature**
 
@@ -159,7 +166,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
     with:
       policy: strict
       test-reports-artifact: test-reports

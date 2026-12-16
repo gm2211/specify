@@ -832,6 +832,39 @@
       ]
     },
     {
+      "name": "feedback",
+      "description": "Tell Specify maintainers what worked well, felt awkward or was missing",
+      "when": "An agent has a concrete example to share. Run specify feedback alone for instructions.",
+      "prerequisites": "Posting requires GitHub CLI (gh) authenticated on github.com.",
+      "examples": [
+        "specify feedback",
+        "specify feedback --title \"$title\" --body \"$body\" --dry-run"
+      ],
+      "evidence": "Returns the created issue URL. A preview shows the repository, title and body.",
+      "limits": "Supplying both fields posts a public issue to gm2211/specify unless you use --dry-run. Omit private details.",
+      "failure": "Check gh auth status and existing issues before retrying.",
+      "parameters": [
+        {
+          "name": "--title",
+          "description": "Issue summary",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--body",
+          "description": "Feedback in Markdown",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--dry-run",
+          "description": "Preview without contacting GitHub",
+          "required": false,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
       "name": "capabilities",
       "description": "List supported commands, parameters, guide topics and formal tools",
       "when": "An agent needs to discover the installed interface or diagnose outdated instructions.",
@@ -1103,9 +1136,10 @@
         "If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof and CI workflows. For an initialized project, check `specify doctor`.",
         "Use `specify guide implement` before changing behavior, `specify guide verify` before merging and `specify guide improve` to reduce coverage gaps over time.",
         "For guidance based on this checkout, use a project workflow such as `specify guide --workflow design`. Choose a topic or a workflow in each invocation.",
-        "Report the intended behavior, production path, checks actually run, assumptions and missing evidence. Include the next highest-risk gap."
+        "Report the intended behavior, production path, checks actually run, assumptions and missing evidence. Include the next highest-risk gap.",
+        "Agents, did something in Specify work especially well, feel awkward or seem missing? Run `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private details."
       ],
-      "commands": ["discover", "doctor", "guide", "capabilities"]
+      "commands": ["discover", "doctor", "guide", "capabilities", "feedback"]
     },
     {
       "topic": "discover",
