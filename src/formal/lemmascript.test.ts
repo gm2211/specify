@@ -19,6 +19,7 @@ export class /* a feature gate */ Permission {
   allow(): boolean { return true; }
 }
 `;
+const escapedMethod = omittedMethod.replace('export class', String.raw`export cl\u0061ss`);
 const summary = (verified: number, errors: number) =>
   JSON.stringify({
     type: 'status',
@@ -166,6 +167,8 @@ test('LemmaScript rejects source patterns that silently omit contracts from the 
     [omittedFunction, /selective \/\/@ verify/u],
     [omittedFunction.replace('//@ verify', '//@ verify:'), /selective \/\/@ verify/u],
     [omittedMethod, /class declarations/u],
+    [escapedMethod, /class declarations/u],
+    [omittedMethod.replace('export class', String.raw`export \u{63}lass`), /class declarations/u],
   ] as const) {
     await writeFile(f.file, input);
     const outcome = await f.run();
@@ -198,6 +201,7 @@ test(
       ['uncontracted', uncontracted, 'error', /no declaration with a postcondition/u],
       ['selective', omittedFunction, 'error', /selective \/\/@ verify/u],
       ['class', omittedMethod, 'error', /class declarations/u],
+      ['escaped-keyword', escapedMethod, 'error', /class declarations/u],
     ] as const;
     for (const [name, input, status, diagnostic] of cases) {
       const file = `${name}.ts`;

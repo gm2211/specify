@@ -23,7 +23,17 @@ type Decision = Pick<FormalOutcome, 'status' | 'message'>;
 
 // A conservative syntax guard. Recognize class heads with optional names, type
 // parameters and comment trivia without flagging ordinary mentions of "class".
-function hasClassHead(source: string): boolean {
+function hasClassHead(input: string): boolean {
+  // TypeScript rejects escapes in keywords (TS1260), but lsc can recover a
+  // class and silently skip its methods. Decode escaped letters for this guard
+  // only. Leave comments, delimiters and the verifier input unchanged.
+  const source = input.replace(
+    /\\u(?:([\da-fA-F]{4})|\{([\da-fA-F]+)\})/gu,
+    (escape: string, fixed: string | undefined, braced: string) => {
+      const code = Number.parseInt(fixed ?? braced, 16);
+      return code >= 97 && code <= 122 ? String.fromCharCode(code) : escape;
+    },
+  );
   const trivia = /\s+|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*/uy;
   const name = /[\p{ID_Continue}$\u200C\u200D]+|\\u(?:[\dA-Fa-f]{4}|\{[\dA-Fa-f]+\})/uy;
   const body = /[<{]|(?:extends|implements)\b/uy;

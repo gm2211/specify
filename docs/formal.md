@@ -90,10 +90,11 @@ errors cannot pass. Review the edit to ensure it targets the intended behavior.
 Install LemmaScript 0.6.20 (`lsc`) and Dafny 4.11.0 (`dafny`). Link a standalone module in the
 supported TypeScript subset. Specify checks a fresh copy with strict annotations, requires a
 postcondition and rejects reported externs and axioms. It requires positive Dafny verification with
-no errors. Use top-level functions. The adapter rejects selective `//@ verify` and class
-declarations because either can silently omit contracts from the translated program. Use `lsc`
-directly for those workflows. This covers the translated contracts. Test callers and the surrounding
-application separately. See `src/formal/policy-strictness.ts` for the production example.
+no errors. Run the project’s own TypeScript build to reject invalid source. Use top-level functions.
+The adapter rejects selective `//@ verify` and class declarations because either can silently omit
+contracts from the translated program. Use `lsc` directly for those workflows. This covers the
+translated contracts. Test callers and the surrounding application separately. See
+`src/formal/policy-strictness.ts` for the production example.
 
 ### Advisory review
 
@@ -289,14 +290,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.11.2 # keep equal to the tag above
+      specify-ref: v0.11.3 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -308,12 +309,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.2
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.3
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -340,7 +341,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
     with: { test-reports-artifact: test-reports }
 ```
 
