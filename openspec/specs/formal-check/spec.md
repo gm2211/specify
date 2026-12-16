@@ -106,6 +106,12 @@ backend or mode SHALL be rejected. The report labels evidence as exhaustive, bou
 proof.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test formal-check/Quint backends
+
+#### Scenario: Repeated verification on one host
+
+- **WHEN** TLC compiles a model or Apalache verifies one
+- **THEN** Specify SHALL give Quint an allocated loopback endpoint for that run
 
 #### Scenario: Step bound on TLC
 
@@ -206,7 +212,8 @@ and zero errors. The result covers checked contracts only.
 
 `Formal: ael .ael` SHALL check the project with AEL in strict mode. Results SHALL identify
 architecture evidence separately from mathematical proofs. In Specify, the verification core and
-project setup SHALL be independent of each other and the CLI.
+project setup SHALL be independent of each other and the CLI. Repository check scripts SHALL have
+their own component.
 
 - Formal: ael .ael
 - Verify: test formal-check/Architecture checks

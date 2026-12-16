@@ -6,10 +6,10 @@ Specify links plain-English [OpenSpec](https://github.com/Fission-AI/OpenSpec) r
 formal checks and tests in any language. Your test runner exercises the code. `specify gate` reads
 its JUnit or TAP report, runs the linked checks and reports the result for each requirement.
 
-## Can a snoozed worker start a job?
+## Can a snoozed worker start?
 
-> On each tick, start exactly one job if the worker is awake and a job is queued. Otherwise start
-> none.
+> On each tick the worker SHALL start exactly one job if it is awake and a job is queued. Otherwise
+> it SHALL start none.
 
 The [contract](examples/snooze/openspec/specs/worker/spec.md) fits in four rows. The
 [test](examples/snooze/worker.test.mjs) reads these rows directly from Markdown, calls the
@@ -29,7 +29,8 @@ An agent removes one condition in a refactor.
 +  if (queued) start();
 ```
 
-**The code breaks the last row.** Both models are unchanged. Only the test catches the extra start.
+**The snoozed worker starts one job. The contract says zero.** Both models are unchanged. Only the
+test catches the extra start.
 
 ![Strict gate closed. Snoozed with a ready job expected zero starts and got one.](docs/images/snooze-closed.png)
 
@@ -79,7 +80,7 @@ closely. Those can change without touching the lock.
 ## Start in your repo
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.11.4/specify-0.11.4.tgz
 specify init
 ```
 
@@ -116,7 +117,7 @@ artifact, then add this job alongside it.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.4
     with:
       policy: strict
       test-reports-artifact: test-reports
@@ -126,19 +127,17 @@ jobs:
 
 - [How Specify checks itself](docs/formal.md#how-specify-checks-itself) with Quint models, Lean
   proofs, Verus for Rust, LemmaScript for TypeScript and AEL for architecture.
-- [Replay model traces against code](docs/formal.md#verify-lines-and-test-reports) or
-  [audit a requirement with an agent](docs/agent-audit.md).
+- Run `specify formal check` for linked properties alone. Use `specify trace export` to
+  [replay model traces against code](docs/formal.md#verify-lines-and-test-reports).
+- [Audit a requirement](docs/agent-audit.md) with `specify audit`.
 - [Migrate from 0.7](docs/migration-0.8.md).
 
 ## Develop
 
-```bash
-npm ci && npm run quality
-mkdir -p reports
-npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml
-rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
-./specify gate --format text --no-cache   # quint, lake, verus, lsc, dafny and ael on PATH
-```
+With the [maintainer tools](docs/checks.md) installed, run the same checks locally as in CI.
 
-Lean Comparator uses Linux bubblewrap by default. See
-[trusted local verification](docs/formal.md#approved-lean-claims) before running on macOS.
+```sh
+npm ci
+npm run lint:readme   # quick documentation check
+npm run check         # full suite, both demos and formal gates
+```

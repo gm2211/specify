@@ -139,7 +139,9 @@ export async function checkQuint(
   const evidence = evidenceForQuint(ref);
   const scope = scopeForQuint(ref);
   let port: number | undefined;
-  if (ref.mode === 'verify' && ref.backend === 'apalache') {
+  // TLC also starts Apalache to compile Quint to TLA+. Reusing port 8822 can race
+  // the previous server's shutdown even when the checks themselves are serial.
+  if (ref.mode === 'verify') {
     try {
       port = await (options.allocatePort ?? allocateLoopbackPort)();
     } catch (error) {

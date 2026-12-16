@@ -290,14 +290,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.4
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.11.3 # keep equal to the tag above
+      specify-ref: v0.11.4 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -309,12 +309,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.4
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.11.4
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -341,15 +341,17 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.4
     with: { test-reports-artifact: test-reports }
 ```
 
 ## Tools
 
 Install the tools yourself; Specify does not download them. TLC and Apalache need Java 17 or newer.
-Quint may download Apalache or TLC jars on first use. Apalache may bind a temporary server; run
-checks only on trusted models and in an environment whose network exposure is acceptable.
+Quint may download Apalache or TLC jars on first use. Both backends use Apalache, including
+compilation to TLA+ for TLC. Specify requests a fresh local server port for each verification.
+Apalache may bind a temporary server; run checks only on trusted models and in an environment whose
+network exposure is acceptable.
 
 Lean checks compile the named file and inspect the theorem's transitive axioms. `propext`,
 `Classical.choice` and `Quot.sound` are accepted; `sorry` and custom axioms fail.

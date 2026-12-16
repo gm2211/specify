@@ -15,7 +15,9 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 # installs them.
 "$REPO_ROOT/specify" gate --hook pre-push --changed --skip-verify </dev/null
 
-# Read push info from stdin
+# Catch documentation drift even when CI is unavailable.
+npm --prefix "$REPO_ROOT" run lint:readme </dev/null
+
 while read -r local_ref local_sha remote_ref remote_sha; do
   # Skip delete pushes
   if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
@@ -42,14 +44,20 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$local_version" = "$remote_version" ]; then
     echo "pre-push: Version unchanged ($local_version). Auto-bumping patch..."
 
-    # Bump the version
+    # Never stage somebody else's edits or amend a branch other than the one being pushed.
+    if [[ "$(git symbolic-ref -q HEAD)" != "$local_ref" || "$(git rev-parse HEAD)" != "$local_sha" ]] ||
+       ! git diff --quiet HEAD || ! git diff --cached --quiet; then
+      echo 'pre-push: Bump the release pins explicitly before pushing from a dirty or different branch.' >&2
+      exit 1
+    fi
     new_version=$("$REPO_ROOT/scripts/bump-version.sh")
+    npm --prefix "$REPO_ROOT" run lint:readme </dev/null
+    git add -- package.json package-lock.json README.md docs/formal.md .github/workflows/formal.yml
+    git commit --amend --no-edit </dev/null
 
-    # Stage and amend the last commit
-    git add "$REPO_ROOT/package.json"
-    git commit --amend --no-edit
-
-    echo "pre-push: Version bumped to $new_version. Amended last commit."
+    # Git selected the old SHA before invoking this hook. Never publish that stale commit.
+    echo "pre-push: Updated release pins to $new_version. Push again to send the amended commit." >&2
+    exit 1
   else
     echo "pre-push: Version already bumped ($remote_version -> $local_version). No action needed."
   fi
