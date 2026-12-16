@@ -11,6 +11,7 @@ import { mutate } from './commands/mutate.js';
 import { refine } from './commands/refine.js';
 import { discover, conform } from './commands/observations.js';
 import { init } from './commands/init.js';
+import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
@@ -123,12 +124,25 @@ async function main(args: string[]): Promise<number> {
     case 'refine':
       return refine({ ...selection, contract: get('--contract'), report: get('--report') }, ctx);
     case 'discover':
+      if (!options.has('--observations')) {
+        if (options.has('--requirement'))
+          throw new Error('--requirement needs --observations for discovery');
+        return workflow(command.name, options, ctx);
+      }
+      if (['--base', '--changed', '--deep', '--area'].some((key) => options.has(key)))
+        throw new Error('Use inventory flags separately from --observations');
       return discover({ ...selection, observations: get('--observations') }, ctx);
     case 'conform':
       return conform(
         { ...selection, observations: get('--observations'), rules: get('--rules') },
         ctx,
       );
+    case 'guide':
+    case 'status':
+    case 'investigate':
+    case 'drift':
+    case 'capture':
+      return workflow(command.name, options, ctx);
     case 'audit':
       return audit(
         {

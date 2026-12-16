@@ -96,6 +96,11 @@ expect failure.
 - **WHEN** a link with `expect=fails` finds no violation
 - **THEN** that check fails and the report says the before model no longer shows the bug
 
+- Verify: test formal-check/Verdict outcome matrix
+- Implementation: src/formal/check.ts
+- Implementation: src/formal/verdict.rs
+- Test-source: src/formal/conformance.test.ts
+
 ### Requirement: Invariant and temporal Quint properties
 
 Quint links SHALL check either an invariant (default, `--invariant`) or a temporal property
@@ -118,17 +123,17 @@ proof.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
+#### Scenario: Concurrent projects
+
+- **WHEN** TLC or Apalache translates a Quint model
+- **THEN** Specify requests an allocated local endpoint to avoid contention on the default port
+
+- Verify: test TLC temporal checks
+
 #### Scenario: Step bound on TLC
 
 - **WHEN** a TLC link sets `max-steps`
 - **THEN** the line is rejected as invalid
-
-#### Scenario: Independent verifier endpoints
-
-- **WHEN** TLC translates a model or Apalache checks it
-- **THEN** each verification requests a fresh loopback endpoint for the Apalache server
-
-- Verify: test TLC temporal checks use an isolated compiler endpoint
 
 ### Requirement: Lean theorems
 
@@ -184,6 +189,15 @@ check matched its expectation.
 
 - **WHEN** `--tool quint` is passed
 - **THEN** only Quint links run
+
+- Verify: test formal-check/Verdict run matrix
+- Verify: test formal-check/Verus process exit
+- Implementation: src/formal/check.ts
+- Implementation: src/formal/verdict.rs
+- Implementation: src/cli/commands/formal-check.ts
+- Implementation: src/cli/index.ts
+- Test-source: src/formal/conformance.test.ts
+- Test-source: src/cli/exit.test.ts
 
 ### Requirement: Caller-owned tools
 

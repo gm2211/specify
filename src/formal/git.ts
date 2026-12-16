@@ -23,13 +23,61 @@ export function gitPaths(root: string, file: string): string[] {
   return [declared];
 }
 
-function git(root: string, args: string[]): string | undefined {
-  const result = spawnSync('git', ['-C', root, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-    maxBuffer: 16 * 1024 * 1024,
-  });
+export function advisoryGit(
+  root: string,
+  args: string[],
+  overrides: string[] = [],
+): string | undefined {
+  const result = spawnSync(
+    'git',
+    ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...overrides, '-C', root, ...args],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' },
+      maxBuffer: 16 * 1024 * 1024,
+      timeout: 10_000,
+    },
+  );
   return result.status === 0 ? result.stdout : undefined;
+}
+
+/** Enumerate NUL-separated changed paths without configured filter, diff or submodule helpers. */
+export function gitPathDiff(
+  root: string,
+  revisions: string[],
+  workingTree: boolean,
+): string | undefined {
+  const overrides: string[] = [];
+  if (workingTree) {
+    // A name-only working-tree diff can still clean file contents to compare them with the index.
+    const config = advisoryGit(root, ['config', '--null', '--name-only', '--list']);
+    if (config === undefined) return undefined;
+    const keys = [...new Set(config.split('\0'))].filter((key) => {
+      const setting = key.split('.').at(-1);
+      return key.startsWith('filter.') && ['clean', 'process', 'required'].includes(setting ?? '');
+    });
+    if (keys.length > 128 || keys.some((key) => key.includes('='))) return undefined;
+    for (const key of keys)
+      overrides.push('-c', `${key}=${key.endsWith('.required') ? 'false' : ''}`);
+  }
+  return advisoryGit(
+    root,
+    [
+      'diff',
+      '--no-ext-diff',
+      '--no-textconv',
+      '--ignore-submodules=all',
+      '--no-renames',
+      '--name-only',
+      '-z',
+      '--relative',
+      ...revisions,
+      '--',
+      '.',
+    ],
+    overrides,
+  );
 }
 
 function lines(output: string | undefined): string[] {
@@ -42,35 +90,57 @@ function lines(output: string | undefined): string[] {
  */
 export function changedFiles(root: string, base?: string): Set<string> | undefined {
   const ref = base ?? 'HEAD';
-  const sha = git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'])?.trim();
+  const sha = advisoryGit(root, [
+    'rev-parse',
+    '--verify',
+    '--end-of-options',
+    ref + '^{commit}',
+  ])?.trim();
   if (!sha) {
     if (base) throw new Error('Cannot resolve Git base ' + base);
     return undefined;
   }
-  const diff = git(root, [
-    'diff',
-    '--name-only',
-    '--relative',
-    '--no-renames',
+  const diff = gitPathDiff(root, [sha], true);
+  const untracked = advisoryGit(root, [
+    'ls-files',
+    '--others',
+    '--exclude-standard',
     '-z',
-    sha,
     '--',
     '.',
   ]);
-  const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', '.']);
   if (diff === undefined || untracked === undefined)
     throw new Error('Cannot enumerate changed files');
-  return new Set([...lines(diff), ...lines(untracked)]);
+  const files = new Set([...lines(diff), ...lines(untracked)]);
+  // A proposal left in a stale checkout may have been archived upstream.
+  // Only a change on this branch can authorize a new obligation.
+  if (base && [...files].some((file) => file.startsWith('openspec/changes/'))) {
+    const fork = advisoryGit(root, ['merge-base', sha, 'HEAD'])?.trim();
+    if (!fork) throw new Error('Cannot resolve common ancestor with ' + base);
+    if (fork !== sha) {
+      const own = gitPathDiff(root, [fork], true);
+      if (own === undefined) throw new Error('Cannot compare proposal changes');
+      const authored = new Set([...lines(own), ...lines(untracked)]);
+      for (const file of files)
+        if (file.startsWith('openspec/changes/') && !authored.has(file)) files.delete(file);
+    }
+  }
+  return files;
 }
 
 /** Contents of a root-relative file at a git ref, or `undefined` when it does not exist there. */
 export function fileAtRef(root: string, ref: string, file: string): string | undefined {
-  const sha = git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'])?.trim();
+  const sha = advisoryGit(root, [
+    'rev-parse',
+    '--verify',
+    '--end-of-options',
+    ref + '^{commit}',
+  ])?.trim();
   if (!sha) throw new Error('Cannot resolve Git base ' + ref);
-  const entry = git(root, ['ls-tree', '--name-only', sha, '--', file]);
+  const entry = advisoryGit(root, ['ls-tree', '--name-only', sha, '--', file]);
   if (entry === undefined) throw new Error('Cannot inspect ' + file + ' at ' + ref);
   if (!entry) return;
-  const content = git(root, ['show', `${sha}:./${file}`]);
+  const content = advisoryGit(root, ['show', `${sha}:./${file}`]);
   if (content === undefined) throw new Error('Cannot read ' + file + ' at ' + ref);
   return content;
 }

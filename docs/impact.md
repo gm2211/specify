@@ -41,8 +41,11 @@ The dispatcher SHALL return the first usable assignment, or the favorite if none
 - **THEN** the second assignment is returned
 ```
 
-Use one item per file, with slash-separated paths below the project root and no whitespace.
-`Dependency:` pins a reviewed input by hash and disables reuse of cached checks for the requirement.
+Use bulleted items with slash-separated paths below the project root. Avoid whitespace in paths. The
+same `Implementation:` and `Test-source:` lines feed `status`, `drift` and `impact`. Use `drift` to
+compare requirement sections with Git and `impact` to plan reruns and check the lock. `discover`
+inventories a repository by default. Pass `--observations` to mine recorded events. `Dependency:`
+pins a reviewed input by hash and disables reuse of cached checks for the requirement.
 `Implementation:` and `Test-source:` track paths. Ordinary edits to those files require fresh
 reports when using a receipt and select the requirement for `gate --changed`. They do not force a
 rewrite of the requirement.
@@ -65,8 +68,9 @@ result. A v1 base still checks its original formal links. Only v2 bases carry th
 lock tracks normalized requirement prose and scenarios, selectors and configured report paths,
 bindings and reviewed plans, whole linked Quint files, exploration bounds, seeds and sample counts.
 Declare imported contracts explicitly with `Dependency:`. Even a comment in a pinned file changes
-its hash. A matching delta names the requirement and must itself change in the comparison. This
-makes changes visible to reviewers. It does not decide whether an edit preserves intent.
+its hash. A matching delta names the requirement and must itself change on the current branch and in
+the comparison. This makes changes visible to reviewers. It does not decide whether an edit
+preserves intent.
 
 Use a fetched, trusted base in CI. By default `HEAD` only compares the working tree. An invalid
 explicit base is an error. `impact` is advisory and includes untracked, nonignored files.

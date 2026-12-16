@@ -133,6 +133,30 @@ Source (2026-12-16, approving the five proposed integrations) "do it".
 - **WHEN** a project has no Rust or TypeScript
 - **THEN** it can use independent models and its native test reports
 
+### Requirement: Agent independent adoption
+
+Specify SHALL let agents investigate behavioral bugs and propose reviewable requirements with formal
+checks and native regressions.
+
+- Formal: none (product direction)
+
+#### Scenario: Incremental adoption
+
+- **WHEN** an agent enters a project at any stage
+- **THEN** it can investigate before initializing or replacing any existing checks
+
+Source (2026-12-16)
+
+> I should be able to ask any agent on any repo to start using specify and it should work regardless
+> of whether it's a new repo just getting started, an repo with different and varying levels of
+> formal validation and/or testing - let's talk through what you think that should look like
+
+> I should be able to ask any agent to find bugs in a repo by using specify and it should be able to
+> proceed in a principled way + capture invariants both formally and in human intelligible spec for
+> review and to prevent regressions
+
+> do this - test against argos repo (or grove, whichever easiest)
+
 ### Requirement: Check production behavior
 
 Specify SHALL help teams discover candidate properties, review them against intent and check the

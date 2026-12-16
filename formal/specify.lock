@@ -4,6 +4,18 @@
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
+    "agent-workflow/Capture a candidate and inspect native regression evidence": {
+      "waived": "OpenSpec rendering and report integration"
+    },
+    "agent-workflow/Inspect a project before adoption": {
+      "waived": "filesystem inventory and advisory output"
+    },
+    "agent-workflow/Investigate Git drift for changed requirements": {
+      "waived": "Git and test report integration"
+    },
+    "agent-workflow/Reject capture path escapes and collisions": {
+      "waived": "filesystem validation"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -236,6 +248,9 @@
     "observations/Observed conformance": {
       "waived": "finite evidence check"
     },
+    "product-direction/Agent independent adoption": {
+      "waived": "product direction"
+    },
     "product-direction/Check production behavior": {
       "waived": "product decision"
     },
@@ -281,8 +296,69 @@
       "bounds": [],
       "models": []
     },
+    "agent-workflow/Capture a candidate and inspect native regression evidence": {
+      "intent": "c79f91f81c36a1a5",
+      "tests": [
+        "agent-workflow/Capture a candidate and inspect native regression evidence",
+        "agent-workflow/Capture a candidate with a falsifiable formal model",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/capture.ts",
+        "Implementation src/formal/investigation.ts",
+        "Test-source src/cli/workflow.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "agent-workflow/Inspect a project before adoption": {
+      "intent": "8dbf99054531769c",
+      "tests": [
+        "agent-workflow/Inspect a project before adoption",
+        "discovery inventories",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/discovery.ts",
+        "Test-source src/formal/discovery.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "agent-workflow/Investigate Git drift for changed requirements": {
+      "intent": "e80d7c150fa2bdfb",
+      "tests": [
+        "agent-workflow/Investigate Git drift for changed requirements",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/drift.ts",
+        "Test-source src/formal/drift.test.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "agent-workflow/Reject capture path escapes and collisions": {
+      "intent": "05be30c3c10ccb79",
+      "tests": [
+        "agent-workflow/Reject capture path escapes and collisions",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "ci-workflow/Base ref and test reports": {
-      "intent": "7b285ed4b6cd29a4",
+      "intent": "80903c5423d25150",
       "tests": [],
       "bindings": [],
       "bounds": [],
@@ -381,13 +457,17 @@
       "intent": "c620f9ce9938b4a7",
       "tests": [
         "formal-check/Expected outcomes",
+        "formal-check/Verdict outcome matrix",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
         "Implementation src/formal/check.ts",
+        "Implementation src/formal/check.ts",
+        "Implementation src/formal/verdict.rs",
         "Test-source scripts/test-caller-mutations.sh",
         "Test-source scripts/test-refinement.sh",
+        "Test-source src/formal/conformance.test.ts",
         "mutate formal/mutations.json reports/mutations.json 18b2bf0cced44cadce13e91784647f40235b73447b25f854639af47427589cdc",
         "receipt: reports/receipt.json",
         "refine formal/refinement.json reports/refinement.json 6c12d24adc4da145eb566fe797347a39482fcce004845988f113518239bf967b"
@@ -450,9 +530,9 @@
       ]
     },
     "formal-check/Quint backends": {
-      "intent": "ddc303c8b2d53317",
+      "intent": "0aeea230a7cc4521",
       "tests": [
-        "TLC temporal checks use an isolated compiler endpoint",
+        "TLC temporal checks",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
@@ -466,16 +546,24 @@
       "intent": "1983ed20b1443031",
       "tests": [
         "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
         "Implementation src/cli/commands/formal-check.ts",
+        "Implementation src/cli/commands/formal-check.ts",
+        "Implementation src/cli/index.ts",
         "Implementation src/cli/index.ts",
         "Implementation src/formal/check.ts",
+        "Implementation src/formal/check.ts",
+        "Implementation src/formal/verdict.rs",
         "Test-source scripts/observe-exits.sh",
         "Test-source scripts/test-caller-mutations.sh",
         "Test-source scripts/test-refinement.sh",
+        "Test-source src/cli/exit.test.ts",
+        "Test-source src/formal/conformance.test.ts",
         "conform formal/exit-rules.json reports/exit.jsonl 5fba96b9723b4037b9a99d586a8c708ddf7297f4fefd1c0d4143f58e6eb685b8",
         "mutate formal/mutations.json reports/mutations.json 18b2bf0cced44cadce13e91784647f40235b73447b25f854639af47427589cdc",
         "receipt: reports/receipt.json",
@@ -680,7 +768,7 @@
       "models": []
     },
     "init/Gate policy file": {
-      "intent": "296de9443d111641",
+      "intent": "8292e0c4218feba2",
       "tests": [],
       "bindings": [],
       "bounds": [],
@@ -757,6 +845,13 @@
         "Test-source src/formal/observations.test.ts",
         "receipt: reports/receipt.json"
       ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Agent independent adoption": {
+      "intent": "b5ea942ec1eecf4b",
+      "tests": [],
+      "bindings": [],
       "bounds": [],
       "models": []
     },

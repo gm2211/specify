@@ -24,9 +24,20 @@ export type Binding =
   | { kind: 'Evidence'; tool: 'refine' | 'mutate' | 'conform'; file: string; report: string };
 
 function parseBinding(item: string, source: FormalSource): Binding | undefined {
-  const match = /^(Implementation|Test-source|Dependency|Evidence):\s*(.*)$/.exec(item);
+  const match =
+    /^(?:\*\*|__)?(Implementation|Test-source|Test-file|Dependency|Evidence):(?:\*\*|__)?\s*(.*)$/.exec(
+      item,
+    );
   if (!match) return;
   const [, kind, body] = match;
+  if (kind === 'Implementation' || kind === 'Test-source' || kind === 'Test-file') {
+    // Keep the investigation workflow's quoted paths and legacy Test-file spelling.
+    // Drift must be able to report invalid paths. The gate validates them before reading.
+    return {
+      kind: kind === 'Implementation' ? kind : 'Test-source',
+      file: body.replace(/^`(.*)`$/, '$1'),
+    };
+  }
   const fields = body.split(/\s+/);
   const safe = (file: string): boolean =>
     !/[\\:\0]/.test(file) &&
@@ -40,11 +51,7 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
       safe(report)
     )
       return { kind, tool, file, report };
-  } else if (
-    (kind === 'Implementation' || kind === 'Dependency' || kind === 'Test-source') &&
-    fields.length === 1 &&
-    safe(body)
-  )
+  } else if (kind === 'Dependency' && fields.length === 1 && safe(body))
     return { kind, file: body };
   throw new Error(
     `${source.file}:${source.line}: invalid ${kind} binding, use project-relative file paths`,
@@ -53,6 +60,7 @@ function parseBinding(item: string, source: FormalSource): Binding | undefined {
 
 export interface OpenSpecRequirement {
   bindings?: Binding[];
+  bindingErrors?: string[];
   requirementId: string;
   source: FormalSource;
   /** Prose and scenarios without the requirement heading or evidence links. */
@@ -222,12 +230,31 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
-    const binding = parseBinding(item, source);
-    if (binding && !removedSection) {
-      if (!section) throw new Error(`${file}:${source.line}: binding outside a requirement`);
-      section.bindings ??= [];
-      section.bindings.push(binding);
-      continue;
+    // Only list items are directives. Leave prose and removal rationales untouched.
+    if (!removedSection && item !== line.trim()) {
+      let binding: Binding | undefined;
+      try {
+        binding = parseBinding(item, source);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (section) {
+          section.bindingErrors ??= [];
+          section.bindingErrors.push(message);
+        } else references.push({ requirementId: capability + '/(none)', source, error: message });
+        continue;
+      }
+      if (binding) {
+        if (section) {
+          section.bindings ??= [];
+          section.bindings.push(binding);
+        } else
+          references.push({
+            requirementId: capability + '/(none)',
+            source,
+            error: 'Binding outside a requirement',
+          });
+        continue;
+      }
     }
     const verify = VERIFY.exec(item);
     if (verify) {

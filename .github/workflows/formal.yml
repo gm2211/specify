@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.12.1
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.0
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.12.1
+        default: v0.13.0
       quint-version:
         type: string
         default: 0.33.1
@@ -278,7 +278,8 @@ jobs:
           args=(gate --root . --format markdown --timeout-ms "$TIMEOUT_MS")
           if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
           if [ -n "$BASE_REF" ]; then
-            args+=(--base "$BASE_REF")
+            # PR checkout is the proposed merge. Compare with its actual base parent.
+            args+=(--base HEAD^1)
           fi
           if [ "$USE_CACHE" != "true" ]; then args+=(--no-cache); fi
           if [ -n "$TOOL_FILTER" ]; then args+=(--tool "$TOOL_FILTER"); fi

@@ -55,7 +55,9 @@ export function checkBindings(
   skip = false,
 ): BoundResult[] {
   const results: BoundResult[] = [];
-  for (const { requirementId, bindings } of requirements) {
+  for (const { requirementId, bindings, bindingErrors } of requirements) {
+    for (const detail of bindingErrors ?? [])
+      results.push({ requirementId, kind: 'directive', scope: 'binding', valid: false, detail });
     for (const binding of bindings ?? []) {
       try {
         boundFile(root, binding.file);

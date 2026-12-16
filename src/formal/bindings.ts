@@ -8,7 +8,7 @@ export function boundFile(root: string, file: string, directory = false): string
     !file.trim() ||
     path.win32.parse(file).root ||
     file.includes('\\') ||
-    file.split('/').includes('..')
+    file.split('/').some((part) => part === '..' || part.toLowerCase() === '.git')
   )
     throw new Error('Expected a project-relative path: ' + file);
   const resolved = fs.realpathSync(path.join(base, file));

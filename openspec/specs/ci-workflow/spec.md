@@ -22,9 +22,9 @@ checks to that tool. A list installs the requested tools and gates all links.
 
 ### Requirement: Base ref and test reports
 
-On pull requests the workflow SHALL pass the base commit to the gate as `--base`. When the
-`test-reports-artifact` input names an artifact uploaded earlier in the run, the workflow SHALL
-download it into the root before the gate runs.
+On pull requests the workflow SHALL pass the proposed merge’s base parent to the gate as `--base`.
+When the `test-reports-artifact` input names an artifact uploaded earlier in the run, the workflow
+SHALL download it into the root before the gate runs.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 

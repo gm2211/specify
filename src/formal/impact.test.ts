@@ -24,6 +24,7 @@ function fixture() {
   return {
     root,
     write,
+    git,
     commit() {
       writeLock(root);
       git('add', '.');
@@ -122,7 +123,8 @@ test('gate checks bound evidence for this requirement and rejects stale inputs',
   const absent = await runGate({ root, skipVerify: true });
   assert.match(absent.failures.join(' '), /missing.go/);
   write(spec, text.replace('src/cart.go', '../cart.go'));
-  await assert.rejects(runGate({ root }), /invalid Implementation/);
+  const invalid = await runGate({ root });
+  assert.match(invalid.failures.join(' '), /project-relative/);
 });
 
 test('impact detects removal deltas and ignores proposal examples as drift approval', async (t) => {
@@ -171,4 +173,43 @@ test('impact detects normalized model paths and --changed runs their checks', as
   assert.equal(gate.skippedChecks, 0);
   assert.equal(gate.results[0].outcome.status, 'unavailable');
   assert.equal(gate.valid, false);
+});
+
+test('impact detects stale branch deltas that were already archived upstream', (t) => {
+  const { root, write, git, commit } = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const delta = 'openspec/changes/old/specs/cart/spec.md';
+  const text = heading + 'Must deny.\n- Formal: none (native behavior)\n';
+  write(spec, text);
+  write(delta, text);
+  commit();
+  git('branch', 'stale');
+  fs.unlinkSync(path.join(root, delta));
+  write('openspec/changes/archive/old/specs/cart/spec.md', text);
+  commit();
+  git('branch', 'upstream');
+  git('switch', 'stale');
+  write(spec, text.replace('deny', 'allow'));
+  writeLock(root);
+  assert.equal(impactReport(root, 'upstream').drift[0].covered, false);
+});
+
+test('gate checks bound evidence in bold lists and reports malformed directives without parsing prose', async (t) => {
+  const { root, write } = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const prose =
+    'Evidence: introduction\n' +
+    heading +
+    'Dependency: behavior described in prose.\n- Formal: none (native)\n';
+  write(
+    spec,
+    prose + '- **Evidence:** conform absent.json report.jsonl\n- Dependency: ../unsafe\n',
+  );
+  writeLock(root);
+  const strict = await runGate({ root });
+  assert.match(strict.failures.join(' '), /absent.json/);
+  assert.match(strict.failures.join(' '), /spec.md:6: invalid Dependency/);
+  const warn = await runGate({ root, policy: 'warn' });
+  assert.equal(warn.valid, true);
+  assert.equal(warn.warnings.length, 2);
 });
