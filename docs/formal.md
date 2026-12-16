@@ -308,11 +308,18 @@ parent, the base revision used for that merge.
 
 - When Claude Code is selected, `init` adds a Stop hook to `.claude/settings.json` (`--hook stop`).
   A closed gate exits 2 so the agent receives the report and can keep working. The hook blocks only
-  once per attempt to finish. CI still enforces the full gate.
+  once per attempt to finish. Run the full gate separately before pushing.
 - `init` adds `.git/hooks/pre-push` (`--hook pre-push`) only in a local `.git` directory without a
   custom pre-push hook or `core.hooksPath`. Otherwise add the command to your own hook.
 
-In hook mode a check whose tool is not installed is a warning, not a failure.
+In hook mode a missing tool only produces a warning. For local enforcement, put the following
+sequence in your project’s check command. Stop on any failure. Run it against the outgoing revision
+before pushing, even when no CI is configured.
+
+1. Run native tests and write fresh reports to the configured paths.
+2. Regenerate any configured evidence and [receipt](receipt.md).
+3. Run `./formal/specify gate --base <ref> --no-cache` with a local target branch or commit. Keep
+   the project policy and omit hook mode, change filters and report skips.
 
 With `--change <name>`, requirements that the change adds or modifies replace the main spec's links,
 and requirements it removes disappear from the report. Use it to check a proposal before

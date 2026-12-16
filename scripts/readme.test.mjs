@@ -1,9 +1,10 @@
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { gates, timeout } from './check-gates.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
 import { marked } from 'marked';
 import { parse } from 'yaml';
@@ -223,7 +224,15 @@ function checkWiring(jobs) {
     upload.with.path.replace(/\/$/, ''),
     'Use the same reports directory',
   );
-  for (const job of [self, jobs['formal-example']]) {
+  const hosted = Object.keys(jobs).filter(
+    (name) => jobs[name].uses === './.github/workflows/formal.yml',
+  );
+  assert.deepEqual(hosted.sort(), Object.keys(gates).sort(), 'Gate targets differ');
+  for (const [name, local] of Object.entries(gates)) {
+    const job = jobs[name];
+    for (const [key, value] of Object.entries({ ...local, 'timeout-ms': timeout })) {
+      assert.equal(job.with[key] ?? inputs[key].default, value, name + ' differs on ' + key);
+    }
     assert.equal(job.uses, './.github/workflows/formal.yml');
     assert.equal(job.with['specify-ref'], ref, 'Build the CLI from the tested revision');
   }
@@ -232,6 +241,13 @@ function checkWiring(jobs) {
 test('ci-workflow/Local and CI checks agree', () => {
   const { jobs } = parse(read('.github/workflows/ci.yml'));
   checkWiring(jobs);
+  assert.throws(
+    () => checkWiring({ ...jobs, extra: jobs['formal-example'] }),
+    /Gate targets differ/,
+  );
+  jobs['gate-self'].with.policy = 'warn';
+  assert.throws(() => checkWiring(jobs), /differs on policy/);
+  jobs['gate-self'].with.policy = 'strict';
   jobs['gate-self'].with['test-reports-artifact'] = 'missing';
   assert.throws(() => checkWiring(jobs), /same test artifact/);
 });
@@ -526,4 +542,40 @@ test('ci-workflow/Release tarballs', (t) => {
     '--target',
     'checked-out-revision',
   ]);
+});
+
+test('local gates keep both reports and fail without any workflow files', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'local-gates-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, 'specify'), '#!/bin/sh\necho "$@"\n[ "$3" != "." ]\n', { mode: 0o755 });
+  const env = { PATH: process.env.PATH, HOME: cwd, SPECIFY_BASE: 'HEAD' };
+  execFileSync('git', ['init', '-q'], { cwd, env });
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=test@example.org',
+      'commit',
+      '--allow-empty',
+      '-qm',
+      'base',
+    ],
+    { cwd, env },
+  );
+  const run = spawnSync(process.execPath, [resolve('scripts/check-gates.mjs')], {
+    cwd,
+    encoding: 'utf8',
+    env,
+  });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(
+    read(join(cwd, 'reports/gate-self.md')),
+    /--base HEAD --format markdown --no-cache .*--policy strict/,
+  );
+  assert.match(
+    read(join(cwd, 'reports/formal-example.md')),
+    /--root examples\/counter --base HEAD/,
+  );
 });

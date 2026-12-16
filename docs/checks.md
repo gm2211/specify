@@ -9,10 +9,37 @@ Dafny. See [CI tool versions](../.github/workflows/formal.yml) and
 Local checks and GitHub Actions both run `npm run check:core`. It runs quality checks, verifies the
 native Rust build and Dafny lemma, writes fresh JUnit and Rust replay reports, validates OpenSpec
 and runs both README demos. It captures CLI observations, finite cases, mutation results and an
-evidence receipt. Local checks then read the formal jobs from [ci.yml](../.github/workflows/ci.yml)
-and run the gates without cache against the checkout. GitHub installs pinned tools and runs the CLI
-built from the tested revision in separate jobs. Artifact uploads, hosted runner setup and release
-publishing remain GitHub-specific.
+evidence receipt. Local checks use the targets in `scripts/check-gates.mjs`. README lint compares
+them with the checked-in workflows. No Actions service, token or artifact download is required. Both
+gates run uncached and write Markdown tables to `reports/gate-self.md` and
+`reports/formal-example.md`. Either failure fails the command.
+
+## Without GitHub Actions
+
+Run `SPECIFY_BASE=main npm run check` before pushing from a clean checkout when your target is a
+local branch named `main`. Use the actual target commit for other branches. Share the tables and
+fresh reports with reviewers. The quick pre-push hook skips reports and tolerates missing tools. For
+optional live agent trials see [agent evaluations](agent-evals.md).
+
+Run `npm run pack:local` from the tested checkout. It builds a release for the current host, checks
+both entry points and writes the tarball and `SHA256SUMS` under `dist/local/<OS>-<architecture>/`.
+From that directory, verify against the trusted checksum and install locally with
+`shasum -a 256 -c SHA256SUMS` then `npm install --global ./specify-<version>.tgz`. Repeat on each
+supported host for local distribution. Keep host packages separate.
+
+The pinned project launcher normally downloads a GitHub release on first use. To use a trusted
+matching host package instead, seed a fresh cache from the package directory before running the
+launcher. Keep this cache setting for hooks and agent sessions too.
+
+```sh
+export XDG_CACHE_HOME="$(mktemp -d)"
+version=$(specify --version)
+dest="$XDG_CACHE_HOME/gm2211/specify/$version"
+mkdir -p "$dest"
+tar -xzf "specify-$version.tgz" -C "$dest"
+```
+
+GitHub release publishing and PR comments are optional hosting integrations.
 
 ## Reviewing README changes
 

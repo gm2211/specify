@@ -11,8 +11,8 @@ set -euo pipefail
 REMOTE="$1"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 
-# Run the gate on changed specs and models first. A missing Quint or Lean does not block here; CI
-# installs them.
+# Quick feedback only. The full local check also requires tools and fresh test reports.
+echo 'pre-push: Quick checks only. Run npm run check on the outgoing revision before pushing.' >&2
 "$REPO_ROOT/specify" gate --hook pre-push --changed --skip-verify </dev/null
 
 # Lint the exact tree Git will publish. Uncommitted fixes and local-only images

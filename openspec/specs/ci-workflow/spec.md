@@ -141,9 +141,9 @@ install a pinned version globally.
 
 ### Requirement: Local and CI checks agree
 
-Specify SHALL share its core checks between local development and CI, including README lint and both
-demo outcomes. The local full check SHALL also run the formal gates configured in CI, using fresh
-test reports and the local checkout. Running it SHALL NOT require a GitHub Actions job.
+Specify SHALL share core checks with CI, including README lint and both demos. Local gates SHALL
+match hosted targets, use fresh reports, save tables and propagate failures without Actions.
+Maintainers SHALL be able to pack and smoke-test a host release with a checksum locally.
 
 - Formal: none (repository workflow integration tested with the local runner and GitHub Actions)
 - Verify: test ci-workflow/Local and CI checks agree
@@ -163,6 +163,7 @@ test reports and the local checkout. Running it SHALL NOT require a GitHub Actio
 - Implementation: scripts/bump-version.sh
 - Implementation: scripts/check-core.sh
 - Implementation: scripts/check-gates.mjs
+- Implementation: scripts/pack-local.sh
 - Implementation: scripts/check-demo.mjs
 - Implementation: examples/snooze/demo.mjs
 - Implementation: examples/snooze/worker.mjs

@@ -640,7 +640,7 @@
       "models": []
     },
     "ci-workflow/Local and CI checks agree": {
-      "intent": "17a71de9b1ad21f7",
+      "intent": "31444ba9d7ef31c0",
       "tests": [
         "ci-workflow/Local and CI checks agree",
         "report: reports/junit.xml",
@@ -655,6 +655,7 @@
         "Implementation scripts/check-demo.mjs",
         "Implementation scripts/check-gates.mjs",
         "Implementation scripts/lint-all.sh",
+        "Implementation scripts/pack-local.sh",
         "Test-source scripts/rust.test.mjs",
         "receipt: reports/receipt.json"
       ],
@@ -1561,7 +1562,7 @@
       "models": []
     },
     "product-direction/OpenSpec formal companion": {
-      "intent": "598d693d82a17827",
+      "intent": "e45742a8e4c609f2",
       "tests": [
         "adoption/Greenfield",
         "init/Portable bootstrap",
