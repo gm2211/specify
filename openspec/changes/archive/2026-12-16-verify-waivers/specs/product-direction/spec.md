@@ -1,0 +1,282 @@
+## MODIFIED Requirements
+
+### Requirement: OpenSpec formal companion
+
+Specify SHALL be a small formal-check companion to OpenSpec: OpenSpec owns the spec format, and
+Specify owns linking requirements to Quint, Lean, LemmaScript, Verus and AEL checks, running them,
+and project setup.
+
+Source (2026-11-04, approving the plan "OpenSpec plus a small formal checker"): "so turn specify
+into this? how do I replicate this setup across all projects" and "tell the specify coordinator to
+do it".
+
+- Formal: none (product decision)
+
+#### Scenario: Removed surface
+
+- **WHEN** a user runs a 0.7 command such as `spec lint`, `view` or `mcp`
+- **THEN** Specify exits with an error pointing to the 0.8 migration notes
+
+#### Scenario: New project
+
+- **WHEN** a user wants requirements with formal checks in a new repository
+- **THEN** they run `specify init` and add `Formal:` lines under OpenSpec requirements
+
+- Verify: test adoption/Greenfield
+- Verify: test init/Portable bootstrap
+
+### Requirement: Enforce spec-driven development
+
+Specify SHALL enforce spec-driven development rather than only report on it: one gate covers the
+chain from requirement to model to test, and agents, git hooks and CI run it. Specify SHALL read a
+project's test reports and MUST NOT run application tests. New projects start `strict`; existing
+ones start `incremental` unless a prior configuration is present.
+
+- Formal: none (product decision)
+- Verify: test gate_requires_delta_for_weakening
+- Verify: test waiver_evidence
+
+#### Scenario: Source of the decision
+
+- **WHEN** a reader asks why Specify gates work
+- **THEN** the record is the request of 2026-11-11, "figure out the current usefulness of this and
+  how we could turn this more and more into something of a useful companion to enforce
+  spec-driven-development and formal validation", followed by "implement plan" in reply to the
+  roadmap that recommended reading test reports without running tests, and strict for new projects
+
+#### Scenario: Verification exemptions
+
+- **WHEN** an agent adds an exemption and regenerates the lock in its own change
+- **THEN** the strict gate rejects the change against the protected target
+
+Source (2026-12-16), on preventing agents from introducing their own exemptions
+
+> do it
+
+> why not fix and ship 202 instead of replacement
+
+#### Scenario: Agent weakens a property
+
+- **WHEN** an agent edits a linked property without an OpenSpec change proposal
+- **THEN** the strict gate fails in the agent's Stop hook and in CI
+
+### Requirement: Encode properties formally
+
+Specify SHALL help coding agents encode intended properties in Quint or Lean and keep them linked to
+the requirement they represent.
+
+Source (2026-10-03): "also I wanted it to be a companion that helped encode properties in formal
+validation languages like quint.sh or Lean".
+
+- Formal: none (product decision)
+- Verify: test agent-workflow/Capture a candidate with a falsifiable formal model
+- Verify: test gate_requires_before_model
+
+#### Scenario: Agent adds a property
+
+- **WHEN** an agent writes a Quint property for a requirement
+- **THEN** it links it with a `Formal:` line and a before model with `expect=fails`
+
+### Requirement: Same setup across projects
+
+Every project SHALL be able to adopt the same setup with `specify init` plus a shared CI workflow,
+so a Specify version bump updates all of them.
+
+Source (2026-11-04): "how do I replicate this setup across all projects". Delivered in 0.8.2 as
+`specify init` plus the reusable workflow `formal.yml`. Specify installs from GitHub because the npm
+name `specify` belongs to someone else.
+
+- Formal: none (product decision)
+- Verify: test init/Upgrade safety
+- Verify: test init/Release integrity
+
+#### Scenario: Version bump
+
+- **WHEN** Specify releases a new version
+- **THEN** projects pick it up without copying runner code
+
+### Requirement: Results visible in a UI
+
+Specify SHALL let users see formal results per requirement: the `gate` table locally and in the
+GitHub job summary of the reusable workflow. A UI next to OpenSpec's requirement views is not built.
+
+Source (2026-10-04): "I want all my projects and all the users of specify to seamlessly be able to
+get a ui to see the spec". The bundled viewer was removed with Specify's own spec format; the CI job
+summary is the shared view for now.
+
+- Formal: none (product decision)
+
+#### Scenario: Reading results today
+
+- **WHEN** a user runs `specify gate --format text` or opens the CI job summary
+- **THEN** they see one row per requirement
+
+- Verify: test ci-workflow/Results in the job summary
+- Verify: test gate_reports_counterexample
+
+### Requirement: Language-independent self-verification
+
+Specify SHALL run its strict gate on itself with every supported tool. Projects in any language
+SHALL be able to use the gate without porting their application or installing unlinked verifiers.
+
+Source (2026-12-15): "specify must be able to use all of specify's tools for its own verification,
+including verus and ael - though it must work with any language"
+
+- Formal: none (product decision enforced by the self-gate workflow)
+
+#### Scenario: Specify checks itself
+
+- **WHEN** CI gates this repository
+- **THEN** it runs Quint, Lean Comparator, Verus on production Rust, LemmaScript on TypeScript, AEL
+  on the source tree and checks test reports including Quint Connect replay
+
+#### Scenario: Other languages
+
+- **WHEN** a Python project links only Quint and a passing pytest JUnit report
+- **THEN** the gate can pass without Rust, Verus, AEL, Lean or LemmaScript
+
+- Verify: test ci-workflow/Local and CI checks agree
+- Verify: test gate/Rust trace replay
+- Verify: test formal-check/Architecture checks
+
+### Requirement: Proof review and conformance
+
+Specify SHALL support approved Lean statements, witnesses, mutation controls, advisory claim review
+and code-proof handoffs, LemmaScript and Quint Connect replay without requiring a particular
+application language.
+
+Source (2026-12-16, approving the five proposed integrations) "do it".
+
+- Formal: none (product decision)
+- Verify: test formal-check/Approved theorem comparison
+- Verify: test formal-check/Mutation controls
+- Verify: test gate/Rust trace replay
+
+#### Scenario: Other languages
+
+- **WHEN** a project has no Rust or TypeScript
+- **THEN** it can use independent models and its native test reports
+
+### Requirement: Agent independent adoption
+
+Specify SHALL let agents investigate behavioral bugs and propose reviewable requirements with formal
+checks and native regressions.
+
+- Formal: none (product direction)
+- Verify: test agent-workflow/Inspect a project before adoption
+- Verify: test agent-workflow/Capture a candidate and inspect native regression evidence
+
+#### Scenario: Incremental adoption
+
+- **WHEN** an agent enters a project at any stage
+- **THEN** it can investigate before initializing or replacing any existing checks
+
+Source (2026-12-16)
+
+> I should be able to ask any agent on any repo to start using specify and it should work regardless
+> of whether it's a new repo just getting started, an repo with different and varying levels of
+> formal validation and/or testing - let's talk through what you think that should look like
+
+> I should be able to ask any agent to find bugs in a repo by using specify and it should be able to
+> proceed in a principled way + capture invariants both formally and in human intelligible spec for
+> review and to prevent regressions
+
+> do this - test against argos repo (or grove, whichever easiest)
+
+### Requirement: Check production behavior
+
+Specify SHALL help teams discover candidate properties, review them against intent and check the
+observed behavior of real callers. It SHALL keep the limits of that evidence visible.
+
+- Formal: none (product decision)
+- Verify: test observations/Observed conformance
+- Verify: test mutation/Caller mutation evidence
+
+#### Scenario: Research questions
+
+- **WHEN** a reader asks which problems motivated this work
+- **THEN** the user asked “How to make sure proofs are about the actual code, not the abstract model
+  the code is supposed to implement” and “How to discover properties / invariants for an existing
+  system, how to detect drift between code and spec and keep them in sync, how to do spec driven
+  development”
+
+### Requirement: Agent led feature design
+
+Specify SHALL help agents discover existing practices, investigate invariants and iterate on
+readable feature behavior across languages.
+
+- Formal: none (product decision)
+- Verify: test feature-design/Design iterations preserve history and evidence through acceptance
+
+#### Scenario: Feature conversation
+
+- **WHEN** the user changes a proposed behavior
+- **THEN** the agent can show revised examples and remaining questions before implementation
+
+Source (2026-12-16)
+
+> I should be able to work with specify via an agent to iterate on new features and capture their
+> behavior crisply but in a human intelligible way
+
+### Requirement: Continuous discovery and incremental adoption
+
+Specify SHALL guide agents across project maturity levels, keep discovery current and apply its own
+adoption workflow to this repository.
+
+- Formal: none (product direction)
+- Verify: test adoption/Incremental coverage
+- Verify: test discovery ranks inferred properties and distinguishes evidence across subsystems
+
+#### Scenario: Adoption decisions
+
+- **WHEN** deciding how to onboard projects
+- **THEN** honor these user decisions recorded on 2026-12-16
+
+> I should be able to ask any agent on any repo to start using specify and it should work regardless
+> of whether it's a new repo just getting started, an repo with different and varying levels of
+> formal validation and/or testing - let's talk through what you think that should look like
+
+> B with incremental from A
+
+> how do we make sure this skill is kept up to date as other features are added or changed?
+
+> do it all, including the discovery and incremental adoption workflow we discussed. make sure
+> specify uses all of this on itself, get fable to review, iterate and merge
+
+### Requirement: Agent-authored walkthroughs
+
+Specify SHALL supply the evidence an agent needs to explain a system in a portable HTML walkthrough.
+The agent owns the narrative and presentation.
+
+- Formal: none (product direction)
+- Verify: test agent-workflow/Brief an agent for a walkthrough
+
+#### Scenario: Source of the decision
+
+- **WHEN** a reviewer asks where the design boundary comes from
+- **THEN** the requests of 2026-12-16 are "I would like to be able to ask an agent to produce an
+  html walkthrough of the salient designs and properties of a system (leveraging specify)" and
+  "specify itself does not need a UI"
+
+### Requirement: Native Rust implementation
+
+Specify SHALL implement the existing command and verification behavior in Rust.
+
+Source (2026-12-16)
+
+> rewrite all of specify's typescript to rust while preserving its spec
+
+- Formal: none (implementation language and integration are checked by the build and native tests)
+- Implementation: src/main.rs
+- Implementation: src/actions.rs
+- Implementation: src/workflow.rs
+- Dependency: Cargo.lock
+- Test-source: tests/cli.rs
+
+#### Scenario: Existing users
+
+- **WHEN** a project runs the native CLI with its existing requirements and reports
+- **THEN** the CLI preserves command names, output formats, evidence rules and exit statuses
+
+- Verify: test formal-check/Verus process exit
+- Verify: test gate_hook_exit_contract

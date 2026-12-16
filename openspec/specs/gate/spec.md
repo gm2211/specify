@@ -15,6 +15,11 @@ The gate SHALL report a finding for every requirement that has neither a `Formal
 SHALL be an invalid line.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test waiver_evidence
+- Test-source: tests/cli.rs
+- Implementation: src/spec.rs
+- Implementation: src/checks/lock.rs
+- Implementation: src/checks/report.rs
 - Implementation: src/checks.rs
 
 #### Scenario: Unlinked requirement under the strict policy
@@ -22,10 +27,19 @@ SHALL be an invalid line.
 - **WHEN** a requirement has no `Formal:` line and the policy is `strict`
 - **THEN** the gate fails and names the requirement
 
-#### Scenario: Waived requirement
+#### Scenario: Waived requirement under the strict policy
 
-- **WHEN** a requirement carries `Formal: none (pure input/output, covered by tests)`
-- **THEN** the gate reports it as waived and raises no finding for it
+- **WHEN** a requirement carries `Formal: none (reason)`
+- **THEN** the gate requires a passing `Verify: test` link or a previously authorized
+  `Verify: none (reason)` waiver
+- **AND** the gate counts requirements with `Verify: none (reason)` as unverified
+
+#### Scenario: No self-approval
+
+- **WHEN** a strict or incremental gate encounters a verification exemption
+- **THEN** it accepts only a sole exemption on a waived main requirement with identical waiver,
+  reason, intent and reviewed inputs in the target lock, even if test execution is skipped
+- **AND** it rejects new exemptions in active changes and reports missing approvals in warn mode
 
 ### Requirement: Before models are required
 
@@ -33,6 +47,7 @@ For every Quint property a requirement expects to hold, the gate SHALL report a 
 same requirement links the same property with `expect=fails`.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_requires_before_model
 
 #### Scenario: Property that cannot be shown to fail
 
@@ -74,6 +89,7 @@ match passed and none failed. Every requirement with a formal link SHALL have a 
 Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of the verdict.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test report_failure_beats_pass_and_skips
 
 #### Scenario: Linked test is missing
 
@@ -107,6 +123,8 @@ recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 - **WHEN** a `Formal:` line is added and `specify lock` is not run
 - **THEN** the gate reports that the lock does not match the specs
 
+- Verify: test gate_detects_stale_lock
+
 ### Requirement: Weakening needs a change proposal
 
 The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
@@ -115,6 +133,7 @@ be a weakening unless an active or archived OpenSpec delta changed in the same d
 requirement.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_requires_delta_for_weakening
 
 #### Scenario: Flipped expectation
 
@@ -141,12 +160,15 @@ SHALL disable caching, and `--no-cache` SHALL bypass it.
 - **WHEN** the gate runs twice on the same models and tool version
 - **THEN** the second run reports its passing checks as reused from the cache
 
+- Verify: test gate_cache_tracks_models_and_filters_failed_runs
+
 ### Requirement: Checks run concurrently
 
 The gate SHALL run up to `--jobs` checks at the same time (default 1, serial) and report them in
 link order.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_cache_tracks_models_and_filters_failed_runs
 
 #### Scenario: Mixed results
 
@@ -165,6 +187,7 @@ directory under `openspec/changes` except `archive`) and apply the policy to eac
 without a `--change` option.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_checks_active_change
 - Implementation: src/checks.rs
 - Caller: src/main.rs
 
@@ -188,6 +211,8 @@ apply the policy and the lock to every requirement. Outside a git work tree it S
 - **THEN** the gate skips unchanged Quint and ordinary Lean checks, reports the count and still runs
   any Verus, LemmaScript, Lean Comparator and AEL checks
 
+- Verify: test gate_changed_only_checks
+
 ### Requirement: Hook mode
 
 With `--hook stop` or `--hook pre-push`, the gate SHALL write its report to standard error only when
@@ -197,6 +222,7 @@ standard input has `stop_hook_active` set, so an agent is sent back at most once
 finish.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_hook_exit_contract
 
 #### Scenario: Agent finishes on a red gate
 
@@ -211,6 +237,7 @@ When a property expected to hold fails, the text report SHALL include the counte
 tool printed, and the JSON result SHALL carry them as `trace`.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_reports_counterexample
 
 #### Scenario: Violated invariant
 
@@ -224,6 +251,7 @@ hold into `formal/traces/<module>/`, sampled with a fixed seed and without times
 conformance tests can replay them against the implementation and the files can be committed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_exports_deterministic_traces
 - Implementation: src/checks/report.rs
 
 #### Scenario: Reproducible traces
@@ -239,6 +267,7 @@ cover only the linked evidence. TypeScript, Rust, mutation and architecture chec
 identified separately from model checks.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_reports_counterexample
 
 #### Scenario: Reading the verdict
 

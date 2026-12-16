@@ -129,10 +129,11 @@ Use `./specify impact --base origin/main` with the project's target branch to fi
 requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,
 imported contracts with `Dependency:` and tests with `Verify: test`. Attach checked `Evidence:` for
 `conform`, `refine` or `mutate`. Include a matching OpenSpec delta in the same diff when changing
-intent, selectors, bounds or bindings. Explain any `Formal: none` waiver. For positive Quint
-properties include a negative case with `expect=fails`. Distinguish observed results from
-hypothetical counterexamples. Run native tests to refresh reports. Regenerate configured receipts
-with `./specify receipt` after fresh runs.
+intent, selectors, bounds or bindings. A `Formal: none` waiver still needs a named passing test.
+Never introduce a verification exemption to silence a finding. For positive Quint properties include
+a negative case with `expect=fails`. Distinguish observed results from hypothetical counterexamples.
+Run native tests to refresh reports. Regenerate configured receipts with `./specify receipt` after
+fresh runs.
 
 Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
 scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to

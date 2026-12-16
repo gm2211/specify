@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.4/specify-0.13.4.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.5/specify-0.13.5.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -137,9 +137,10 @@ Run `specify impact --base origin/main` to find affected requirements and tests,
 
 ### Enforce the agreed behavior
 
-Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
-check and a named test, or an explicit `Formal: none (reason)` waiver. Point `testReports` in
-[formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
+Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a named
+passing test even with `Formal: none (reason)`. That waiver covers modeling only.
+[Existing test exemptions](docs/formal.md#waivers) remain visible as unverified. Point `testReports`
+in [formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
 
 ```sh
 specify lock    # review and commit formal/specify.lock with the contract
@@ -159,7 +160,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.5
     with:
       policy: strict
       test-reports-artifact: test-reports

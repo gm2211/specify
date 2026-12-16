@@ -4,7 +4,7 @@ use serde_json::{Value as V, json};
 use std::{collections::HashSet, fs, path::Path, sync::LazyLock};
 
 fn empty() -> V {
-    json!({"requirements":[],"references":[],"requirementIds":[],"removedIds":[],"waivers":[],"verifies":[]})
+    json!({"requirements":[],"references":[],"requirementIds":[],"removedIds":[],"waivers":[],"verifies":[],"exemptions":[]})
 }
 fn push(v: &mut V, key: &str, item: V) {
     if v[key].is_null() {
@@ -233,6 +233,19 @@ pub fn scan(text: &str, capability: &str, file: &str) -> V {
                         item["error"] = json!(format!(
                             "{kind} line is not under a \"### Requirement:\" heading"
                         ))
+                    } else if kind == "Verify" && first == Some("none") {
+                        if let Some(reason) = raw[4..]
+                            .trim()
+                            .strip_prefix('(')
+                            .and_then(|r| r.strip_suffix(')'))
+                            .map(str::trim)
+                            .filter(|r| !r.is_empty())
+                        {
+                            item["reason"] = json!(reason);
+                            push(&mut out, "exemptions", item);
+                            continue;
+                        }
+                        item["error"] = json!("Expected Verify: none (reason)")
                     } else if kind == "Verify" {
                         let name = if first == Some("test") {
                             raw[4..].trim()

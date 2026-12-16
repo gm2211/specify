@@ -16,6 +16,7 @@ pub(super) fn matrix(scan: &Value, results: &[Value], verify: &[Value]) -> Vec<V
     let mut seen = HashSet::new();
     arr(&scan["requirementIds"]).iter().filter(|id|seen.insert(s(id))).map(|id|{
 let mut row=json!({"requirementId":id,"model":if own(&scan["waivers"],id).next().is_some(){"waived"}else{"-"},"before":"-","test":"-"});
+if own(&scan["exemptions"],id).next().is_some(){row["test"]=json!("unverified");}
 let mut counts=HashMap::<&str,(usize,usize)>::new();
 for v in results.iter().chain(verify).filter(|v|v["requirementId"]==*id&&v["change"].is_null()){
 let key=if v["matched"].is_number(){"test"}else{column(&v["check"])};
@@ -211,6 +212,9 @@ pub(super) fn format(v: &Value) -> String {
         } else {
             count
         };
+        if !arr(&v["unverified"]).is_empty() {
+            total += &format!(", {} unverified", arr(&v["unverified"]).len())
+        }
         for (k, label) in [
             ("skippedChecks", "unchanged checks skipped"),
             ("cachedChecks", "reused from the cache"),

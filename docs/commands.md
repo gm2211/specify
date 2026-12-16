@@ -78,8 +78,9 @@ Related commands include `specify discover`, `specify investigate`, `specify sta
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
 7. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
-   specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link
-   on its own list item. Use project-relative paths.
+   specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling
+   waiver still requires a named passing test. Keep each link on its own list item. Use
+   project-relative paths.
 8. Prefer contracts on the actual implementation. For a model, document the state and action mapping
    and replay traces through the production API. Test propagation of the result through callers,
    including a deliberately wrong return value.
