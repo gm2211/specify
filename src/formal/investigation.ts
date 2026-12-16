@@ -38,7 +38,7 @@ export function status(root: string, focus: Focus) {
     .filter((r) => !focus.requirement || r.requirementId === focus.requirement)
     .map((r) => {
       const id = r.requirementId;
-      const paths = evidencePaths(r.text);
+      const paths = evidencePaths(r);
       const tests = results.filter((t) => t.requirementId === id);
       const links = scan?.references.filter((ref) => ref.requirementId === id) ?? [];
       const gaps = policy.filter((g) => g.requirementId === id).map((g) => g.message);

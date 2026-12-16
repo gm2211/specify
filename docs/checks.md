@@ -8,10 +8,11 @@ and Dafny. See [CI tool versions](../.github/workflows/formal.yml) and
 
 Local checks and GitHub Actions both run `npm run check:core`. It runs quality checks, verifies the
 embedded Rust build and Dafny lemma, writes fresh JUnit and Rust replay reports, validates OpenSpec
-and runs both README demos. Local checks then read the formal jobs from
-[ci.yml](../.github/workflows/ci.yml) and run the gates without cache against the checkout. GitHub
-installs pinned tools and runs the packaged CLI in separate jobs. Artifact uploads, hosted runner
-setup and release publishing remain GitHub-specific.
+and runs both README demos. It captures CLI observations, finite cases, mutation results and an
+evidence receipt. Local checks then read the formal jobs from [ci.yml](../.github/workflows/ci.yml)
+and run the gates without cache against the checkout. GitHub installs pinned tools and runs the
+packaged CLI in separate jobs. Artifact uploads, hosted runner setup and release publishing remain
+GitHub-specific.
 
 ## Reviewing README changes
 

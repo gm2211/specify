@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { adoptionReport, formatAdoption, type InspectOptions } from '../../formal/adoption.js';
 import { BASELINE, writeBaseline } from '../../formal/baseline.js';
 import { CONFIG_FILE } from '../../formal/config.js';
 import { writeLock } from '../../formal/gate.js';
@@ -48,19 +47,9 @@ export function start(options: InitOptions, ctx: CliContext) {
   });
 }
 
-export function inspect(
-  command: string,
-  options: InspectOptions & { root?: string; refresh?: boolean },
-  ctx: CliContext,
-) {
+export function inspect(options: { root?: string; refresh?: boolean }, ctx: CliContext) {
   const root = path.resolve(options.root ?? '.');
-  const human = !ctx.fields && (ctx.outputFormat === 'text' || ctx.outputFormat === 'markdown');
-  if (command === 'baseline') {
-    projectFile(root, BASELINE);
-    writeOutput(writeBaseline(root, !!options.refresh), ctx);
-  } else {
-    const report = adoptionReport(root, options);
-    writeOutput(human ? formatAdoption(command, report) : report, ctx);
-  }
+  projectFile(root, BASELINE);
+  writeOutput(writeBaseline(root, !!options.refresh), ctx);
   return 0;
 }

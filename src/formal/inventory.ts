@@ -91,7 +91,7 @@ function walk(root: string, budget: Budget, coverage = false): string[] {
             budget.truncated = true;
             return;
           }
-          if (coverage ? excludeFromCoverage(entry.name) : skip(entry.name)) {
+          if (coverage ? excludeFromCoverage(entry.name, folder === '.') : skip(entry.name)) {
             continue;
           }
           const file = posix.join(folder, entry.name);
@@ -264,14 +264,13 @@ function classify(file: string): Category[] {
 
 // Discovery avoids sampling sensitive paths. The gate still fingerprints source files
 // under auth, token, env, build, target and similar names, without printing contents.
-function excludeFromCoverage(part: string) {
+function excludeFromCoverage(part: string, top = true) {
   return (
     !part ||
     part.startsWith('.') ||
-    /^(node_modules|vendor|third_party|dist|coverage|venv|__pycache__|_apalache-out)$/i.test(
-      part,
-    ) ||
-    /(?:^|[-_.])(?:generated|min)(?:[-_.]|$)/i.test(part) ||
+    /^(node_modules|vendor|third_party|dist|venv|__pycache__|_apalache-out)$/i.test(part) ||
+    (top && part === 'coverage') ||
+    /\.(?:generated|min)\./i.test(part) ||
     /\.(?:key|pem|pfx|p12|crt|tfvars|tfstate|log|db|sqlite|map|class|pyc|jar|wasm|o|so|exe|dll|dylib|zip|gz|tar|pdf|svg|png|jpe?g|gif|woff2?|mp[34])$/i.test(
       part,
     )
@@ -286,10 +285,11 @@ export function sourcePaths(root: string) {
 
 // Also classify changed paths beyond the scan budget, including deleted files.
 export function isProductionSource(file: string): boolean {
-  if (file.split('/').some((part) => excludeFromCoverage(part))) {
+  if (file.split('/').some((part, i) => excludeFromCoverage(part, i === 0))) {
     return false;
   }
-  return classify(file).includes('sources');
+  const normalized = file.replace(/(^|\/)src\/spec\//g, '$1src/');
+  return classify(normalized).includes('sources');
 }
 
 function finish(s: Scope) {

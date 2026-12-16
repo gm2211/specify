@@ -64,7 +64,10 @@ before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `
 report. With Quint, Lean, Lake, Verus, LemmaScript, Dafny and AEL on PATH,
 `./specify gate --format text` gates this repository (write the test report first, as CI does:
 `mkdir -p reports && npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml`),
-and `./specify formal check --root examples/counter --tool quint` runs the example end to end.
+then run `bash scripts/observe-exits.sh`, `bash scripts/test-refinement.sh`,
+`bash scripts/test-caller-mutations.sh reports/mutations.json` and
+`./specify receipt > reports/receipt.json` before the gate.
+`./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
 ## Adoption and guidance
 
@@ -121,9 +124,14 @@ counterexample through a production caller and keep a passing control. Preview
 `./specify drift`.
 
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
-Link code with `Implementation:` and tests with `Verify: test`. Explain any `Formal: none` waiver.
-For positive Quint properties include a negative case with `expect=fails`. Distinguish observed
-results from hypothetical counterexamples. Run native tests to refresh reports.
+Use `./specify impact --base origin/main` with the project's target branch to find affected
+requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,
+imported contracts with `Dependency:` and tests with `Verify: test`. Attach checked `Evidence:` for
+`conform`, `refine` or `mutate`. Include a matching OpenSpec delta in the same diff when changing
+intent, selectors, bounds or bindings. Explain any `Formal: none` waiver. For positive Quint
+properties include a negative case with `expect=fails`. Distinguish observed results from
+hypothetical counterexamples. Run native tests to refresh reports. Regenerate configured receipts
+with `./specify receipt` after fresh runs.
 
 Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
 scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to

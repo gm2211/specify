@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "requirements": {
     "counter/Count never goes negative": {
       "links": [
@@ -42,6 +42,29 @@
           "expect": "fails",
           "definition": "ce9b55c918ebe72a"
         }
+      ]
+    }
+  },
+  "review": {
+    "counter/Count never goes negative": {
+      "intent": "ac4f976955bbfa2c",
+      "tests": [],
+      "bindings": [],
+      "bounds": [
+        "quint formal/Counter.qnt nonNegative invariant apalache main=Counter {\"maxSteps\":8}",
+        "quint formal/Counter.qnt nonNegative invariant simulate main=Counter {\"maxSteps\":8,\"samples\":20,\"seed\":17}"
+      ],
+      "models": [
+        "formal/Counter.qnt b2f1a014f464c32f7c4d02e08b140c875a9b8aa69862bb64ef1c731ff10d023a"
+      ]
+    },
+    "counter/Count reaches the cap": {
+      "intent": "9af8da816ad1c7a1",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": [
+        "formal/Counter.qnt b2f1a014f464c32f7c4d02e08b140c875a9b8aa69862bb64ef1c731ff10d023a"
       ]
     }
   }

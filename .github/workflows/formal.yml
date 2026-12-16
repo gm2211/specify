@@ -268,7 +268,7 @@ jobs:
         working-directory: ${{ inputs.root }}
         env:
           POLICY: ${{ inputs.policy }}
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
           TIMEOUT_MS: ${{ inputs.timeout-ms }}
           USE_CACHE: ${{ inputs.cache }}
           TOOL_FILTER: ${{ steps.tools.outputs.filter }}
@@ -277,8 +277,9 @@ jobs:
           set -euo pipefail
           args=(gate --root . --format markdown --timeout-ms "$TIMEOUT_MS")
           if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
-          if [ -n "$BASE_REF" ] && git rev-parse --verify --quiet "origin/$BASE_REF" >/dev/null; then
-            args+=(--base "origin/$BASE_REF")
+          if [ -n "$BASE_REF" ]; then
+            # PR checkout is the proposed merge. Compare with its actual base parent.
+            args+=(--base HEAD^1)
           fi
           if [ "$USE_CACHE" != "true" ]; then args+=(--no-cache); fi
           if [ -n "$TOOL_FILTER" ]; then args+=(--tool "$TOOL_FILTER"); fi

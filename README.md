@@ -75,8 +75,8 @@ visible. It still needs human approval.
 
 **Enforce the contract at merge.** Agents can write broken code. Require the test suite and the full
 strict gate in CI on the same revision. Require independent review of the contract, code, checks,
-lock and CI, with no bypass for agents. Review prose, test selectors and helper code especially
-closely. Those can change without touching the lock.
+lock and CI, with no bypass for agents. Lock v2 also tracks prose, test selectors, Quint helpers and
+declared dependencies. Review their meaning when they change.
 
 ## Start in your repo
 
@@ -113,10 +113,20 @@ Narrow the search with `specify investigate --area src/orders`. Use
 `specify capture --input finding.json` to [preview a proposal](docs/investigation.md),
 `specify status` to find gaps and `specify drift --base origin/main` to see what changed.
 
-### Enforce the agreed behavior
+### Check a production caller
 
-Use `specify impact --file src/orders.py` to find affected requirements. Under each requirement,
-link the production path with a line like `- Implementation: src/orders.py`.
+A verified helper can return the right index while its caller ignores it. Record what the caller
+returns. Use `specify discover --observations events.jsonl` to suggest rules, then
+[check reviewed rules](docs/observations.md) with `specify conform`. Compare
+[finite cases](docs/refinement.md) with `specify refine` and test
+[deliberate faults](docs/mutation.md) with `specify mutate`.
+
+Run `specify impact --base origin/main` to find affected requirements and tests, or
+`specify impact --file src/orders.py` to examine one file.
+[Bind the caller and reports](docs/impact.md) under the requirement in OpenSpec. For example,
+`- Implementation: src/orders.py` records the production path.
+
+### Enforce the agreed behavior
 
 Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
 check and a named test, or an explicit `Formal: none (reason)` waiver. Point `testReports` in
@@ -132,7 +142,9 @@ Use your fetched PR base in place of `origin/main`. During incremental adoption,
 `--policy strict` above and `policy: strict` below to use your project's configured policy.
 
 [Local hooks](docs/formal.md#hooks) skip test reports. In [CI](docs/formal.md#ci), have your `test`
-job upload fresh reports as the `test-reports` artifact, then add this job alongside it.
+job upload fresh reports as the `test-reports` artifact. If you've configured
+[`specify receipt`](docs/receipt.md), run it in that job and include the receipt to detect stale
+results. Add this job alongside `test`.
 
 ```yaml
 jobs:

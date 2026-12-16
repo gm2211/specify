@@ -1,15 +1,16 @@
-import { assessBaseline, isLocalFile } from './baseline.js';
-import { requirementChanges } from './adoption.js';
+import { assessBaseline } from './baseline.js';
+import { checkBindings, type BoundResult } from './evidence.js';
+import { checkReceipt } from './receipt.js';
 import { verifyFailureBlocksGate } from './policy-strictness.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CheckCache, mapLimit } from './cache.js';
 import { matchesExpectation, runReferences, type CheckFormalOptions } from './check.js';
 import { loadConfig, type Policy } from './config.js';
-import { changedFiles, fileAtRef } from './git.js';
+import { changedFiles, fileAtRef, gitPaths } from './git.js';
 import {
   buildLock,
-  coveredByChanges,
+  changedDeltas,
   diffLocks,
   LOCK_FILE,
   parseLock,
@@ -77,6 +78,7 @@ export interface GateSummary {
   waivers: FormalWaiver[];
   findings: PolicyFinding[];
   verify: VerifyResult[];
+  evidence: BoundResult[];
   lock: { status: LockStatus; weakenings: Weakening[] };
   matrix: MatrixRow[];
   /** Why the gate is closed; empty when `valid`. */
@@ -97,18 +99,20 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const changed = changedFiles(root, options.base);
 
   // Main specs, then the delta specs of every active change.
-  const bindings = [...scan.requirements];
+
   const pending: Array<{ ref: FormalReference; change?: string }> = scan.references.map((ref) => ({
     ref,
   }));
   const findings = evaluatePolicy(scan);
+  const sections = [...scan.requirements];
   const verifyLinks = [...scan.verifies];
   for (const change of listActiveChanges(root)) {
     const overlay = scanOpenSpec(root, change);
     const fromChange = <T extends { source: { file: string } }>(items: T[]): T[] =>
       items.filter((item) => item.source.file.startsWith(FROM_CHANGE));
-    bindings.push(...fromChange(overlay.requirements));
+
     pending.push(...fromChange(overlay.references).map((ref) => ({ ref, change })));
+    sections.push(...fromChange(overlay.requirements));
     verifyLinks.push(...fromChange(overlay.verifies));
     const known = new Set(findings.map((finding) => `${finding.rule}\n${finding.requirementId}`));
     for (const finding of evaluatePolicy(overlay)) {
@@ -124,6 +128,17 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     }
   }
 
+  const touchedFile = (file: string) => gitPaths(root, file).some((name) => changed?.has(name));
+  const touched = new Set(
+    sections
+      .filter((r) => r.bindings?.some((b) => touchedFile(b.file)))
+      .map((r) => r.requirementId),
+  );
+  const dependent = new Set(
+    sections
+      .filter((r) => r.bindings?.some((b) => b.kind === 'Dependency'))
+      .map((r) => r.requirementId),
+  );
   const selected =
     options.changed && changed
       ? pending.filter(
@@ -132,8 +147,9 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
             ref.check?.tool === 'verus' ||
             ref.check?.tool === 'lemmascript' ||
             (ref.check?.tool === 'lean' && ref.check.challenge !== undefined) ||
+            touched.has(ref.requirementId) ||
             changed.has(ref.source.file) ||
-            (ref.check && changed.has(ref.check.file)),
+            (ref.check && touchedFile(ref.check.file)),
         )
       : pending;
   const byTool = selected.filter(
@@ -147,7 +163,8 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   });
   let cachedChecks = 0;
   const results = await mapLimit(byTool, options.jobs ?? DEFAULT_JOBS, async ({ ref, change }) => {
-    const hit = ref.check ? await cache.get(ref.check) : undefined;
+    const hit =
+      ref.check && !dependent.has(ref.requirementId) ? await cache.get(ref.check) : undefined;
     let result: FormalCheckResult;
     if (ref.check && hit) {
       cachedChecks++;
@@ -182,7 +199,11 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const baseText = changed ? fileAtRef(root, options.base ?? 'HEAD', LOCK_FILE) : undefined;
   if (baseText !== undefined) {
     try {
-      weakenings = diffLocks(parseLock(baseText), current, coveredByChanges(root, changed));
+      weakenings = diffLocks(
+        parseLock(baseText),
+        current,
+        new Set(changedDeltas(root, changed).keys()),
+      );
     } catch {
       status = 'invalid';
     }
@@ -193,29 +214,28 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     scan,
     options.base ?? 'HEAD',
     policy === 'incremental',
-    bindings.slice(scan.requirements.length),
+    sections
+      .slice(scan.requirements.length)
+      .filter((r) => !findings.some((f) => f.change && f.requirementId === r.requirementId)),
   );
   const failures: string[] = [...baseline.errors];
   const warnings: string[] = [...baseline.warnings];
   const policyProblem = (message: string): void => {
     (strict ? failures : warnings).push(message);
   };
-  for (const req of bindings) {
-    if (req.bindingErrors?.length) throw new Error(req.bindingErrors.join(', '));
-    for (const binding of req.bindings ?? []) {
-      if (!isLocalFile(root, binding.file))
-        policyProblem(`${req.requirementId}: missing ${binding.kind} ${binding.file}`);
-    }
+  const evidence = checkBindings(root, sections, options.skipVerify);
+  if (!options.skipVerify && config.receipt) {
+    const problem = checkReceipt(root, reports);
+    evidence.push({
+      requirementId: 'project',
+      kind: 'receipt',
+      scope: 'declared-files',
+      valid: !problem,
+      detail: problem ?? config.receipt,
+    });
   }
-  if (strict) {
-    const covered = coveredByChanges(root, changed);
-    for (const delta of requirementChanges(root, scan, changed, options.base ?? 'HEAD')) {
-      if (delta.weakened && !covered.has(delta.id))
-        failures.push(
-          `${delta.id}: requirement or evidence removed or replaced without an OpenSpec change proposal`,
-        );
-    }
-  }
+  for (const entry of evidence)
+    if (!entry.valid) policyProblem(`${entry.requirementId}: ${entry.kind} ${entry.detail}`);
   for (const result of results) {
     if (result.ok) continue;
     const label = `${result.requirementId}: ${result.outcome.message ?? result.outcome.status}`;
@@ -272,6 +292,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     waivers: scan.waivers,
     findings,
     verify,
+    evidence,
     lock: { status, weakenings },
     matrix: buildMatrix(scan.requirementIds, results, scan.waivers, verify),
     failures,

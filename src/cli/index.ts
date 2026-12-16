@@ -8,6 +8,11 @@ import { version } from '../version.js';
 import { start, inspect } from './commands/adoption.js';
 import { guide, capabilities, registry } from './guidance.js';
 import { doctor, upgrade } from './commands/init.js';
+import { impact } from './commands/impact.js';
+import { receipt } from './commands/receipt.js';
+import { mutate } from './commands/mutate.js';
+import { refine } from './commands/refine.js';
+import { discover, conform } from './commands/observations.js';
 import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
@@ -102,10 +107,32 @@ async function main(args: string[]): Promise<number> {
     new Set(command.parameters.filter((p) => p.type === 'boolean').map((p) => p.name)),
   );
   const get = (key: string): string | undefined => options.get(key);
+  const selection = { root: get('--root'), requirement: get('--requirement') };
   switch (command.name) {
     case 'guide':
       return topic ? guide(topic, ctx) : workflow(command.name, options, ctx);
+    case 'impact':
+      return impact({ ...selection, base: get('--base'), file: get('--file') }, ctx);
+    case 'receipt':
+      return receipt({ root: selection.root }, ctx);
+    case 'mutate':
+      return mutate({ ...selection, plan: get('--plan'), report: get('--report') }, ctx);
+    case 'refine':
+      return refine({ ...selection, contract: get('--contract'), report: get('--report') }, ctx);
     case 'discover':
+      if (!options.has('--observations')) {
+        if (options.has('--requirement'))
+          throw new Error('--requirement needs --observations for discovery');
+        return workflow(command.name, options, ctx);
+      }
+      if (['--base', '--changed', '--deep', '--area'].some((key) => options.has(key)))
+        throw new Error('Use inventory flags separately from --observations');
+      return discover({ ...selection, observations: get('--observations') }, ctx);
+    case 'conform':
+      return conform(
+        { ...selection, observations: get('--observations'), rules: get('--rules') },
+        ctx,
+      );
     case 'status':
     case 'investigate':
     case 'drift':
@@ -153,18 +180,7 @@ async function main(args: string[]): Promise<number> {
         ctx,
       );
     case 'baseline':
-    case 'impact':
-      return inspect(
-        command.name,
-        {
-          root: get('--root'),
-          base: get('--base'),
-          requirement: get('--requirement'),
-          file: get('--file'),
-          refresh: options.has('--refresh'),
-        },
-        ctx,
-      );
+      return inspect({ root: selection.root, refresh: options.has('--refresh') }, ctx);
     case 'verify':
     case 'gate':
       return gate(

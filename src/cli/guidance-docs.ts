@@ -42,7 +42,12 @@ export function checkExample(invocation: string, expected?: string) {
 }
 
 export function checkRegistry() {
+  const names = new Set<string>();
   for (const command of COMMANDS) {
+    if (names.has(command.name)) {
+      throw new Error('Duplicate command in registry: ' + command.name);
+    }
+    names.add(command.name);
     checkInstructions(command.name, command);
     if (!WORKFLOWS.some((flow) => flow.commands.includes(command.name))) {
       throw new Error(command.name + ' needs a workflow');

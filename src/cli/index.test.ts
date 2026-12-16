@@ -31,6 +31,10 @@ test('CLI manifest, help and version expose the supported commands', () => {
   assert.deepEqual(names, [
     'init',
     'audit',
+    'conform',
+    'refine',
+    'mutate',
+    'receipt',
     'formal check',
     'gate',
     'lock',
@@ -67,6 +71,8 @@ test('CLI fails closed on unknown, duplicate and malformed options', () => {
     ['--format', 'garbage', 'formal', 'check'],
     ['formal', 'check', '--timeout-ms', '0'],
     ['formal', 'check', '--tool', 'tla'],
+    ['discover', '--requirement', 'queue/Delivery'],
+    ['conform', '--observations', 'events.jsonl'],
     ['gate', '--policy', 'loose'],
     ['gate', '--hook', 'commit'],
     ['gate', '--base', 'a b'],
@@ -279,4 +285,16 @@ test('agent-audit/Advisory handoff uses Specify’s own verdict sources without 
     assert.match(brief.codeProof.prompt, /Verdict\.exists_valid/);
     assert.match(brief.codeProof.prompt, /src\/formal\/verdict\.rs/);
   }
+});
+
+test('observations/Candidate discovery selects recorded events explicitly and preserves project discovery', () => {
+  const root = fileURLToPath(new URL('../../../examples/observations/', import.meta.url));
+  const recorded = run(['discover', '--root', root, '--observations', 'events.jsonl']);
+  assert.equal(recorded.status, 0, recorded.stderr);
+  assert.equal(JSON.parse(recorded.stdout).checked, 3);
+  const mixed = run(['discover', '--root', root, '--observations', 'events.jsonl', '--changed']);
+  assert.notEqual(mixed.status, 0);
+  const inventory = run(['discover', '--root', root]);
+  assert.equal(inventory.status, 0, inventory.stderr);
+  assert.ok(Array.isArray(JSON.parse(inventory.stdout).files));
 });

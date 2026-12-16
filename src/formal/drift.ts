@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { advisoryGit, gitPathDiff } from './git.js';
-import { scanOpenSpec, scanSpecMarkdown, type OpenSpecScan } from './openspec.js';
+import {
+  scanOpenSpec,
+  scanSpecMarkdown,
+  type OpenSpecRequirement,
+  type OpenSpecScan,
+} from './openspec.js';
 
 export type ImpactKind =
   | 'requirement-added'
@@ -16,7 +21,9 @@ export type ImpactKind =
   | 'implementation-file-changed'
   | 'test-file-link-changed'
   | 'test-file-changed'
-  | 'related-file-changed'
+  | 'evidence-link-changed'
+  | 'evidence-file-changed'
+  | 'evidence-invalid'
   | 'linked-path-missing'
   | 'linked-path-invalid';
 
@@ -41,10 +48,10 @@ export interface Impact {
 }
 
 type FileChange =
+  | 'evidence-file-changed'
   | 'formal-file-changed'
   | 'implementation-file-changed'
-  | 'test-file-changed'
-  | 'related-file-changed';
+  | 'test-file-changed';
 
 interface FileLink {
   file?: string;
@@ -59,15 +66,14 @@ interface Requirement {
   verify: string[];
   implementation: string[];
   tests: string[];
+  evidence: string[];
+  invalidEvidence: boolean;
   invalidFormal: boolean;
   invalidVerify: boolean;
   links: FileLink[];
 }
 
 const SPECS = 'openspec/specs';
-const DIRECTIVE = /^\s*-\s+(Implementation|Test-source|Test-file):\s*(.*?)\s*$/;
-const FENCE = /^\s*(```|~~~)/;
-
 function gitPaths(output: string): string[] {
   return output.split('\0').filter(Boolean);
 }
@@ -102,33 +108,32 @@ function linkedPath(
   return 'present';
 }
 
-function requirementText(text: string): Pick<Requirement, 'text' | 'implementation' | 'tests'> {
-  const body: string[] = [];
-  const implementation: string[] = [];
-  const tests: string[] = [];
-  let fence: string | undefined;
-  for (const line of text.split('\n')) {
-    const marker = FENCE.exec(line)?.[1];
-    if (marker) fence = marker === fence ? undefined : (fence ?? marker);
-    const declaration = !fence && DIRECTIVE.exec(line);
-    if (declaration) {
-      const raw = declaration[2].replace(/^`(.*)`$/, '$1');
-      const paths = declaration[1] === 'Implementation' ? implementation : tests;
-      paths.push(projectPath(raw) ?? raw);
-    } else {
-      body.push(line);
-    }
-  }
+function requirementText(
+  section: OpenSpecRequirement,
+): Pick<Requirement, 'text' | 'implementation' | 'tests'> {
+  const paths = (kind: 'Implementation' | 'Test-source') =>
+    (section.bindings ?? [])
+      .filter((b) => b.kind === kind)
+      .map((b) => projectPath(b.file) ?? b.file)
+      .sort();
   return {
-    text: body.join('\n').trim(),
-    implementation: implementation.sort(),
-    tests: tests.sort(),
+    text: section.text,
+    implementation: paths('Implementation'),
+    tests: paths('Test-source'),
   };
 }
 
 /** Read project-relative evidence file declarations from one OpenSpec requirement body. */
-export function evidencePaths(text: string): { implementation: string[]; tests: string[] } {
-  const { implementation, tests } = requirementText(text);
+export function evidencePaths(source: string | OpenSpecRequirement): {
+  implementation: string[];
+  tests: string[];
+} {
+  const section =
+    typeof source === 'string'
+      ? scanSpecMarkdown('### Requirement: Evidence\n' + source, 'evidence', 'spec.md')
+          .requirements[0]
+      : source;
+  const { implementation, tests } = requirementText(section);
   return {
     implementation: implementation.filter((file) => projectPath(file) !== undefined),
     tests: tests.filter((file) => projectPath(file) !== undefined),
@@ -142,7 +147,17 @@ function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
       item.requirementId === section.requirementId;
     const formal = scan.references.filter((item) => matches(item));
     const verify = scan.verifies.filter((item) => matches(item));
-    const content = requirementText(section.text);
+    const content = requirementText(section);
+    const evidence = (section.bindings ?? []).filter(
+      (b) =>
+        b.kind === 'Decision' ||
+        b.kind === 'Caller' ||
+        b.kind === 'Dependency' ||
+        b.kind === 'Evidence',
+    );
+    const evidenceFiles = evidence.flatMap((b) =>
+      b.kind === 'Evidence' ? [b.file, b.report] : [b.file],
+    );
     const paths = formal.flatMap(({ check }) => {
       if (!check) return [];
       const files = [check.file];
@@ -164,16 +179,16 @@ function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
           .map(({ reason }) => JSON.stringify({ reason })),
       ].sort(),
       verify: verify.map(({ test, source }) => JSON.stringify(test ?? source.text)).sort(),
+      evidence: evidence.map((b) => JSON.stringify(b)).sort(),
+      invalidEvidence: !!section.bindingErrors?.length,
       invalidFormal: formal.some(({ error }) => !!error),
       invalidVerify: verify.some(({ error }) => !!error),
       links: [
         ...paths,
-        ...(section.bindings ?? [])
-          .filter((b) => b.kind !== 'Implementation' && b.kind !== 'Test-source')
-          .map((b) => ({
-            file: projectPath(b.file),
-            kind: 'related-file-changed' as const,
-          })),
+        ...evidenceFiles.map((file) => ({
+          file: projectPath(file),
+          kind: 'evidence-file-changed' as const,
+        })),
         ...content.implementation.map((file) => ({
           file: projectPath(file),
           kind: 'implementation-file-changed' as const,
@@ -205,6 +220,8 @@ function compareRequirement(
   if (!before && after) add('requirement-added', after.file);
   if (!after && before) add('requirement-removed', before.file);
   if (before && after) {
+    if (JSON.stringify(before.evidence) !== JSON.stringify(after.evidence))
+      add('evidence-link-changed', after.file);
     if (before.text !== after.text) add('requirement-text-changed', after.file);
     if (JSON.stringify(before.formal) !== JSON.stringify(after.formal))
       add('formal-changed', after.file);
@@ -215,6 +232,7 @@ function compareRequirement(
     if (JSON.stringify(before.tests) !== JSON.stringify(after.tests))
       add('test-file-link-changed', after.file);
   }
+  if (after?.invalidEvidence) add('evidence-invalid', after.file, 'mismatch');
   if (after?.invalidFormal) add('formal-invalid', after.file, 'mismatch');
   if (after?.invalidVerify) add('verify-invalid', after.file, 'mismatch');
   if (after) {

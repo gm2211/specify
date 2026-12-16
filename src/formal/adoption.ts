@@ -10,6 +10,7 @@ import {
   scanSpecMarkdown,
   type OpenSpecScan,
 } from './openspec.js';
+import { checkReceipt } from './receipt.js';
 import { evaluatePolicy } from './policy.js';
 import { checkVerifyLinks, loadTestReports } from './verify.js';
 
@@ -59,7 +60,9 @@ export function requirementChanges(
 }
 
 function dependencies(content: Content) {
-  const deps = content.bindings.map((b) => b.file);
+  const deps = content.bindings.flatMap((b) =>
+    b.kind === 'Evidence' ? [b.file, b.report] : [b.file],
+  );
   for (const check of content.formal) {
     if (typeof check === 'string') continue;
     deps.push(check.file);
@@ -236,6 +239,9 @@ export function adoptionReport(root: string, opts: InspectOptions) {
     truncated: inv.truncated,
     formalExecution: 'not run',
     reportRevision: 'unverified',
+    receipt: config.receipt
+      ? { file: config.receipt, problem: checkReceipt(root, config.testReports) ?? null }
+      : null,
     reports: config.testReports,
     activeChanges,
     proposals,

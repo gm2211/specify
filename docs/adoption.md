@@ -97,6 +97,10 @@ alone cannot detect a change already committed.
    tests, lock and baseline changes together. Use `status` and `guide improve` to choose the next
    gap.
 
+When `receipt` is configured, create it after the native reports and reviewed evidence are ready.
+See [evidence receipts](receipt.md) and [production impact](impact.md). The gate checks file
+contents against the snapshot. It does not establish who ran the tests.
+
 `status`, `impact` and `drift` are advisory. They report the current Git revision, links, test
 matches, inferred callers and stale-input hints. They run no verifier. File times and matching names
 cannot attest which revision produced a report. Produce reports on the exact CI checkout. A binding

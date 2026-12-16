@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
@@ -23,6 +32,52 @@ function run(cwd: string, example: string, status = 0) {
   });
   assert.equal(result.status, status, example + '\n' + result.stderr + result.stdout);
   return JSON.parse(result.stdout);
+}
+
+function nativeEvidence(root: string, command: 'refine' | 'mutate') {
+  const source = 'src/queue.py';
+  const requirement = 'queue/Delivery';
+  const expected = { sent: false };
+  const digest = (file: string) =>
+    createHash('sha256')
+      .update(readFileSync(join(root, file)))
+      .digest('hex');
+  const put = (file: string, data: object) =>
+    writeFileSync(join(root, file), JSON.stringify({ version: 1, ...data }));
+  mkdirSync(join(root, 'formal'));
+  mkdirSync(join(root, 'reports'));
+  if (command === 'refine') {
+    const input = { duplicate: true };
+    writeFileSync(join(root, 'queue.zip'), 'build');
+    put('formal/refinement.json', {
+      sources: [source],
+      artifacts: ['queue.zip'],
+      cases: [{ requirement, input, expected }],
+    });
+    put('reports/refinement.json', {
+      contractSha256: digest('formal/refinement.json'),
+      files: { [source]: digest(source), 'queue.zip': digest('queue.zip') },
+      observations: [{ requirement, input, actual: expected }],
+    });
+  } else {
+    const fault = { id: 'skip-guard', case: 'duplicate' };
+    const violation = { sent: true };
+    put('formal/mutations.json', {
+      inputs: [source],
+      mutants: [{ ...fault, requirement, expected, violation }],
+    });
+    put('reports/mutations.json', {
+      planSha256: digest('formal/mutations.json'),
+      inputs: { [source]: digest(source) },
+      results: [
+        {
+          ...fault,
+          baseline: { status: 'completed', value: expected },
+          mutant: { status: 'completed', value: violation },
+        },
+      ],
+    });
+  }
 }
 
 function fixture(root: string, command: string) {
@@ -52,13 +107,29 @@ function fixture(root: string, command: string) {
       links +
       '\n',
   );
-  if (command === 'gate' || command === 'verify') {
-    writeLock(root);
+  if (command === 'refine' || command === 'mutate') {
+    nativeEvidence(root, command);
+  }
+  if (command === 'discover' || command === 'conform') {
+    for (const name of ['events.jsonl', 'rules.json']) {
+      copyFileSync(
+        new URL('../../../examples/observations/' + name, import.meta.url),
+        join(root, name),
+      );
+    }
+  }
+  if (command === 'gate' || command === 'verify' || command === 'receipt') {
+    mkdirSync(join(root, 'formal'));
     writeFileSync(
       join(root, 'formal/specify.json'),
-      JSON.stringify({ policy: 'strict', testReports: ['queue.tap'] }),
+      JSON.stringify({
+        policy: 'strict',
+        testReports: ['queue.tap'],
+        receipt: command === 'receipt' ? 'receipt.json' : undefined,
+      }),
     );
     writeFileSync(join(root, 'queue.tap'), 'TAP version 13\nok 1 - duplicate delivery\n1..1\n');
+    writeLock(root);
   }
   if (command === 'doctor' || command === 'upgrade') {
     run(root, 'specify init');
@@ -167,7 +238,27 @@ for (const { name, examples } of COMMANDS) {
         break;
       case 'discover':
         assert.ok(report.inventory.sources.includes('src/queue.py'));
+        assert.equal(run(root, examples[1]).scope, 'advisory');
         assert.equal(existsSync(join(root, 'formal')), false);
+        break;
+      case 'conform':
+        assert.equal(report.valid, true);
+        assert.equal(report.checked, 3);
+        assert.equal(report.scope, 'observed-traces-only');
+        break;
+      case 'refine':
+        assert.equal(report.valid, true);
+        assert.equal(report.matched, 1);
+        assert.equal(report.scope, 'finite-cases-only');
+        break;
+      case 'mutate':
+        assert.equal(report.valid, true);
+        assert.equal(report.results[0].status, 'killed');
+        break;
+      case 'receipt':
+        assert.deepEqual(report.reports, ['queue.tap']);
+        assert.match(report.files['src/queue.py'], /^[a-f0-9]{64}$/);
+        assert.equal(existsSync(join(root, 'receipt.json')), false);
         break;
       case 'investigate':
         assert.equal(report.requirements[0].requirementId, 'queue/Delivery');

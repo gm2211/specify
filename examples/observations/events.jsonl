@@ -1,0 +1,3 @@
+{"requirement":"cart/Reserve stock","operation":"reserve","trace":"cart-1","input":{"available":true},"before":{"stock":2},"after":{"stock":1},"output":{"status":"reserved"}}
+{"requirement":"cart/Reserve stock","operation":"reserve","trace":"cart-1","input":{"available":true},"before":{"stock":1},"after":{"stock":0},"output":{"status":"reserved"}}
+{"requirement":"cart/Reserve stock","operation":"reserve","trace":"cart-1","input":{"available":false},"before":{"stock":0},"after":{"stock":0},"output":{"status":"refused"}}

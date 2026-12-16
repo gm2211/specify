@@ -2,7 +2,7 @@ import { allowCoverageGap } from './debt-policy.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileAtRef, workingFiles } from './git.js';
+import { fileAtRef, workingFiles, revision } from './git.js';
 import { sourcePaths, isProductionSource } from './inventory.js';
 import {
   scanSpecMarkdown,
@@ -47,6 +47,12 @@ function key(finding: PolicyFinding) {
 }
 
 export function isLocalFile(root: string, file: string) {
+  if (
+    path.isAbsolute(file) ||
+    file.includes('\\') ||
+    file.split('/').some((p) => p === '..' || p.toLowerCase() === '.git')
+  )
+    return false;
   let current = root;
   for (const part of file.split('/')) {
     current = path.join(current, part);
@@ -148,7 +154,7 @@ export function writeBaseline(root: string, refresh: boolean) {
       ? scanOpenSpec(root)
       : scanSpecMarkdown('', '.', ''),
   );
-  const saved = fileAtRef(root, 'HEAD', BASELINE);
+  const saved = revision(root) ? fileAtRef(root, 'HEAD', BASELINE) : undefined;
   const errors = [
     ...(previous ? expansion(previous, current) : []),
     ...(saved !== undefined ? expansion(parse(saved), current) : []),
@@ -175,7 +181,7 @@ export function assessBaseline(
   incremental: boolean,
   proposals: OpenSpecRequirement[],
 ) {
-  const previous = fileAtRef(root, base, BASELINE);
+  const previous = revision(root, base) ? fileAtRef(root, base, BASELINE) : undefined;
   const allowed = read(root);
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -195,7 +201,30 @@ export function assessBaseline(
     const uncovered = Object.fromEntries(
       Object.entries(current.sources).filter(([file]) => !proposed.has(file)),
     );
-    const gaps = expansion(allowed, { ...current, sources: uncovered });
+    // A clean overlay for this very requirement can carry the changed implementation
+    // until archive. The original baseline entry must remain in place.
+    const resolvedInDraft = new Set<string>();
+    for (const finding of evaluatePolicy(scan)) {
+      const id = key(finding);
+      if (!incremental || !Object.hasOwn(allowed.findings, id)) continue;
+      const req = scan.requirements.find((r) => r.requirementId === finding.requirementId);
+      const bound = req?.bindings?.filter((b) => b.kind === 'Implementation') ?? [];
+      if (
+        bound.length &&
+        proposals.some(
+          (p) =>
+            p.requirementId === finding.requirementId &&
+            bound.every((b) =>
+              p.bindings?.some((other) => other.kind === b.kind && other.file === b.file),
+            ),
+        )
+      )
+        resolvedInDraft.add(id);
+    }
+    const remaining = Object.fromEntries(
+      Object.entries(current.findings).filter(([id]) => !resolvedInDraft.has(id)),
+    );
+    const gaps = expansion(allowed, { ...current, sources: uncovered, findings: remaining });
     errors.push(...gaps);
     if (
       (Object.keys(allowed.sources).some((f) => !Object.hasOwn(current.sources, f)) ||
@@ -206,7 +235,8 @@ export function assessBaseline(
         'Resolved baseline debt. Run specify baseline --refresh and commit the reduction.',
       );
     for (const id of Object.keys(current.findings)) {
-      if (current.findings[id] === allowed.findings[id]) grandfathered.add(id);
+      if (resolvedInDraft.has(id) || current.findings[id] === allowed.findings[id])
+        grandfathered.add(id);
     }
     const count = Object.keys(current.sources).length;
     if (count)

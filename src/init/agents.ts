@@ -17,9 +17,14 @@ counterexample through a production caller and keep a passing control. Preview
 \`${command} drift\`.
 
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
-Link code with \`Implementation:\` and tests with \`Verify: test\`. Explain any \`Formal: none\` waiver.
+Use \`${command} impact --base origin/main\` with the project's target branch to find affected
+requirements. Link production callers with \`Implementation:\`, native harnesses with \`Test-source:\`,
+imported contracts with \`Dependency:\` and tests with \`Verify: test\`. Attach checked \`Evidence:\`
+for \`conform\`, \`refine\` or \`mutate\`. Include a matching OpenSpec delta in the same diff when
+changing intent, selectors, bounds or bindings. Explain any \`Formal: none\` waiver.
 For positive Quint properties include a negative case with \`expect=fails\`.
 Distinguish observed results from hypothetical counterexamples. Run native tests to refresh reports.
+Regenerate configured receipts with \`${command} receipt\` after fresh runs.
 
 Run \`${command} gate\` before finishing. Review link changes before refreshing the lock.
 Report proof scope, model checks, implementation tests and remaining gaps separately.

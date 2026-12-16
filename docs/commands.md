@@ -26,23 +26,27 @@ Related commands include `specify discover`, `specify doctor`, `specify guide`,
 2. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
    try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is
    partial, narrow the area or use `specify discover --deep`.
-3. For an empty project, start from a user goal and one observable success and failure scenario. For
+3. With sanitized JSON Lines observations from the production caller, run
+   `specify discover --observations events.jsonl` separately. Review support counts, missing cases
+   and trace continuity. A repeated bug can look like an invariant. Check each candidate against
+   independent intent and unseen cases.
+4. For an empty project, start from a user goal and one observable success and failure scenario. For
    untested code, characterize a high-risk path before refactoring it.
-4. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
+5. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
    assumptions, model boundaries and production callers. In mixed repositories, choose the approach
    independently per subsystem.
-5. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
+6. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
    behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs,
    assertions, schemas, retries and state changes.
-6. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
+7. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
    boundary case and an independent oracle. For example, a duplicate delivery test suggests
    idempotence. Check whether the guarantee survives a process restart and whether the requirement
    actually promises that.
-7. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
+8. Record the evidence location, affected code, proposed statement and uncertainty. Show the current
    result, intended result and any hypothetical failing result separately. Test equality and
    neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
    before promoting a hypothesis into an OpenSpec requirement.
-8. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
+9. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
    first. Keep unrelated gaps visible.
 
 Related commands include `specify discover`, `specify investigate`, `specify status`,
@@ -85,20 +89,33 @@ Related commands include `specify impact`, `specify capture`, `specify formal ch
    not run application tests.
 2. Check the exact test names and assertions. A matching name alone cannot show that the production
    path ran. Exercise both a success and a counterexample.
-3. Review the English requirement against the checked statement, inputs, assumptions and observable
+3. Choose evidence that could falsify the claim. Compare recorded executions against independent
+   rules with `specify conform --observations events.jsonl --rules rules.json`. For a finite
+   decision, run `specify refine` against reviewed cases. For integration faults, run
+   `specify mutate` against native observations from the original and changed caller.
+4. Link native evidence under the corresponding requirement. Use one list item per check, such as
+   `- Evidence: conform rules.json events.jsonl`,
+   `- Evidence: refine formal/refinement.json reports/refinement.json` or
+   `- Evidence: mutate formal/mutations.json reports/mutations.json`. Keep Formal and Verify links
+   for their own checks.
+5. Review the English requirement against the checked statement, inputs, assumptions and observable
    output. Try a mutation that should violate it. Every positive Quint property needs a matching
    `expect=fails` control on the same property.
-4. For changed Quint models run `specify trace export` and replay the traces in native tests. For
-   changed links or properties, review `specify lock` output and commit the lock. Compare drift with
-   the intended Git base.
-5. Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing
+6. For changed Quint models run `specify trace export` and replay the traces in native tests. After
+   reviewing changes to intent, selectors, links, properties, dependencies or report paths, run
+   `specify lock` and commit the lock. Compare drift with the intended Git base.
+7. When a receipt path is configured, save the JSON output of `specify receipt` at that path in the
+   native test job after all reports are complete. Transfer the receipt with those reports. Rerun
+   the jobs if inputs change.
+8. Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing
    reports, unexpected outcomes and drift. Never weaken a property, flip expectations or remove
    links just to pass.
-6. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
+9. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
    native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or
    cached checks and counterexamples.
 
-Related commands include `specify verify`, `specify gate`, `specify formal check`, `specify drift`,
+Related commands include `specify verify`, `specify gate`, `specify formal check`,
+`specify conform`, `specify refine`, `specify mutate`, `specify receipt`, `specify drift`,
 `specify audit`.
 
 ## Expand coverage without freezing existing behavior
@@ -176,6 +193,77 @@ Prepare an offline advisory review of requirements, claims and code
 - `--semantics` — Breeze semantics (wp or sc)
 - `--lemma` — Dafny lemma for ClaimCheck
 
+### specify conform
+
+Check recorded executions against reviewed rules
+
+- **When** A reviewed rule can be checked against real inputs, outputs or state transitions.
+- **Prerequisites** Ordered JSON Lines events from the production boundary and independent JSON
+  rules.
+- **Examples** `specify conform --observations events.jsonl --rules rules.json`
+- **Evidence** Matching rule counts and failures for the supplied observations.
+- **Limits** The sample covers only the recorded cases. Missing triggers and uncovered events fail
+  the check.
+- **On failure** Inspect the event and rule numbers, check trace continuity and reproduce mismatches
+  through the caller.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--requirement` — OpenSpec capability/requirement
+- `--observations` — Recorded JSON Lines events
+- `--rules` — Reviewed rules file
+
+### specify refine
+
+Compare actual outputs with reviewed finite cases
+
+- **When** A decision has a small domain or a reviewed set of critical inputs.
+- **Prerequisites** A reviewed case list, declared sources and build artifacts, and a digest-bound
+  native report.
+- **Examples** `specify refine --contract formal/refinement.json --report reports/refinement.json`
+- **Evidence** Matched cases, witnesses and counterexamples for the declared build inputs.
+- **Limits** Agreement covers the listed inputs. The runner and completeness of the case list need
+  independent review.
+- **On failure** Rebuild stale inputs. Inspect missing cases and replay wrong results through the
+  production entry point.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--requirement` — OpenSpec capability/requirement
+- `--report` — Native report relative to root
+- `--contract` — Approved cases file (default formal/refinement.json)
+
+### specify mutate
+
+Check caller mutations against the reviewed inventory
+
+- **When** Checking whether tests detect a caller ignoring or misusing a verified result.
+- **Prerequisites** A reviewed mutation plan and a native report with input hashes and original and
+  mutated observations.
+- **Examples** `specify mutate --plan formal/mutations.json --report reports/mutations.json`
+- **Evidence** Each recorded case is classified as killed, survived or inconclusive.
+- **Limits** The native harness performs mutations. This check reads the report and cannot attest
+  which binary ran.
+- **On failure** Verify the original control and predicted violation. Strengthen the test when a
+  relevant mutation survives.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--requirement` — OpenSpec capability/requirement
+- `--report` — Native report relative to root
+- `--plan` — Mutation inventory (default formal/mutations.json)
+
+### specify receipt
+
+Write a JSON snapshot of native evidence and declared inputs to stdout
+
+- **When** Transferring completed test reports to a separate verification job or guarding against
+  stale inputs.
+- **Prerequisites** Configure receipt in formal/specify.json. Produce the lock, linked inputs and
+  native reports first.
+- **Examples** `specify receipt`
+- **Evidence** A file inventory and digests to save at the configured receipt path for gate
+  comparison.
+- **Limits** A receipt can detect later changes. It cannot establish who ran a test or validate
+  missing dependencies.
+- **On failure** Investigate changed inputs, rerun the native jobs and regenerate the receipt in the
+  same trusted job.
+- `--root` — Project root containing openspec/ (default: current directory)
+
 ### specify formal check
 
 Run the formal checks linked from OpenSpec requirements
@@ -206,8 +294,8 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 - **Prerequisites** Current linked artifacts, configured tools, fresh native reports and the review
   base for comparison.
 - **Examples** `specify gate --policy strict --no-cache`
-- **Evidence** One policy verdict over the selected checks, expected outcomes, test results and
-  lock.
+- **Evidence** One policy verdict over selected checks, expected outcomes, tests, native evidence,
+  receipt and lock.
 - **Limits** Partial checks and hook tolerances can omit evidence. A pass applies only to the
   covered claims.
 - **On failure** Repair the cause or propose a reviewed requirement change. Preserve negative
@@ -216,7 +304,7 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 - `--policy` — strict, incremental or warn (default: formal/specify.json, else warn)
 - `--changed` — Skip unchanged Quint and ordinary Lean links
 - `--base` — Git ref the drift lock and --changed compare against (default HEAD)
-- `--skip-verify` — Do not require test results for Verify lines
+- `--skip-verify` — Skip reported test outcomes, native evidence reports and receipt comparison
 - `--no-cache` — Re-run every check instead of reusing cached passing results
 - `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)
@@ -232,9 +320,9 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 
 ### specify lock
 
-Write formal/specify.lock: each link, its expectation and property text hash
+Snapshot requirements, links and reviewed inputs in formal/specify.lock
 
-- **When** A reviewed link, expectation or linked property has changed.
+- **When** Intent, checks, reviewed dependencies, evidence bindings or report paths have changed.
 - **Prerequisites** Review the diff and name affected requirements in the OpenSpec change proposal.
 - **Examples** `specify lock`
 - **Evidence** A new formal/specify.lock snapshot for comparison and commit.
@@ -263,13 +351,15 @@ Write ITF traces of the Quint models for conformance tests to replay
 
 ### specify discover
 
-Inventory the repository before choosing what to specify
+Inventory the project or infer candidate rules from recorded executions
 
 - **When** Starting in a new or unfamiliar repository, including an empty one.
 - **Prerequisites** Read access to the project root. No prior Specify setup required.
-- **Examples** `specify discover`
-- **Evidence** Repository signals and suggestions for the first area to investigate.
-- **Limits** Observed files are leads. They cannot establish intent or prove that checks pass.
+- **Examples** `specify discover` `specify discover --observations events.jsonl`
+- **Evidence** Repository signals or observed relationships with support counts and trace
+  discontinuities.
+- **Limits** Use inventory options separately from recorded events. Neither establishes intent or
+  proves that checks pass.
 - **On failure** Confirm the project root and inspect unrecognized build, spec and test conventions
   manually.
 - `--root` — Project root containing openspec/ (default: current directory)
@@ -277,6 +367,8 @@ Inventory the repository before choosing what to specify
 - `--changed` — Inspect changed and untracked paths
 - `--base` — Git base for change review (implies --changed)
 - `--deep` — Expand the bounded inventory and candidate search
+- `--observations` — Recorded JSON Lines events
+- `--requirement` — Filter recorded events by requirement. Requires --observations.
 
 ### specify status
 
@@ -296,12 +388,12 @@ Inspect current coverage and remaining gaps
 
 ### specify impact
 
-Find requirements to review for a change
+List affected requirements, drift and unmapped files
 
 - **When** Planning edits and again after reviewing the final diff.
 - **Prerequisites** A change comparison or a project-relative file to investigate.
 - **Examples** `specify impact --file src/queue.py`
-- **Evidence** Potentially affected requirements from recorded associations.
+- **Evidence** Affected requirements, tests to rerun and gaps in the available mapping.
 - **Limits** Indirect callers and unlinked sources may be missed.
 - **On failure** Check the base ref and path. Trace indirect effects through callers and tests
   manually.
@@ -445,7 +537,7 @@ Run the gate using the project’s verification policy
 - `--policy` — strict, incremental or warn (default: formal/specify.json, else warn)
 - `--changed` — Skip unchanged Quint and ordinary Lean links
 - `--base` — Git ref the drift lock and --changed compare against (default HEAD)
-- `--skip-verify` — Do not require test results for Verify lines
+- `--skip-verify` — Skip reported test outcomes, native evidence reports and receipt comparison
 - `--no-cache` — Re-run every check instead of reusing cached passing results
 - `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)

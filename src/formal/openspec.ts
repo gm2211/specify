@@ -19,35 +19,59 @@ export interface FormalReference {
   error?: string;
 }
 
-export interface Binding {
-  kind: 'Implementation' | 'Dependency' | 'Test-source' | 'Caller' | 'Decision';
-  file: string;
-}
+export type Binding =
+  | { kind: 'Implementation' | 'Test-source' | 'Dependency' | 'Caller' | 'Decision'; file: string }
+  | { kind: 'Evidence'; tool: 'refine' | 'mutate' | 'conform'; file: string; report: string };
 
 function parseBinding(item: string, source: FormalSource): Binding | undefined {
-  const match = /^(Implementation|Dependency|Test-source|Test-file|Caller|Decision):(.*)$/.exec(
-    item,
-  );
+  const match =
+    /^(?:\*\*|__)?(Implementation|Test-source|Test-file|Dependency|Caller|Decision|Evidence):(?:\*\*|__)?\s*(.*)$/.exec(
+      item,
+    );
   if (!match) return;
-  const value = match[2].trim();
-  // Ordinary bullets such as "Decision: use SQLite" remain prose. Require a
-  // recognizable file path or explicit backticks for these generic labels.
-  if (
-    !value.startsWith('`') &&
-    ['Decision', 'Dependency', 'Caller'].includes(match[1]) &&
-    (!/[/.]/.test(value) || /\s/.test(value))
-  )
-    return;
-  if (!value.startsWith('`') && /\s/.test(value) && !/[/.]/.test(value)) return;
-  const file = unquote(value);
-  if (
-    !file ||
-    /[\\:\x00-\x1f]/.test(file) ||
-    file.split('/').some((x) => !x || x === '.' || x === '..')
-  ) {
-    throw new Error(`${source.file}:${source.line}: invalid ${match[1]} path`);
+  const [, kind, raw] = match;
+  const body = raw.trim();
+  const file = unquote(body).replace(/^(\.\/)+/, '');
+  const quoted = body.startsWith('`') && body.endsWith('`');
+  if (kind !== 'Evidence' && !quoted) {
+    // Keep ordinary prose and external URLs out of the file graph.
+    if (/^[a-z]+:\/\//i.test(body) || (/\s/.test(body) && !/[/.]/.test(body))) return;
+    if (
+      ['Dependency', 'Caller', 'Decision'].includes(kind) &&
+      (!/[/.]/.test(body.split(/\s+/)[0]) || /^node\.js$/i.test(body))
+    )
+      return;
   }
-  return { kind: match[1] === 'Test-file' ? 'Test-source' : (match[1] as Binding['kind']), file };
+  if (kind === 'Implementation' || kind === 'Test-source' || kind === 'Test-file') {
+    // Keep the investigation workflow's quoted paths and legacy Test-file spelling.
+    // Drift must be able to report invalid paths. The gate validates them before reading.
+    return {
+      kind: kind === 'Implementation' ? kind : 'Test-source',
+      file,
+    };
+  }
+  const fields = body.split(/\s+/);
+  const safe = (file: string): boolean =>
+    !/[\\:\0]/.test(file) &&
+    file.split('/').every((part) => !!part && part !== '.' && part !== '..');
+  if (kind === 'Evidence') {
+    const [tool, file, report] = fields;
+    if (
+      fields.length === 3 &&
+      (tool === 'mutate' || tool === 'conform' || tool === 'refine') &&
+      safe(file) &&
+      safe(report)
+    )
+      return { kind, tool, file, report };
+  } else if (
+    (kind === 'Dependency' || kind === 'Caller' || kind === 'Decision') &&
+    (quoted || fields.length === 1) &&
+    safe(file)
+  )
+    return { kind, file };
+  throw new Error(
+    `${source.file}:${source.line}: invalid ${kind} binding, use project-relative file paths`,
+  );
 }
 
 export interface OpenSpecRequirement {
@@ -226,16 +250,21 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
-    if (section && /^\s*[-*+]\s+/.test(line)) {
+    // Only list items are directives. Leave prose and removal rationales untouched.
+    if (section && !removedSection && item !== line.trim()) {
+      let binding: Binding | undefined;
       try {
-        const binding = parseBinding(item, source);
-        if (binding) {
-          section.bindings ??= [];
-          section.bindings.push(binding);
-        }
+        binding = parseBinding(item, source);
       } catch (error) {
         section.bindingErrors ??= [];
-        section.bindingErrors.push((error as Error).message);
+        section.bindingErrors.push(error instanceof Error ? error.message : String(error));
+        continue;
+      }
+      if (binding) {
+        section.bindings ??= [];
+        if (!section.bindings.some((b) => JSON.stringify(b) === JSON.stringify(binding)))
+          section.bindings.push(binding);
+        continue;
       }
     }
     const verify = VERIFY.exec(item);

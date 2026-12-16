@@ -158,6 +158,7 @@ test('adoption/Impact follows callers, missing decisions, removed Verify links a
   put('queue.tap', 'TAP version 13\nnot ok 1 - retry\n1..1\n');
   init();
   put('formal/specify.json', '{"policy":"incremental","testReports":["queue.tap"]}');
+  run(0, 'lock');
   save();
   const impact = run(0, 'impact', '--file', 'src/caller.ts', '--requirement', 'queue/Retry');
   assert.deepEqual(impact.requirements[0].affected, ['src/caller.ts']);
@@ -170,6 +171,7 @@ test('adoption/Impact follows callers, missing decisions, removed Verify links a
   assert.deepEqual(run(0, 'drift').requirements[0].missing, ['adr/1.md']);
   put('adr/1.md', 'Retry once');
   put(spec, content);
+  run(0, 'lock');
   assert.equal(run(0, 'drift').deltas[0].weakened, true);
   assert.match(run(1, 'gate').failures.join(' '), /without an OpenSpec change/);
   put(
@@ -178,7 +180,7 @@ test('adoption/Impact follows callers, missing decisions, removed Verify links a
   );
   run(0, 'gate');
   put(spec, content + '- Caller: ../outside\n');
-  run(10, 'gate');
+  assert.match(run(1, 'gate').failures.join(' '), /invalid Caller/);
 });
 
 test('adoption/Incremental coverage refuses an inherited gap after a bound implementation edit', (t) => {
@@ -190,12 +192,26 @@ test('adoption/Incremental coverage refuses an inherited gap after a bound imple
   put('src/queue.py', 'def retry(): return True');
   assert.match(run(1, 'gate').failures.join(' '), /coverage gap/);
   run(10, 'baseline', '--refresh');
+  const proposal = 'openspec/changes/close-gap/specs/queue/spec.md';
+  put(proposal, '## MODIFIED Requirements\n' + legacy + bind);
+  run(1, 'gate');
+  put(proposal, '## MODIFIED Requirements\n' + legacy + bind + waiver);
+  run(0, 'gate');
+  put(proposal, '');
+  run(1, 'gate');
 });
 
 test('adoption/Source budget distinguishes confidential file exclusions from production code', (t) => {
   const { put, run, init, git } = project(t);
   init();
-  const paths = ['src/auth/token.ts', 'src/env.ts', 'src/build/deps/target/password.rb'];
+  const paths = [
+    'src/math/min.ts',
+    'src/spec/parser.ts',
+    'src/coverage/policy.ts',
+    'src/auth/token.ts',
+    'src/env.ts',
+    'src/build/deps/target/password.rb',
+  ];
   for (const file of paths) put(file, '// Data never printed');
   for (const inGit of [false, true]) {
     if (inGit) git('init', '-q');
@@ -211,13 +227,14 @@ test('adoption/Impact tolerates preexisting decision prose and repairs invalid h
     '## Purpose\nDependency: Redis\n\n' +
     legacy +
     waiver +
-    '- Decision: use a queue: FIFO\n- Decision: use SQLite\n';
+    '- Decision: use a queue: FIFO\n- Decision: use SQLite\n- Implementation: ./src/queue.py\n- Dependency: Node.js\n- Decision: https://example.com/adr/7\n';
+  put('src/queue.py', 'def retry(): pass');
   put(spec, prose);
   init();
   run(0, 'gate');
   put(spec, prose + '- Caller: ../invalid.ts\n');
   save();
-  run(10, 'gate');
+  assert.match(run(1, 'gate').failures.join(' '), /invalid Caller/);
   put(spec, prose);
   run(0, 'gate', '--base', 'HEAD');
 });

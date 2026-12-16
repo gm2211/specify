@@ -1,0 +1,15 @@
+[
+  {
+    "requirement": "cart/Reserve stock",
+    "operation": "reserve",
+    "when": { "input.available": true },
+    "expect": { "output.status": "reserved" }
+  },
+  {
+    "requirement": "cart/Reserve stock",
+    "operation": "reserve",
+    "when": { "input.available": false },
+    "forbid": { "output.status": "reserved" },
+    "same": { "after.stock": "before.stock" }
+  }
+]

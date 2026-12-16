@@ -97,6 +97,8 @@ const flag = (name: string, description: string): ParameterDefinition => ({
 });
 const root = string('--root', 'Project root containing openspec/ (default: current directory)');
 
+const observations = string('--observations', 'Recorded JSON Lines events', true);
+const report = string('--report', 'Native report relative to root');
 const timeout = string('--timeout-ms', 'Deadline per check, 1–600000 milliseconds (default 60000)');
 const quintBin = string('--quint-bin', 'Quint executable (default quint on PATH)');
 const verusBin = string('--verus-bin', 'Verus executable (default verus on PATH)');
@@ -113,7 +115,10 @@ const gateOptions = [
   string('--policy', 'strict, incremental or warn (default: formal/specify.json, else warn)'),
   flag('--changed', 'Skip unchanged Quint and ordinary Lean links'),
   string('--base', 'Git ref the drift lock and --changed compare against (default HEAD)'),
-  flag('--skip-verify', 'Do not require test results for Verify lines'),
+  flag(
+    '--skip-verify',
+    'Skip reported test outcomes, native evidence reports and receipt comparison',
+  ),
   flag('--no-cache', 'Re-run every check instead of reusing cached passing results'),
   string(
     '--jobs',
@@ -124,6 +129,7 @@ const gateOptions = [
   ...checkOptions,
 ];
 const requirement = string('--requirement', 'OpenSpec capability/requirement');
+const selection = [root, requirement];
 const file = string('--file', 'Project-relative source file');
 const comparisonBase = string('--base', 'Git ref for change comparison (default HEAD)');
 const inspectOptions = [root, comparisonBase, requirement];
@@ -180,6 +186,71 @@ export const COMMANDS: CommandDefinition[] = [
     ],
   },
   {
+    name: 'conform',
+    description: 'Check recorded executions against reviewed rules',
+    when: 'A reviewed rule can be checked against real inputs, outputs or state transitions.',
+    prerequisites:
+      'Ordered JSON Lines events from the production boundary and independent JSON rules.',
+    examples: ['specify conform --observations events.jsonl --rules rules.json'],
+    evidence: 'Matching rule counts and failures for the supplied observations.',
+    limits:
+      'The sample covers only the recorded cases. Missing triggers and uncovered events fail the check.',
+    failure:
+      'Inspect the event and rule numbers, check trace continuity and reproduce mismatches through the caller.',
+    parameters: [...selection, observations, string('--rules', 'Reviewed rules file', true)],
+  },
+  {
+    name: 'refine',
+    description: 'Compare actual outputs with reviewed finite cases',
+    when: 'A decision has a small domain or a reviewed set of critical inputs.',
+    prerequisites:
+      'A reviewed case list, declared sources and build artifacts, and a digest-bound native report.',
+    examples: ['specify refine --contract formal/refinement.json --report reports/refinement.json'],
+    evidence: 'Matched cases, witnesses and counterexamples for the declared build inputs.',
+    limits:
+      'Agreement covers the listed inputs. The runner and completeness of the case list need independent review.',
+    failure:
+      'Rebuild stale inputs. Inspect missing cases and replay wrong results through the production entry point.',
+    parameters: [
+      ...selection,
+      report,
+      string('--contract', 'Approved cases file (default formal/refinement.json)'),
+    ],
+  },
+  {
+    name: 'mutate',
+    description: 'Check caller mutations against the reviewed inventory',
+    when: 'Checking whether tests detect a caller ignoring or misusing a verified result.',
+    prerequisites:
+      'A reviewed mutation plan and a native report with input hashes and original and mutated observations.',
+    examples: ['specify mutate --plan formal/mutations.json --report reports/mutations.json'],
+    evidence: 'Each recorded case is classified as killed, survived or inconclusive.',
+    limits:
+      'The native harness performs mutations. This check reads the report and cannot attest which binary ran.',
+    failure:
+      'Verify the original control and predicted violation. Strengthen the test when a relevant mutation survives.',
+    parameters: [
+      ...selection,
+      report,
+      string('--plan', 'Mutation inventory (default formal/mutations.json)'),
+    ],
+  },
+  {
+    name: 'receipt',
+    description: 'Write a JSON snapshot of native evidence and declared inputs to stdout',
+    when: 'Transferring completed test reports to a separate verification job or guarding against stale inputs.',
+    prerequisites:
+      'Configure receipt in formal/specify.json. Produce the lock, linked inputs and native reports first.',
+    examples: ['specify receipt'],
+    evidence:
+      'A file inventory and digests to save at the configured receipt path for gate comparison.',
+    limits:
+      'A receipt can detect later changes. It cannot establish who ran a test or validate missing dependencies.',
+    failure:
+      'Investigate changed inputs, rerun the native jobs and regenerate the receipt in the same trusted job.',
+    parameters: [root],
+  },
+  {
     name: 'formal check',
     description: 'Run the formal checks linked from OpenSpec requirements',
     when: 'Developing one property or evaluating an OpenSpec change before merging it.',
@@ -204,7 +275,7 @@ export const COMMANDS: CommandDefinition[] = [
       'Current linked artifacts, configured tools, fresh native reports and the review base for comparison.',
     examples: ['specify gate --policy strict --no-cache'],
     evidence:
-      'One policy verdict over the selected checks, expected outcomes, test results and lock.',
+      'One policy verdict over selected checks, expected outcomes, tests, native evidence, receipt and lock.',
     limits:
       'Partial checks and hook tolerances can omit evidence. A pass applies only to the covered claims.',
     failure:
@@ -213,8 +284,8 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'lock',
-    description: 'Write formal/specify.lock: each link, its expectation and property text hash',
-    when: 'A reviewed link, expectation or linked property has changed.',
+    description: 'Snapshot requirements, links and reviewed inputs in formal/specify.lock',
+    when: 'Intent, checks, reviewed dependencies, evidence bindings or report paths have changed.',
     prerequisites:
       'Review the diff and name affected requirements in the OpenSpec change proposal.',
     examples: ['specify lock'],
@@ -245,15 +316,21 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'discover',
-    description: 'Inventory the repository before choosing what to specify',
+    description: 'Inventory the project or infer candidate rules from recorded executions',
     when: 'Starting in a new or unfamiliar repository, including an empty one.',
     prerequisites: 'Read access to the project root. No prior Specify setup required.',
-    examples: ['specify discover'],
-    evidence: 'Repository signals and suggestions for the first area to investigate.',
-    limits: 'Observed files are leads. They cannot establish intent or prove that checks pass.',
+    examples: ['specify discover', 'specify discover --observations events.jsonl'],
+    evidence:
+      'Repository signals or observed relationships with support counts and trace discontinuities.',
+    limits:
+      'Use inventory options separately from recorded events. Neither establishes intent or proves that checks pass.',
     failure:
       'Confirm the project root and inspect unrecognized build, spec and test conventions manually.',
-    parameters: scope,
+    parameters: [
+      ...scope,
+      { ...observations, required: false },
+      string('--requirement', 'Filter recorded events by requirement. Requires --observations.'),
+    ],
   },
   {
     name: 'status',
@@ -268,11 +345,11 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'impact',
-    description: 'Find requirements to review for a change',
+    description: 'List affected requirements, drift and unmapped files',
     when: 'Planning edits and again after reviewing the final diff.',
     prerequisites: 'A change comparison or a project-relative file to investigate.',
     examples: ['specify impact --file src/queue.py'],
-    evidence: 'Potentially affected requirements from recorded associations.',
+    evidence: 'Affected requirements, tests to rerun and gaps in the available mapping.',
     limits: 'Indirect callers and unlinked sources may be missed.',
     failure:
       'Check the base ref and path. Trace indirect effects through callers and tests manually.',

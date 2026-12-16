@@ -69,6 +69,16 @@ expect failure.
 - Formal: verus src/formal/verdict.rs
 - Verify: test formal-check/Expected outcomes
 
+#### Scenario: Check the production caller
+
+- **WHEN** the project records the behavior of the built caller
+- **THEN** reviewed cases match and each targeted fault changes the expected observation
+
+- Test-source: scripts/test-refinement.sh
+- Test-source: scripts/test-caller-mutations.sh
+- Evidence: refine formal/refinement.json reports/refinement.json
+- Evidence: mutate formal/mutations.json reports/mutations.json
+
 #### Scenario: Sampling does not replace exhaustive checks
 
 - **WHEN** the verdict model is sampled
@@ -153,6 +163,18 @@ check matched its expectation.
 - Formal: quint formal/Verdict.qnt noVacuousPass main=Verdict
 - Formal: quint formal/Verdict.qnt noVacuousPass main=VerdictBefore expect=fails
 - Verify: test formal-check/Report and exit status
+
+#### Scenario: Check the production caller
+
+- **WHEN** the project records the behavior of the built caller
+- **THEN** reviewed cases match and each targeted fault changes the expected observation
+
+- Test-source: scripts/test-refinement.sh
+- Test-source: scripts/test-caller-mutations.sh
+- Evidence: refine formal/refinement.json reports/refinement.json
+- Evidence: mutate formal/mutations.json reports/mutations.json
+- Test-source: scripts/observe-exits.sh
+- Evidence: conform formal/exit-rules.json reports/exit.jsonl
 
 #### Scenario: A nonempty run can pass
 

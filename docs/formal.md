@@ -146,6 +146,11 @@ The separate [Quint Connect replay](../verification/quint-connect/README.md) sam
 traces against the native Rust source and checks that a caller discarding the verdict is detected.
 CI feeds the TAP result to the gate alongside JUnit. Replay is sample evidence.
 
+The [shared checks](../scripts/check-core.sh) also record the packaged CLI's exit statuses with a
+simulated verifier, compare production verdicts with a finite table and challenge callers with
+deliberate faults. The gate checks these reports under their requirements and validates a
+[receipt](receipt.md) against the current checkout. The real verifiers run separately.
+
 ## Why `expect=fails`
 
 A property that can never fail passes every check. For each Quint property that must hold, keep a
@@ -171,18 +176,19 @@ expected to hold fails, the report prints the counterexample states.
 ## The gate
 
 `specify gate` is the command agents, hooks and CI run. It runs every link in the main specs and in
-each active OpenSpec change, then applies four rules. `formal/specify.json` sets how strictly:
+each active OpenSpec change. The policy in `formal/specify.json` controls enforcement.
 
 ```json
 { "policy": "strict", "testReports": ["reports/junit.xml"] }
 ```
 
-| Rule                 | Fails when                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| Coverage             | A requirement has neither a `Formal:` link nor a waiver, or has both                        |
-| Before models        | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement     |
-| Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red         |
-| Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal |
+| Rule                 | Fails when                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Coverage             | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
+| Before models        | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
+| Model tied to a test | A modeled requirement has no `Verify:` line, or its test is missing, skipped or red          |
+| Bound evidence       | A declared path is missing, a linked evidence check fails or the configured receipt is stale |
+| Drift lock           | `formal/specify.lock` is missing or stale, or a link was weakened without a change proposal  |
 
 Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
 rules produce warnings. Failed formal checks and malformed links block all policies. Under
@@ -236,6 +242,22 @@ out of formatters. The test reads each state and asserts the implementation agre
 specify trace export --traces 10 --max-steps 20 --seed 1
 ```
 
+### Evidence from production callers
+
+Use [`Implementation:` and `Test-source:` bindings](impact.md) to record the actual production path
+and the test that exercises it. Add an `Evidence:` line for a native report and a reviewed plan. For
+instance, Specify tests whether its CLI propagates the verified verdict to its exit code.
+
+```markdown
+- Evidence: conform formal/exit-rules.json reports/exit.jsonl
+```
+
+Your test job captures [observations](observations.md), [finite cases](refinement.md) or
+[mutations](mutation.md) in any application language. The gate checks those recorded executions
+against reviewed expectations. If you configure a [receipt](receipt.md), create it in the same job
+after the reports and transfer all of them together. The receipt can detect changes after capture.
+It cannot establish that the test exercised the right implementation.
+
 ### Caching and concurrency
 
 Verus, LemmaScript, Lean Comparator and AEL run uncached even with `--changed`. A passing Quint or
@@ -264,10 +286,13 @@ specs, and compares the specs with the lock at the base ref. Each of these is a 
 - `expect` changes (`expect-flipped`),
 - the property's text changes (`definition-changed`; an edit cannot be told apart from a weakening).
 
-A weakening is allowed only when an active OpenSpec change, or one archived in the same diff, names
-the requirement in its delta specs. That turns "the agent quietly relaxed the property" into a
-proposal a person reviews. Locally the base is `HEAD`, so uncommitted weakening is caught; CI passes
-the pull request's base branch, so committing does not hide it.
+[Lock v2](impact.md) also tracks changes to intent, tests, reviewed plans, bindings, declared
+dependencies, whole Quint files and exploration parameters. Review and regenerate v1 locks once.
+
+A weakening requires an active or archived OpenSpec delta that names the requirement and changes in
+the same diff. Locally the default base is `HEAD`. Use `--base origin/main` to include committed
+changes. For pull requests the reusable workflow compares the proposed merge against its first
+parent, the base revision used for that merge.
 
 ### Hooks
 
