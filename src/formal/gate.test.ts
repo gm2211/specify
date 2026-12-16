@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { runGate, writeLock } from './gate.js';
 import { definitionText } from './lock.js';
-import { scanSpecMarkdown } from './openspec.js';
+import { linkedTools, scanSpecMarkdown } from './openspec.js';
 import { evaluatePolicy } from './policy.js';
 import { formatGate } from './report.js';
 import { extractCounterexample } from './trace.js';
@@ -492,5 +492,122 @@ test('gate cache: failures are never cached and checks run concurrently in order
         ['safe', true],
       ],
     );
+  });
+});
+
+test('language-independent gate discovers only linked tools, including active changes', async () => {
+  await withProject(async ({ root, write, quint }) => {
+    write('counter.py', 'def increment(n): return n + 1\n');
+    write('openspec/specs/counter/spec.md', spec([...LINKED, '~~~', '- Formal: ael .ael', '~~~']));
+    writeLock(root);
+    assert.deepEqual(linkedTools(root), ['quint']);
+    const missing = path.join(root, 'missing');
+    const options = { root, quintBin: quint, verusBin: missing, leanBin: missing, aelBin: missing };
+    const initial = await runGate(options);
+    assert.equal(initial.valid, true);
+    write(
+      'openspec/changes/archive/old/specs/counter/spec.md',
+      spec(['- Formal: lean old.lean X']),
+    );
+    write(
+      'openspec/changes/new/specs/counter/spec.md',
+      spec(['- Formal: `ael .ael`', '- Verify: test counter/Never negative']),
+    );
+    assert.deepEqual(linkedTools(root), ['ael', 'quint']);
+    const changed = await runGate(options);
+    assert.equal(changed.valid, false);
+    assert.equal(changed.results.at(-1)?.outcome.evidence, 'architecture');
+    assert.equal(changed.results.at(-1)?.change, 'new');
+  });
+});
+
+test('code and architecture are gated on every run and locked separately from models', async () => {
+  await withProject(async ({ root, write, git }) => {
+    write(
+      'openspec/specs/counter/spec.md',
+      spec([
+        '- Formal: verus counter.rs',
+        '- Formal: ael .ael',
+        '- Verify: test counter/Never negative',
+      ]),
+    );
+    write('counter.rs', 'fn counter() {}');
+    write('.ael/kcl.mod', '[package]\nname = "counter"');
+    write('.ael/nested/rule.k', 'rule = 1');
+    const bin = path.join(root, 'provider');
+    const ael = {
+      status: 'evaluated',
+      strict: true,
+      entities: 1,
+      diagnostics: [],
+      phases: {
+        spec_compile: 'ran',
+        static_graph: 'ran',
+        code_boundaries: 'ran',
+        drift_and_pins: 'ran',
+      },
+    };
+    const verus = {
+      'verification-results': {
+        'encountered-error': false,
+        'encountered-vir-error': false,
+        success: true,
+        verified: 1,
+        errors: 0,
+        'is-verifying-entire-crate': true,
+      },
+    };
+    write(
+      'provider',
+      `#!${process.execPath}
+console.log(JSON.stringify(process.argv[2] === 'check' ? ${JSON.stringify(ael)} : ${JSON.stringify(verus)}));`,
+    );
+    fs.chmodSync(bin, 0o700);
+    const options = { root, verusBin: bin, aelBin: bin, changed: true };
+    writeLock(root);
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-qm', 'base');
+    write('.ael/.gen/internal.k', 'generated = 1');
+    for (let n = 0; n < 2; n++) {
+      const summary = await runGate(options);
+      assert.equal(summary.valid, true, formatGate(summary));
+      assert.equal(summary.scope, 'linked-checks-only');
+      assert.equal(summary.cachedChecks, 0);
+      assert.deepEqual(
+        summary.results.map((r) => r.outcome.evidence),
+        ['rust-verification', 'architecture'],
+      );
+      assert.equal(summary.matrix[0].model, '-');
+      assert.match(formatGate(summary), /Verus \(Rust\).*AEL \(architecture\)/);
+    }
+    write('counter.rs', 'fn counter() -> bool { false }');
+    write('.ael/nested/rule.k', 'rule = 2');
+    const stale = await runGate(options);
+    assert.equal(stale.lock.status, 'stale');
+    writeLock(root);
+    const relocked = await runGate(options);
+    assert.equal(relocked.valid, false);
+    assert.deepEqual(
+      relocked.lock.weakenings.map((w) => w.detail),
+      ['ael .ael: the property text changed', 'verus counter.rs: the property text changed'],
+    );
+  });
+});
+
+test('test reports alone gate a project without implying model verification', async () => {
+  await withProject(async ({ root, write }) => {
+    write(
+      'openspec/specs/counter/spec.md',
+      spec(['- Formal: none (Python output)', '- Verify: test counter/Never negative']),
+    );
+    writeLock(root);
+    const gate = await runGate({ root });
+    assert.equal(gate.valid, true);
+    assert.equal(gate.scope, 'test-reports-only');
+    assert.match(formatGate(gate), /No model, Rust or architecture check ran/);
+    write('junit.xml', '<testcase name="counter/Never negative"><failure/></testcase>');
+    const failed = await runGate({ root });
+    assert.equal(failed.valid, false);
   });
 });

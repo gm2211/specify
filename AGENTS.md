@@ -47,8 +47,9 @@ without asking first (Giulio, 2026-11-04: "do it all, merge without asking for s
 
 ## Build & Test
 
-Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. With Quint on PATH,
-`./specify gate --format text` gates this repository (write the test report first, as CI does:
+Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. With Quint, Lean, Verus
+and AEL on PATH, `./specify gate --format text` gates this repository (write the test report first,
+as CI does:
 `mkdir -p reports && npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml`),
 and `./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
@@ -58,8 +59,8 @@ Specify is a spec-driven development gate for [OpenSpec](https://github.com/Fiss
 OpenSpec owns the spec format, change proposals, validation and browsing. Specify owns:
 
 - `src/formal/`: reading `Formal:` and `Verify:` lines under OpenSpec requirements (`openspec.ts`),
-  running Quint (TLC, Apalache, simulation) and Lean (`quint.ts`, `lean.ts`, `process.ts`), and the
-  requirement → result report (`check.ts`, `report.ts`).
+  running Quint, Lean, Verus and AEL (`quint.ts`, `lean.ts`, `verus.ts`, `ael.ts`, `process.ts`),
+  and the requirement → result report (`check.ts`, `report.ts`).
 - The gate (`gate.ts`): one verdict over the checks, the coverage policy (`policy.ts`, `config.ts`),
   test reports for `Verify:` lines (`verify.ts`), and the drift lock (`lock.ts`, `git.ts`).
   `trace.ts` extracts counterexamples and exports ITF traces.
@@ -67,9 +68,11 @@ OpenSpec owns the spec format, change proposals, validation and browsing. Specif
   and its policy file, manages one AGENTS.md region, and installs the Claude Code Stop hook and a
   pre-push hook (`hooks.ts`).
 
-Formal checks establish results about the authored models only; they do not establish that a model
-captures the prose or that an application satisfies it. Specify reads the test reports a project's
-own test run wrote; it does not run application tests.
+Each result covers the checked model, theorem, executable Rust contracts or declared architecture.
+When changing `src/formal/verdict.rs` regenerate the embedded module with
+`scripts/build-verdict.sh`. CI verifies the bytes against the source. Review the mapping from prose
+and the integration separately. Specify reads the test reports a project's own test run wrote; it
+does not run application tests.
 
 Specify's own requirements live in `openspec/specs/`. Update them whenever supported behavior
 changes, record explicit user decisions with their exact wording in `product-direction`, and run
@@ -86,13 +89,15 @@ CI runs the gate on the repository root and on `examples/counter`.
 
 ## Formal properties (Specify)
 
-OpenSpec (`openspec/`) holds the requirements. Specify checks the formal models linked to them and
-gates the work on the result.
+OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
+work on the result.
 
 - Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
   plain lines):
   - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`
   - `- Formal: lean formal/<File>.lean <Namespace.theorem>`
+  - `- Formal: verus <source.rs>` checks a standalone Rust library with Verus contracts.
+  - `- Formal: ael .ael` checks project architecture with AEL in strict mode.
   - `- Formal: none (<reason>)` waives a requirement that should not be modeled, such as pure
     input/output behavior.
 - Paths are relative to the project root. Keep models and proofs in `formal/`.
@@ -106,10 +111,11 @@ gates the work on the result.
   `- Verify: test <test name>`. Specify reads the test reports listed in `formal/specify.json`; it
   does not run tests.
 - Run `./specify gate` before finishing. Under the `strict` policy it fails when a check differs
-  from its expectation, a requirement has neither a link nor a waiver, a property has no
+  from its expectation, a requirement has neither a link nor a waiver, a Quint property has no
   `expect=fails` link, a `Verify:` test is missing or red, or `formal/specify.lock` is out of date.
 - After changing links or properties, run `./specify lock` and commit `formal/specify.lock`.
   Removing a link, flipping `expect` or editing a linked property needs an OpenSpec change proposal
   that names the requirement; never do it just to make a check pass.
-- A passing check is a statement about the model only.
+- Use any application language. Report model results, checked Rust contracts, static boundaries and
+tests separately. None certifies the application as a whole.
 <!-- specify:end:formal-workflow -->

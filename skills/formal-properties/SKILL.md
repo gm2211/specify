@@ -1,7 +1,7 @@
 ---
 name: specify-formal-properties
 description:
-  Write and check Quint or Lean properties for OpenSpec requirements with Specify. Use when a
+  Link Quint, Lean, Verus and AEL checks for OpenSpec requirements with Specify. Use when a
   requirement involves state, concurrency, retries, ordering, permissions or liveness and should be
   model-checked, or when adding, changing or debugging a `Formal:` link or a `specify formal check`
   failure.
@@ -10,9 +10,9 @@ description:
 # Formal properties for OpenSpec requirements
 
 Specify links formal models to OpenSpec requirements and runs them. Requirements live in
-`openspec/specs/<capability>/spec.md`; models and proofs live in `formal/`. A passing check is a
-statement about the model only. Your job is to make the model faithful, make the property
-non-vacuous, and tie the model to the code.
+`openspec/specs/<capability>/spec.md`; models and proofs live in `formal/`. Keep model, theorem,
+Rust contract and architecture evidence separate. A passing check covers only its stated scope. Your
+job is to make the model faithful, make the property non-vacuous, and tie the model to the code.
 
 ## 1. Decide whether a requirement needs a model
 
@@ -27,6 +27,12 @@ Pick the tool:
 | Something bad never happens (safety)                      | Quint invariant           | `- Formal: quint formal/x.qnt safe`              |
 | Something good eventually happens (liveness)              | Quint temporal + fairness | `- Formal: quint formal/x.qnt progress temporal` |
 | A property of a function or data structure for all inputs | Lean theorem              | `- Formal: lean formal/X.lean X.theorem`         |
+| Contracts on executable Rust in a standalone library      | Verus                     | `- Formal: verus src/library.rs`                 |
+| Declared source architecture                              | AEL                       | `- Formal: ael .ael`                             |
+
+Choose only applicable tools. Projects in any language can link models and JUnit or TAP reports.
+Verus covers the contracts it checks. AEL checks bound architecture. Neither guarantees that every
+caller respects a requirement. Review the contracts and test the integration.
 
 ## 2. Write the Quint model
 

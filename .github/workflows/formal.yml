@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -22,9 +22,11 @@ on:
         type: string
         default: '.'
       tools:
-        description: Comma-separated tools to install and run (quint, lean)
+        description:
+          Auto installs linked tools only. A comma-separated list selects tools to install (quint,
+          lean, ael, verus). One explicit tool filters the gate to it.
         type: string
-        default: quint,lean
+        default: auto
       policy:
         description: strict or warn; empty uses formal/specify.json
         type: string
@@ -34,6 +36,10 @@ on:
           Artifact with the test reports that Verify lines read, uploaded earlier in the run
         type: string
         default: ''
+      gate-table-artifact:
+        description: Name of the uploaded gate table
+        type: string
+        default: specify-gate-table
       test-reports-path:
         description: Directory under the root where that artifact is extracted
         type: string
@@ -53,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.9.1
+        default: v0.10.0
       quint-version:
         type: string
         default: 0.33.1
@@ -75,13 +81,29 @@ on:
         description: sha256 of lean-<version>-linux.tar.zst
         type: string
         default: 7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d
+      ael-version:
+        type: string
+        default: 0.3.0
+      ael-sha256:
+        description: sha256 of ael-x86_64-unknown-linux-gnu.tar.gz
+        type: string
+        default: 77fb50379f891f3ae3923cd16dbd9d64b5da8dfcbc3b19fc58583ac9240c4b4c
+      verus-version:
+        type: string
+        default: 0.2026.11.02.8bf68ee
+      verus-sha256:
+        description: sha256 of verus-<version>-x86-linux.zip
+        type: string
+        default: f3a0119292df8855e4435da8130bee1873b0e6a60c306accf81a08ea687bba3c
+      verus-rust-toolchain:
+        description: Rust toolchain required by the selected Verus release
+        type: string
+        default: 1.99.1
 permissions:
   contents: read
 jobs:
   formal:
     runs-on: ubuntu-latest
-    env:
-      TOOLS: ${{ inputs.tools }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -95,11 +117,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-java@v4
-        if: contains(inputs.tools, 'quint')
-        with:
-          distribution: temurin
-          java-version: '21'
       - name: Install Specify
         env:
           REF: ${{ inputs.specify-ref }}
@@ -113,8 +130,41 @@ jobs:
           (cd "$src" && npm ci --ignore-scripts --no-audit && npm pack --silent --pack-destination "$RUNNER_TEMP")
           npm install --global "$RUNNER_TEMP"/specify-*.tgz
           specify --version
+      - name: Select formal tools
+        id: tools
+        working-directory: ${{ inputs.root }}
+        env:
+          TOOLS: ${{ inputs.tools }}
+        run: |
+          set -euo pipefail
+          tools="${TOOLS//[[:space:]]/}"
+          filter=
+          if [[ "$tools" == auto ]]; then
+            tools=$(node --input-type=module -e '
+              const { linkedTools } = await import(process.env.RUNNER_TEMP + "/specify-src/dist/src/formal/openspec.js");
+              console.log(linkedTools(process.cwd()).join(","));
+            ')
+          elif [[ ! "$tools" =~ ^(quint|lean|ael|verus)(,(quint|lean|ael|verus))*$ ]]; then
+            echo "tools must be auto or a comma-separated list of quint, lean, ael, verus" >&2
+            exit 1
+          elif [[ "$tools" != *,* ]]; then
+            filter="$tools"
+          fi
+          {
+            for tool in quint lean ael verus; do
+              if [[ ",$tools," == *",$tool,"* ]]; then
+                printf '%s=true\n' "$tool"
+              fi
+            done
+            printf 'filter=%s\n' "$filter"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.tools.outputs.quint == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install Quint and Apalache/TLC (checksum-verified)
-        if: contains(inputs.tools, 'quint')
+        if: steps.tools.outputs.quint == 'true'
         env:
           QUINT_VERSION: ${{ inputs.quint-version }}
           QUINT_INTEGRITY: ${{ inputs.quint-integrity }}
@@ -139,7 +189,7 @@ jobs:
           tar -xzf "$work/apalache.tgz" -C "$dist"
           quint --version
       - name: Install Lean (checksum-verified)
-        if: contains(inputs.tools, 'lean')
+        if: steps.tools.outputs.lean == 'true'
         env:
           LEAN_VERSION: ${{ inputs.lean-version }}
           LEAN_SHA256: ${{ inputs.lean-sha256 }}
@@ -153,10 +203,44 @@ jobs:
           echo "${LEAN_SHA256}  $work/$archive" | sha256sum --check --strict
           tar --zstd -xf "$work/$archive" -C "$work"
           echo "$work/lean-${LEAN_VERSION}-linux/bin" >> "$GITHUB_PATH"
+      - name: Install AEL (checksum-verified)
+        if: steps.tools.outputs.ael == 'true'
+        env:
+          AEL_VERSION: ${{ inputs.ael-version }}
+          AEL_SHA256: ${{ inputs.ael-sha256 }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ael"
+          mkdir -p "$work"
+          archive=ael-x86_64-unknown-linux-gnu.tar.gz
+          curl -sSLfo "$work/$archive" \
+            "https://github.com/0xff-ai/ael/releases/download/v${AEL_VERSION}/$archive"
+          printf '%s  %s\n' "$AEL_SHA256" "$work/$archive" | sha256sum --check --strict
+          tar -xzf "$work/$archive" -C "$work"
+          "$work/ael" --version
+          echo "$work" >> "$GITHUB_PATH"
+      - name: Install Verus (checksum-verified)
+        if: steps.tools.outputs.verus == 'true'
+        env:
+          VERUS_VERSION: ${{ inputs.verus-version }}
+          VERUS_SHA256: ${{ inputs.verus-sha256 }}
+          VERUS_RUST_TOOLCHAIN: ${{ inputs.verus-rust-toolchain }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/verus"
+          mkdir -p "$work"
+          archive="verus-${VERUS_VERSION}-x86-linux.zip"
+          curl -sSLfo "$work/$archive" \
+            "https://github.com/verus-lang/verus/releases/download/release/${VERUS_VERSION}/$archive"
+          printf '%s  %s\n' "$VERUS_SHA256" "$work/$archive" | sha256sum --check --strict
+          unzip -q "$work/$archive" -d "$work"
+          rustup toolchain install "$VERUS_RUST_TOOLCHAIN" --profile minimal
+          "$work/verus-x86-linux/verus" --version
+          echo "$work/verus-x86-linux" >> "$GITHUB_PATH"
       - name: Build Lean project
         if:
-          contains(inputs.tools, 'lean') && (hashFiles(format('{0}/lakefile.lean', inputs.root)) !=
-          '' || hashFiles(format('{0}/lakefile.toml', inputs.root)) != '')
+          steps.tools.outputs.lean == 'true' && (hashFiles(format('{0}/lakefile.lean', inputs.root))
+          != '' || hashFiles(format('{0}/lakefile.toml', inputs.root)) != '')
         working-directory: ${{ inputs.root }}
         run: lake build
       - name: Restore gate cache
@@ -169,10 +253,10 @@ jobs:
           # only ever supplies entries that are valid or unused.
           key:
             specify-gate-${{ runner.os }}-${{ inputs.specify-ref }}-${{ inputs.quint-version }}-${{
-            inputs.lean-version }}-${{ hashFiles(format('{0}/**/*.qnt', inputs.root),
-            format('{0}/**/*.lean', inputs.root)) }}
+            inputs.apalache-version }}-${{ inputs.lean-version }}-${{
+            hashFiles(format('{0}/**/*.qnt', inputs.root), format('{0}/**/*.lean', inputs.root)) }}
           restore-keys: |
-            specify-gate-${{ runner.os }}-${{ inputs.specify-ref }}-${{ inputs.quint-version }}-${{ inputs.lean-version }}-
+            specify-gate-${{ runner.os }}-${{ inputs.specify-ref }}-${{ inputs.quint-version }}-${{ inputs.apalache-version }}-${{ inputs.lean-version }}-
       - name: specify gate
         working-directory: ${{ inputs.root }}
         env:
@@ -180,39 +264,38 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           TIMEOUT_MS: ${{ inputs.timeout-ms }}
           USE_CACHE: ${{ inputs.cache }}
+          TOOL_FILTER: ${{ steps.tools.outputs.filter }}
+          USE_LEAN: ${{ steps.tools.outputs.lean }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           args=(gate --root . --format markdown --timeout-ms "$TIMEOUT_MS")
           if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
           if [ -n "$BASE_REF" ] && git rev-parse --verify --quiet "origin/$BASE_REF" >/dev/null; then
             args+=(--base "origin/$BASE_REF")
           fi
           if [ "$USE_CACHE" != "true" ]; then args+=(--no-cache); fi
-          case "$TOOLS" in
-            *quint*lean*|*lean*quint*) ;;
-            *quint*) args+=(--tool quint) ;;
-            *lean*) args+=(--tool lean) ;;
-          esac
-          runner=()
-          if [ -f lakefile.lean ] || [ -f lakefile.toml ]; then runner=(lake env); fi
-          "${runner[@]}" specify "${args[@]}" > "$RUNNER_TEMP/formal.md"
-          status=$?
+          if [ -n "$TOOL_FILTER" ]; then args+=(--tool "$TOOL_FILTER"); fi
+          runner=(specify)
+          if [[ "$USE_LEAN" == true && ( -f lakefile.lean || -f lakefile.toml ) ]]; then
+            runner=(lake env specify)
+          fi
+          status=0
+          "${runner[@]}" "${args[@]}" > "$RUNNER_TEMP/formal.md" || status=$?
           cat "$RUNNER_TEMP/formal.md"
           { echo "## Specify gate"; echo; cat "$RUNNER_TEMP/formal.md"; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: Save gate cache
-        if: always() && inputs.cache && steps.gate-cache.outputs.cache-hit != 'true'
+        if:
+          always() && steps.gate-cache.outputs.cache-primary-key != '' &&
+          steps.gate-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ inputs.root }}/.specify/cache/gate
-          key:
-            specify-gate-${{ runner.os }}-${{ inputs.specify-ref }}-${{ inputs.quint-version }}-${{
-            inputs.lean-version }}-${{ hashFiles(format('{0}/**/*.qnt', inputs.root),
-            format('{0}/**/*.lean', inputs.root)) }}
+          key: ${{ steps.gate-cache.outputs.cache-primary-key }}
       - name: Upload gate table
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: specify-gate-table
+          name: ${{ inputs.gate-table-artifact }}
           path: ${{ runner.temp }}/formal.md
           if-no-files-found: ignore

@@ -116,6 +116,8 @@ async function main(args: string[]): Promise<number> {
           timeoutMs: get('--timeout-ms'),
           quintBin: get('--quint-bin'),
           leanBin: get('--lean-bin'),
+          verusBin: get('--verus-bin'),
+          aelBin: get('--ael-bin'),
         },
         ctx,
       );
@@ -131,6 +133,8 @@ async function main(args: string[]): Promise<number> {
           timeoutMs: get('--timeout-ms'),
           quintBin: get('--quint-bin'),
           leanBin: get('--lean-bin'),
+          verusBin: get('--verus-bin'),
+          aelBin: get('--ael-bin'),
           changed: options.has('--changed'),
           skipVerify: options.has('--skip-verify'),
           noCache: options.has('--no-cache'),

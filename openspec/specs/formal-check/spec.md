@@ -2,8 +2,8 @@
 
 ## Purpose
 
-`specify formal check` runs the Quint and Lean checks that OpenSpec requirements link with `Formal:`
-lines, and reports each requirement's result. It checks authored models only.
+`specify formal check` runs the Quint, Lean, Verus and AEL checks that OpenSpec requirements link
+with `Formal:` lines, and reports each requirement's result. Each result identifies its evidence.
 
 ## Requirements
 
@@ -57,13 +57,21 @@ requirements under `## REMOVED Requirements` are dropped from the report.
 
 ### Requirement: Expected outcomes
 
-Each link SHALL declare `expect=holds` (default) or `expect=fails`, and a check SHALL count as
-passing only when the observed result equals its expectation. Lean links SHALL accept `expect=holds`
-only.
+Checks SHALL pass exactly on matching outcomes. Only Quint can expect failure.
 
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=VerdictBefore expect=fails
+- Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict backend=apalache max-steps=3
+- Formal: verus src/formal/verdict.rs
 - Verify: test formal-check/Expected outcomes
+
+#### Scenario: Sampling does not replace exhaustive checks
+
+- **WHEN** the verdict model is sampled
+- **THEN** the simulation is reported separately from the exhaustive check
+
+<!-- prettier-ignore -->
+- Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict mode=simulate samples=50 seed=1 max-steps=3
 
 #### Scenario: Before model keeps failing
 
@@ -122,6 +130,7 @@ check matched its expectation.
 
 - Formal: quint formal/Verdict.qnt noVacuousPass main=Verdict
 - Formal: quint formal/Verdict.qnt noVacuousPass main=VerdictBefore expect=fails
+- Formal: lean formal/Verdict.lean Verdict.valid_iff
 - Verify: test formal-check/Report and exit status
 
 #### Scenario: No links
@@ -136,8 +145,8 @@ check matched its expectation.
 
 ### Requirement: Caller-owned tools
 
-The checker SHALL invoke caller-provided `quint` and `lean` executables without downloading them and
-without a sandbox. Lean project dependencies stay caller-managed.
+The checker SHALL invoke caller-provided `quint`, `lean`, `verus` and `ael` executables without
+downloading them and without a sandbox. Lean project dependencies stay caller-managed.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
@@ -148,12 +157,41 @@ without a sandbox. Lean project dependencies stay caller-managed.
 
 ### Requirement: Evidence boundary
 
-Results SHALL be labeled `formal-models-only`. A passing check MUST NOT be presented as proof that
-the model matches the requirement prose or that the application satisfies the model.
+Results SHALL retain `formal-models-only` for model-only runs and use `linked-checks-only` when
+Verus or AEL runs. A gate with only test links selected SHALL use `test-reports-only`. A passing
+check MUST NOT be presented as proof that the model matches the requirement prose or that the
+application satisfies the model.
 
 - Formal: none (input/output behavior, covered by unit tests)
 
 #### Scenario: All checks pass
 
 - **WHEN** every check matches its expectation
-- **THEN** the text report states the results cover the formal models only
+- **THEN** the report limits each claim to the linked evidence
+
+### Requirement: Rust verification
+
+`Formal: verus path/to/library.rs` SHALL invoke Verus on a project-relative Rust library source. The
+result SHALL require successful verification of at least one item with no errors. It covers checked
+contracts only. A crate summary cannot establish a named function or property.
+
+- Formal: none (tool integration covered by runner tests and the verdict proof)
+
+#### Scenario: Empty result
+
+- **WHEN** Verus exits successfully with zero verified items
+- **THEN** the gate fails the link
+
+### Requirement: Architecture checks
+
+`Formal: ael .ael` SHALL check the project with AEL in strict mode. Results SHALL identify
+architecture evidence separately from mathematical proofs. In Specify, the verification core and
+project setup SHALL be independent of each other and the CLI.
+
+- Formal: ael .ael
+- Verify: test formal-check/Architecture checks
+
+#### Scenario: Missing architecture
+
+- **WHEN** the project has no AEL configuration
+- **THEN** the linked check fails

@@ -1,7 +1,7 @@
 {
   "name": "specify",
-  "version": "0.9.1",
-  "description": "Formal checks (Quint, TLC, Apalache, Lean) for OpenSpec requirements",
+  "version": "0.10.0",
+  "description": "OpenSpec verification gate for Quint, Lean, Verus, AEL and test reports",
   "type": "module",
   "bin": {
     "specify": "dist/src/cli/index.js"

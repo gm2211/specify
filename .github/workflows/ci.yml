@@ -17,6 +17,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Rebuild the embedded Rust verdict and compare bytes
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
+          scripts/build-verdict.sh --check
       - run: npm ci
       - run: npm run quality
       - name: Test (JUnit report for the gate's Verify lines)
@@ -32,17 +36,19 @@ jobs:
         env:
           OPENSPEC_TELEMETRY: '0'
         run: npx --yes @fission-ai/openspec@1.16.0 validate --specs --strict
-  # Specify gates itself: strict policy, its own Quint models, and the conformance tests above.
+  # Specify gates itself with real tools and fresh results on every run.
   gate-self:
     needs: check
     uses: ./.github/workflows/formal.yml
     with:
       root: .
-      tools: quint
+      tools: quint,lean,ael,verus
+      cache: false
       test-reports-artifact: test-reports
       specify-ref: ${{ github.event.pull_request.head.sha || github.sha }}
   formal-example:
     uses: ./.github/workflows/formal.yml
     with:
       root: examples/counter
+      gate-table-artifact: specify-example-gate-table
       specify-ref: ${{ github.event.pull_request.head.sha || github.sha }}

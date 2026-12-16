@@ -78,7 +78,7 @@ export class CheckCache {
   readonly #dir: string;
   readonly #versions = new Map<string, Promise<string | undefined>>();
   readonly #models: string | undefined;
-  readonly #bins: Record<FormalCheck['tool'], string>;
+  readonly #bins: Record<'quint' | 'lean', string>;
 
   constructor(options: CheckCacheOptions) {
     this.#root = options.root;
@@ -88,7 +88,8 @@ export class CheckCache {
   }
 
   async #key(check: FormalCheck): Promise<string | undefined> {
-    if (this.#models === undefined) return undefined;
+    if (this.#models === undefined || check.tool === 'ael' || check.tool === 'verus')
+      return undefined;
     const bin = this.#bins[check.tool];
     let version = this.#versions.get(check.tool);
     if (!version) {

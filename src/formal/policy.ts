@@ -60,7 +60,7 @@ export function evaluatePolicy(scan: OpenSpecScan): PolicyFinding[] {
       findings.push({
         rule: 'no-verify',
         requirementId,
-        message: 'no Verify line ties its model to a test; add "Verify: test <test name>"',
+        message: 'no Verify line ties its checks to a test; add "Verify: test <test name>"',
       });
     }
   }

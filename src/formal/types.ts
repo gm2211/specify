@@ -30,7 +30,19 @@ export interface LeanFormalCheck {
   expect: 'holds';
 }
 
-export type FormalCheck = QuintFormalCheck | LeanFormalCheck;
+export type FormalCheck =
+  | QuintFormalCheck
+  | LeanFormalCheck
+  | { tool: 'verus'; file: string; property: 'crate'; expect: 'holds' }
+  | { tool: 'ael'; file: '.ael'; property: 'architecture'; expect: 'holds' };
+
+export type EvidenceScope = 'formal-models-only' | 'linked-checks-only' | 'test-reports-only';
+
+export function evidenceScope(results: FormalCheckResult[]): EvidenceScope {
+  return results.some(({ check }) => check?.tool === 'verus' || check?.tool === 'ael')
+    ? 'linked-checks-only'
+    : 'formal-models-only';
+}
 
 /** `holds`: no violation / proof accepted. `fails`: counterexample or rejected proof. */
 export type FormalStatus = 'holds' | 'fails' | 'error' | 'timeout' | 'unavailable';
@@ -38,7 +50,9 @@ export type FormalEvidence =
   | 'simulation'
   | 'bounded-model-check'
   | 'exhaustive-model-check'
-  | 'proof';
+  | 'proof'
+  | 'architecture'
+  | 'rust-verification';
 
 export interface FormalScope {
   mode: 'simulate' | 'verify';
@@ -122,7 +136,7 @@ export interface VerifyLink {
 
 export interface FormalCheckSummary {
   valid: boolean;
-  scope: 'formal-models-only';
+  scope: EvidenceScope;
   root: string;
   results: FormalCheckResult[];
   /** Requirements with no `Formal:` link and no waiver; listed so missing coverage stays visible. */

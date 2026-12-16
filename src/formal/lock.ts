@@ -80,6 +80,7 @@ export function definitionText(source: string, check: FormalCheck): string | und
     }
     return undefined;
   }
+  if (check.tool !== 'quint') return undefined;
   let lines = source.split(/\r?\n/);
   if (check.main) {
     const start = lines.findIndex((line) => /^\s*module\s+(\w+)/.exec(line)?.[1] === check.main);
@@ -108,6 +109,25 @@ export function definitionText(source: string, check: FormalCheck): string | und
 function definitionHash(root: string, check: FormalCheck): string {
   let source: string;
   try {
+    if (check.tool === 'ael') {
+      const dir = path.join(root, check.file);
+      const files = fs
+        .readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+          path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
+        )
+        .filter((name) => !name.startsWith('.gen/') && name !== '.gitignore')
+        .sort();
+      return (
+        'tree:' +
+        sha(
+          JSON.stringify(
+            files.map((name) => [name, sha(fs.readFileSync(path.join(dir, name), 'utf8'))]),
+          ),
+        )
+      );
+    }
     source = fs.readFileSync(path.resolve(root, check.file), 'utf8');
   } catch {
     return 'missing';
@@ -118,6 +138,7 @@ function definitionHash(root: string, check: FormalCheck): string {
 
 function linkKey(check: FormalCheck): string {
   if (check.tool === 'lean') return `lean ${check.file} ${check.property}`;
+  if (check.tool !== 'quint') return `${check.tool} ${check.file}`;
   const backend = check.mode === 'simulate' ? 'simulate' : check.backend;
   const main = check.main ? ` main=${check.main}` : '';
   return `quint ${check.file} ${check.property} ${check.kind} ${backend}${main}`;

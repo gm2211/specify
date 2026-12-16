@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { version } from '../version.js';
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -28,7 +29,7 @@ test('CLI manifest, help and version expose the supported commands', () => {
   assert.equal(manifest.status, 0, manifest.stderr);
   const names = JSON.parse(manifest.stdout).commands.map((c: { name: string }) => c.name);
   assert.deepEqual(names, ['init', 'formal check', 'gate', 'lock', 'trace export']);
-  assert.match(run(['--version']).stdout, /^0\.9\.\d+\n$/);
+  assert.equal(run(['--version']).stdout, version + '\n');
   const help = run(['--help']);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /OpenSpec/);

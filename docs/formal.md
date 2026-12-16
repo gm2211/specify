@@ -1,9 +1,11 @@
 # Formal checks and the gate
 
-Specify links Quint models and Lean theorems to OpenSpec requirements and runs them. A link is a
-`Formal:` line under the requirement it encodes. The checks say something about the models only: a
-model can be internally consistent and still encode the wrong requirement, and it says nothing about
-the application unless a conformance test ties the two together.
+Specify reads `Formal:` and `Verify:` lines under OpenSpec requirements. Projects in any language
+can use models, theorems and test reports. For example, a Python project can run
+`pytest --junitxml=reports/junit.xml`, link a Quint model and name the relevant test with
+`Verify: test`. It needs only Quint and its backend to check that model. Projects using only tests
+may explicitly waive modeling with `Formal: none (reason)` and still require reported test results
+with `Verify:`.
 
 ## Linking a check
 
@@ -28,6 +30,8 @@ Formal: quint <file> <property> [invariant|temporal] [expect=holds|fails]
               [backend=tlc|apalache] [mode=verify|simulate] [main=<module>]
               [max-steps=N] [samples=N] [seed=N]
 Formal: lean  <file> <Namespace.theorem>
+Formal: verus <project-relative-library.rs>
+Formal: ael .ael
 ```
 
 Write each link as its own list item (`- Formal: …`). Plain consecutive lines are one Markdown
@@ -45,7 +49,48 @@ reported as an invalid check and fails the run.
 | `mode=simulate`          |                 | Random traces with Quint's own runner; needs `max-steps`, `samples`, `seed`; invariants only |
 | `main`                   | file name       | Quint module to check, for files with several modules                                        |
 
-Lean links accept `expect=holds` only.
+Only Quint accepts negative expectations. Verus and AEL links take exactly the path shown, without a
+property name or options. Both commands accept `--tool verus`, `--tool ael`, `--verus-bin` and
+`--ael-bin` alongside the Quint and Lean options.
+
+### What the tools establish
+
+- **Verus** checks a standalone Rust library file with
+  `--crate-type=lib --no-cheating --output-json`. Specify requires a successful whole-crate run with
+  positive verified count and zero errors. Evidence covers the contracts Verus actually checked in
+  that configuration. Ordinary Rust outside verification, external dependencies, compiler behavior,
+  and calls from other languages remain outside that result. The additional source check for
+  explicit trust annotations is conservative and cannot audit macro expansion. This adapter does not
+  build Cargo workspaces.
+- **AEL** checks the declared project architecture in `.ael/` using a strict, noninteractive
+  working-tree check. It requires a nonempty model and completed source checks. The
+  `--allow-spec-edit` flag permits checking pending rules. Specify checks drift against the base, so
+  review rule changes in the PR. AEL sees only bound, supported source structures.
+- **Quint and Lean** check the linked model or theorem. Keep examples and test evidence alongside
+  the proofs. Human review establishes whether each contract captures the intended requirement. JSON
+  scope remains `formal-models-only` for model-only runs. Runs including Rust or architecture checks
+  use `linked-checks-only` and distinguish `rust-verification` and `architecture` evidence. Runs
+  with test links alone use `test-reports-only`.
+
+### How Specify checks itself
+
+`src/formal/verdict.rs` supplies the production expectation matcher and formal run verdict. Verus
+checks their contracts and Lean proves the counting rule for arbitrary finite lists in
+`formal/Verdict.lean`. Quint checks the bounded verdict model and tests replay traces through the
+same WebAssembly exports that the CLI uses. The TypeScript status encoding and result counts are
+part of the trusted interface. AEL checks that the verification core and project setup each stay
+independent of the CLI and one another.
+
+Maintainers changing the Rust source rebuild the embedded bytes. CI compares the result byte for
+byte.
+
+```bash
+rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
+scripts/build-verdict.sh
+scripts/build-verdict.sh --check
+```
+
+Consumers need neither rustup nor a compiler to use the packaged verdict.
 
 ## Why `expect=fails`
 
@@ -91,7 +136,7 @@ listed as warnings; failed checks and invalid lines fail under either policy. `s
 
 ```bash
 specify gate --format text                 # traceability table, then every reason it is closed
-specify gate --changed                     # only links whose spec or model differs from the base
+specify gate --changed                     # skip unchanged Quint and Lean links
 specify gate --base origin/main            # compare the lock with another ref (default HEAD)
 specify gate --skip-verify                 # leave test results out (before the tests have run)
 specify gate --test-report a.xml,b.tap     # instead of testReports in the config
@@ -133,21 +178,23 @@ specify trace export --traces 10 --max-steps 20 --seed 1
 
 ### Caching and concurrency
 
-A check that passed is stored under `.specify/cache/gate` (the directory ignores itself) and is not
-run again while the check, every `.qnt` and `.lean` file under the root (plus the Lean project
-files) and the tool's `--version` output stay the same. Failing, erroring and timed-out checks are
-never cached, so they always run again. The rest run one at a time; `--jobs <n>` runs up to `n`
-concurrently, reported in link order. Concurrent `quint verify` runs share one Apalache/TLC working
-directory and can interfere, so concurrency is opt-in. `--no-cache` ignores the cache; a tool whose
-`--version` fails is never cached.
+Verus and AEL can depend on other project files, so both run on every applicable invocation, even
+with `--changed`. A passing Quint or Lean result is stored under `.specify/cache/gate` (the
+directory ignores itself) and is not run again while the check, every `.qnt` and `.lean` file under
+the root (plus the Lean project files) and the tool's `--version` output stay the same. Failing,
+erroring and timed-out checks are never cached, so they always run again. The rest run one at a
+time; `--jobs <n>` runs up to `n` concurrently, reported in link order. Concurrent `quint verify`
+runs share one Apalache/TLC working directory and can interfere, so concurrency is opt-in.
+`--no-cache` ignores the cache; a tool whose `--version` fails is never cached.
 
 ### The drift lock
 
 `specify lock` writes `formal/specify.lock`: for each requirement its waiver, or each link with its
 expectation and a hash of the property's text (for a Quint `val`, `def` or `temporal`, the whole
-definition up to the next declaration, blank lines included). Commit it. The gate fails when the
-lock does not match the specs, and compares the specs with the lock at the base ref. Each of these
-is a weakening:
+definition up to the next declaration, blank lines included). For Verus this covers the entire
+linked file. For AEL it covers files under `.ael/` except generated `.gen/` and the root
+`.gitignore`. Commit the lock. The gate fails when the lock does not match the specs, and compares
+the specs with the lock at the base ref. Each of these is a weakening:
 
 - a requirement or link that had a check is removed (`requirement-removed`, `link-removed`),
 - links are replaced by a waiver (`waived`),
@@ -186,14 +233,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
     with: # all optional
       root: .
-      tools: quint,lean
+      tools: auto
       policy: '' # strict or warn; empty uses formal/specify.json
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.9.1 # keep equal to the tag above
+      specify-ref: v0.10.0 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -205,23 +252,24 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.9.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.10.0
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
 unaffected. Callers that do not add the comment job need no change.
 
-The workflow installs Specify from GitHub, Quint from the npm registry tarball (sha512 checked),
-Apalache (which also provides TLC, sha256 checked), Java 21 and Lean from its release archive
-(sha256 checked). If the root has a `lakefile`, it runs `lake build` and checks under `lake env`.
-The workflow runs `specify gate`, with the pull request's base branch as `--base`, and writes the
-table and failures to the log and the job summary. To change a tool version, override the version
-and its checksum inputs together.
+The workflow installs Specify from GitHub. Default `tools: auto` uses the same OpenSpec parser as
+the gate to install only tools linked in the main specs and active changes. A single explicit tool
+also filters the gate. A comma-separated list installs those tools and checks all links. For Lean
+projects with a `lakefile`, it builds the project and runs under `lake env`. The workflow runs
+`specify gate`, with the pull request's base branch as `--base`, and writes the table and failures
+to the log and the job summary. To change a tool version, override the version and its checksum
+inputs together.
 
 For `Verify:` lines, upload the test report from your test job and name the artifact:
 
@@ -236,7 +284,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
     with: { test-reports-artifact: test-reports }
 ```
 
@@ -249,8 +297,9 @@ checks only on trusted models and in an environment whose network exposure is ac
 Lean checks compile the named file and inspect the theorem's transitive axioms. `propext`,
 `Classical.choice` and `Quot.sound` are accepted; `sorry` and custom axioms fail.
 
-Validated with Quint 0.33.1 (Apalache 0.62.4; TLC and Apalache backends) and Lean 4.35.0.
-Unrecognized tool output is reported as an error, never as a pass.
+Validated with Quint 0.33.1 (Apalache 0.62.4; TLC and Apalache backends), Lean 4.35.0, Verus
+0.2026.11.02.8bf68ee and AEL 0.3.0. Unrecognized tool output is reported as an error, never as a
+pass.
 
 ## Example
 
