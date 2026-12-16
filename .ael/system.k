@@ -46,7 +46,7 @@ ael.Component("setup") {
 }
 
 impl.Bind(ref.component("cli")) {
-    owns = [impl.glob("src/main.rs"), impl.glob("src/guide.rs"), impl.glob("src/tests.rs"), impl.glob("src/workflow/reports.rs"), impl.glob("src/workflow/tests.rs"), impl.glob("src/actions/tests.rs")]
+    owns = [impl.glob("src/main.rs"), impl.glob("src/guide.rs"), impl.glob("src/feedback.rs"), impl.glob("src/tests.rs"), impl.glob("src/workflow/reports.rs"), impl.glob("src/workflow/tests.rs"), impl.glob("src/actions/tests.rs")]
 }
 impl.Bind(ref.component("verification")) { owns = [impl.glob("src/formal/**"), impl.glob("src/workflow.rs"), impl.glob("src/workflow/debt.rs"), impl.glob("src/workflow/inventory.rs"), impl.glob("src/workflow/finding.rs"), impl.glob("src/actions.rs"), impl.glob("src/checks.rs"), impl.glob("src/checks/**"), impl.glob("src/verdict.rs"), impl.glob("src/spec.rs"), impl.glob("src/actions/comparator.rs"), impl.glob("src/actions/observations.rs"), impl.glob("src/actions/evidence.rs"), impl.glob("src/actions/design.rs"), impl.glob("verification/quint-connect/**")] }
 impl.Bind(ref.component("setup")) { owns = [impl.glob("src/actions/install.rs")] }

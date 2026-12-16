@@ -1,6 +1,7 @@
 mod actions;
 mod checks;
 mod common;
+mod feedback;
 mod guide;
 #[path = "actions/install.rs"]
 mod install;
@@ -138,6 +139,7 @@ fn format_output(data: V, opts: &V) -> String {
 }
 fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i32), String> {
     match name {
+        "feedback" => feedback::run(o),
         "capabilities" => Ok((guide::capabilities(o), 0)),
         "guide" if topic.is_some() || o.get("workflow").is_some() || o.get("root").is_some() => {
             Ok((guide::report(root, o, topic)?, 0))
