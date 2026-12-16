@@ -48,7 +48,7 @@ pub fn config(root: &Path) -> Result<Value, String> {
             "schemaVersion" => (),
             "changeReview" if v.is_boolean() => cfg[k] = v.clone(),
             "changeReview" => return Err(format!("{CONFIG}: changeReview must be boolean")),
-            "policy" | "testReports" | "receipt" => cfg[k] = v.clone(),
+            "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
             _ => extra.push(k.as_str()),
         }
     }
@@ -76,6 +76,28 @@ pub fn config(root: &Path) -> Result<Value, String> {
             return Err(format!(
                 "{CONFIG}: receipt must be a project-relative file path"
             ));
+        }
+    }
+    if let Some(policy) = cfg.get("architecture") {
+        let fields = policy.as_object().ok_or("architecture must be an object")?;
+        for (key, value) in fields {
+            let valid = match key.as_str() {
+                "required" | "requireNegativeControl" => value == true,
+                "tool" => value == "ael",
+                "allowCoverageRegression" => value == false,
+                "waiver" => value.as_object().is_some_and(|w| {
+                    w.len() == 2
+                        && ["reason", "reviewedBy"]
+                            .iter()
+                            .all(|k| !s(&value[k]).trim().is_empty())
+                }),
+                _ => false,
+            };
+            if !valid {
+                return Err(format!(
+                    "{CONFIG}: invalid architecture.{key}. Require AEL and its negative control, disallow coverage regression. Unsupported languages need waiver.reason and waiver.reviewedBy."
+                ));
+            }
         }
     }
     Ok(cfg)

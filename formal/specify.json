@@ -3,5 +3,11 @@
   "policy": "strict",
   "changeReview": true,
   "testReports": ["reports/junit.xml", "reports/quint-connect.tap"],
-  "receipt": "reports/receipt.json"
+  "receipt": "reports/receipt.json",
+  "architecture": {
+    "required": true,
+    "tool": "ael",
+    "requireNegativeControl": true,
+    "allowCoverageRegression": false
+  }
 }

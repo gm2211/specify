@@ -30,40 +30,43 @@ Related commands include `specify assess`, `specify discover`, `specify doctor`,
 
 ## Find valuable properties without assuming existing behavior is correct
 
-1. Run `specify discover` before writing files. Inspect repository instructions and map each
+1. Run `specify assess` to inspect project architecture. Bind supported production code, declare
+   forbidden dependencies and prove an injected forbidden import is caught. Strict and incremental
+   gates require AEL independently of requirement links.
+2. Run `specify discover` before writing files. Inspect repository instructions and map each
    subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan
    omissions manually.
-2. Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in
+3. Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in
    specification coverage, correctness or production behavior. Inspect authorized logs, metrics,
    traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports.
    Add `--rules rules.json` for linked events with independent rules. Report intended, inferred,
    observed and verified behavior separately and show what improved or remains unknown.
-3. For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user
+4. For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user
    action, cite sources and separate declared checks from results.
-4. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
+5. Use `specify investigate` for suggested counterexamples and evidence gaps. For a focused review,
    try `specify investigate --area src` or `specify investigate --changed` in Git. If discovery is
    partial, narrow the area or use `specify discover --deep`.
-5. With sanitized JSON Lines observations from the production caller, run
+6. With sanitized JSON Lines observations from the production caller, run
    `specify discover --observations events.jsonl` separately. Review support counts, missing cases
    and trace continuity. A repeated bug can look like an invariant. Check each candidate against
    independent intent and unseen cases.
-6. For an empty project, start from a user goal and one observable success and failure scenario. For
+7. For an empty project, start from a user goal and one observable success and failure scenario. For
    untested code, characterize a high-risk path before refactoring it.
-7. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
+8. For tested code, reuse native tests and reports. For partially verified systems, inspect proof
    assumptions, model boundaries and production callers. In mixed repositories, choose the approach
    independently per subsystem.
-8. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
+9. Trace each candidate to sources. Keep intended requirements and decisions separate from observed
    behavior, inferred invariants, contradictions and unknowns. Look at bug fixes, rejected inputs,
    assertions, schemas, retries and state changes.
-9. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
-   boundary case and an independent oracle. For example, a duplicate delivery test suggests
-   idempotence. Check whether the guarantee survives a process restart and whether the requirement
-   actually promises that.
-10. Record the evidence location, affected code, proposed statement and uncertainty. Show the
+10. Prioritize severity, frequency of change and missing evidence. Try to falsify a candidate with a
+    boundary case and an independent oracle. For example, a duplicate delivery test suggests
+    idempotence. Check whether the guarantee survives a process restart and whether the requirement
+    actually promises that.
+11. Record the evidence location, affected code, proposed statement and uncertainty. Show the
     current result, intended result and any hypothetical failing result separately. Test equality
     and neighboring inputs at boundaries. Resolve conflicting intent with an authoritative decision
     before promoting a hypothesis into an OpenSpec requirement.
-11. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
+12. Report a repository-wide map and a short ranked backlog. Adopt one requirement with its evidence
     first. Keep unrelated gaps visible.
 
 Related commands include `specify assess`, `specify discover`, `specify investigate`,
@@ -419,7 +422,8 @@ Write ITF traces of the Quint models for conformance tests to replay
 
 ### specify assess
 
-Rank specification and verification gaps against observed behavior
+Rank specification and verification gaps against observed behavior and inspect project architecture
+coverage
 
 - **When** When using, installing or upgrading Specify, even before setup.
 - **Prerequisites** Read access. Optionally provide sanitized JSON Lines and independently reviewed

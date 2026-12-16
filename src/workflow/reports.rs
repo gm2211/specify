@@ -18,7 +18,12 @@ fn start(root: &Path, o: &Value) -> Res<(Value, i32)> {
     } else {
         "strict"
     });
-    let (mut result, code) = crate::install::run("init", root, &options)?;
+    let (mut result, code) = crate::install::run(
+        "init",
+        root,
+        &options,
+        crate::architecture::inventory(root)?,
+    )?;
     if code != 0 {
         return Ok((result, code));
     }
@@ -937,8 +942,13 @@ fn report(cmd: &str, root: &Path, o: &Value, human: bool) -> Res {
         "backlog": backlog,
         "candidates": inv["candidates"],
         "limits": "Inferred imports and names are leads. Confirm intent, review callers and rerun native tests and the gate. Reports do not attest a commit."});
+    if cmd == "status" {
+        report["architecture"] = checks::preview_architecture(root, &config)?;
+    }
     if cmd == "assess" {
-        return assessment::build(root, o, &report, &inv, &current);
+        let mut data = assessment::build(root, o, &report, &inv, &current)?;
+        data["architecture"] = checks::preview_architecture(root, &config)?;
+        return Ok(data);
     }
     if cmd == "impact" {
         if selected.is_none() && sha.is_some() && report["initialized"] == true {
@@ -1125,6 +1135,7 @@ fn adoption_text(cmd: &str, v: &Value) -> String {
         arr(&v["candidates"]).len()
     ));
     if cmd == "status" {
+        lines.push(checks::architecture_summary(&v["architecture"]));
         for b in arr(&v["backlog"]).iter().take(10) {
             lines.push(format!(
                 "{}. {} — {}",
@@ -1247,7 +1258,11 @@ pub fn run(cmd: &str, root: &Path, o: &Value) -> Res<(Value, i32)> {
             let code = i32::from(data["verified"]["conformance"]["valid"] == false);
             return Ok((
                 if human {
-                    assessment::render(&data)
+                    json!(format!(
+                        "{}\n{}",
+                        s(&assessment::render(&data)),
+                        checks::architecture_summary(&data["architecture"])
+                    ))
                 } else {
                     data
                 },

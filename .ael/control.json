@@ -1,0 +1,4 @@
+{
+  "source": "src/common.rs",
+  "import": "use crate::guide;"
+}

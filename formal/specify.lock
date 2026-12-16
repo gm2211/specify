@@ -111,7 +111,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:f672fdb134bfa273"
+          "definition": "tree:d7a6bfe80e9e1860"
         }
       ]
     },
@@ -181,6 +181,9 @@
           "definition": "d167b4c7ebe726e0"
         }
       ]
+    },
+    "formal-check/Project architecture coverage": {
+      "waived": "project discovery and external tool execution require integration checks"
     },
     "formal-check/Quint backends": {
       "waived": "input/output behavior, covered by unit tests"
@@ -332,6 +335,9 @@
     "product-direction/Agent-authored walkthroughs": {
       "waived": "product direction"
     },
+    "product-direction/Architecture by default": {
+      "waived": "the adoption policy is tested through the project gate"
+    },
     "product-direction/Check production behavior": {
       "waived": "product decision"
     },
@@ -374,6 +380,9 @@
     "product-direction/Same setup across projects": {
       "waived": "product decision"
     },
+    "product-direction/Short assessment request": {
+      "waived": "agent behavior requires scenario evaluation"
+    },
     "refinement/Evidence identity": {
       "waived": "filesystem and report checks"
     },
@@ -383,7 +392,7 @@
   },
   "review": {
     "adoption/Agent evaluations": {
-      "intent": "c115ef21fdba53ac",
+      "intent": "8870d341f1c74e99",
       "tests": [
         "guide topics work without a project and reject misspellings",
         "report: reports/junit.xml",
@@ -702,6 +711,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation scripts/install-ael.sh",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -821,7 +831,7 @@
       "models": []
     },
     "ci-workflow/Reusable workflow": {
-      "intent": "7231e28cba12a463",
+      "intent": "182b61142bdf0b13",
       "tests": [
         "ci-workflow/Reusable workflow",
         "report: reports/junit.xml",
@@ -1046,6 +1056,33 @@
       "models": [
         "formal/Overlay.qnt 81fa963c858930978600c3a21fb29d51400c41ec0f4d75ac09691f7a6f184ad0"
       ]
+    },
+    "formal-check/Project architecture coverage": {
+      "intent": "932217d5227bd539",
+      "tests": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::architecture_debt"
+      ],
+      "bindings": [
+        "Implementation src/actions/install.rs",
+        "Implementation src/architecture.rs",
+        "Implementation src/checks.rs",
+        "Implementation src/checks/control.rs",
+        "Implementation src/common.rs",
+        "Implementation src/main.rs",
+        "Implementation src/workflow/debt.rs",
+        "Implementation src/workflow/reports.rs",
+        "Test-source src/checks/tests.rs",
+        "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
     },
     "formal-check/Quint backends": {
       "intent": "0aeea230a7cc4521",
@@ -1632,6 +1669,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Architecture by default": {
+      "intent": "fe7f21d2e8a30460",
+      "tests": [
+        "checks::tests::architecture_without_links",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Check production behavior": {
       "intent": "ac34c4fc58efa62f",
       "tests": [
@@ -1726,7 +1776,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 7cefbb8ecbf70bb515a7c83cb463f1e21f6e62406dbc1f126ea628d3530b5b00",
+        "Dependency Cargo.lock 8575d88ffbd01e39d9cbceeb4a4e8ccf933bbd1d497185745388b2ad3db03068",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1823,6 +1873,19 @@
       "tests": [
         "init/Release integrity",
         "init/Upgrade safety",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Short assessment request": {
+      "intent": "ec75467be0da84b2",
+      "tests": [
+        "actions::tests::architecture_migration",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],

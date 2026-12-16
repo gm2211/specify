@@ -1,6 +1,6 @@
 {
   "name": "specify",
-  "version": "0.13.10",
+  "version": "0.13.11",
   "description": "OpenSpec verification gate for Quint, Lean, Verus, LemmaScript, AEL and test reports",
   "type": "module",
   "bin": {

@@ -569,7 +569,7 @@
     },
     {
       "name": "assess",
-      "description": "Rank specification and verification gaps against observed behavior",
+      "description": "Rank specification and verification gaps against observed behavior and inspect project architecture coverage",
       "when": "When using, installing or upgrading Specify, even before setup.",
       "prerequisites": "Read access. Optionally provide sanitized JSON Lines and independently reviewed rules.",
       "examples": [
@@ -1340,6 +1340,7 @@
       "topic": "discover",
       "purpose": "Find valuable properties without assuming existing behavior is correct",
       "steps": [
+        "Run `specify assess` to inspect project architecture. Bind supported production code, declare forbidden dependencies and prove an injected forbidden import is caught. Strict and incremental gates require AEL independently of requirement links.",
         "Run `specify discover` before writing files. Inspect repository instructions and map each subsystem to its entry points, languages, specs, tests, CI jobs, reports and proofs. Check scan omissions manually.",
         "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
         "For an offline HTML walkthrough use `specify investigate --walkthrough --deep`. Trace one user action, cite sources and separate declared checks from results.",

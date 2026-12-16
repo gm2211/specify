@@ -210,7 +210,48 @@ fn digest(root: &Path, f: &str) -> Res<String> {
     std::io::copy(&mut file, &mut hash).map_err(|e| e.to_string())?;
     Ok(format!("{:x}", hash.finalize()))
 }
-fn outstanding(root: &Path, scan: &Value) -> Res {
+pub(crate) fn production_files(root: &Path, architecture: bool) -> Res<Vec<String>> {
+    let mut files = if git(root, &["rev-parse", "--is-inside-work-tree"])
+        .is_some_and(|s| s.trim() == "true")
+    {
+        paths(
+            git(
+                root,
+                &[
+                    "ls-files",
+                    "-z",
+                    "--cached",
+                    "--others",
+                    "--exclude-standard",
+                    "--",
+                    ".",
+                ],
+            )
+            .ok_or("Could not enumerate project files")?,
+        )
+        .into_iter()
+        .collect()
+    } else {
+        let (files, partial) = walk(root, "", Mode::Coverage, 20000);
+        if partial {
+            return Err(
+                "Incomplete file inventory. Initialize Git before baselining this project.".into(),
+            );
+        }
+        files
+    };
+    files.sort();
+    files.retain(|f| {
+        // In Rust and Go, "spec" frequently names a production module, e.g. src/spec.rs.
+        let source = production(f)
+            || architecture
+                && (f.ends_with(".go") || f.ends_with(".rs"))
+                && production(&f.replace("spec.", "module."));
+        source && local(root, f)
+    });
+    Ok(files)
+}
+fn outstanding(root: &Path, scan: &Value, architecture: &Value) -> Res {
     let mut debt = json!({"version":1,"sources":{},"findings":{}});
     let findings = checks::policy(scan);
     let mut ids = HashSet::new();
@@ -239,47 +280,29 @@ fn outstanding(root: &Path, scan: &Value) -> Res {
         }
     }
     let linked: HashSet<_> = arr(&scan["requirements"]).iter().flat_map(bound).collect();
-    let mut files = if git(root, &["rev-parse", "--is-inside-work-tree"])
-        .is_some_and(|s| s.trim() == "true")
-    {
-        paths(
-            git(
-                root,
-                &[
-                    "ls-files",
-                    "-z",
-                    "--cached",
-                    "--others",
-                    "--exclude-standard",
-                    "--",
-                    ".",
-                ],
-            )
-            .ok_or("Could not enumerate project files")?,
-        )
-        .into_iter()
-        .collect()
-    } else {
-        let (files, partial) = walk(root, "", Mode::Coverage, 20000);
-        if partial && root.join(BASELINE).exists() {
-            return Err(
-                "Incomplete file inventory. Initialize Git before baselining this project.".into(),
-            );
-        }
-        files
-    };
-    files.sort();
-    for f in files {
-        if production(&f) && !linked.contains(f.as_str()) && local(root, &f) {
+    for f in production_files(root, false)? {
+        if !linked.contains(f.as_str()) {
             debt["sources"][&f] = json!(digest(root, &f)?);
+        }
+    }
+    if architecture["restricted"] == true && architecture["error"].is_null() {
+        debt["architecture"] = json!({});
+        for f in vals(&architecture["uncovered"]) {
+            debt["architecture"][f] = json!(digest(root, f)?);
         }
     }
     Ok(debt)
 }
+const CATEGORIES: [&str; 3] = ["sources", "findings", "architecture"];
+fn categories(d: &Value) -> impl Iterator<Item = &'static str> {
+    CATEGORIES
+        .into_iter()
+        .filter(|&k| k != "architecture" || d.get(k).is_some())
+}
 fn parse(text: &str) -> Res {
     let d: Value = serde_json::from_str(text).unwrap_or_default();
     if d["version"] != 1
-        || !["sources", "findings"].iter().all(|k| {
+        || !categories(&d).all(|k| {
             d[k].as_object()
                 .is_some_and(|o| o.values().all(|x| re!("^[0-9a-f]{64}$").is_match(s(x))))
         })
@@ -290,14 +313,58 @@ fn parse(text: &str) -> Res {
 }
 fn expansion(allowed: &Value, current: &Value) -> Vec<String> {
     let mut errors = vec![];
-    for k in ["sources", "findings"] {
+    for k in categories(current) {
         for (id, hash) in current[k].as_object().unwrap() {
             if allowed[k][id] != *hash {
-                errors.push(if k=="sources"{format!("{id}: new or changed unbound source. Add an Implementation: binding to an OpenSpec requirement")}else{format!("New or changed coverage gap: {id}")})
+                errors.push(match k {
+                    "sources"=>format!("{id}: new or changed unbound source. Add an Implementation: binding to an OpenSpec requirement"),
+                    "architecture"=>format!("{id}: new or changed source without AEL ownership. Bind it to a component."),
+                    _=>format!("New or changed coverage gap: {id}"),
+                })
             }
         }
     }
     errors
+}
+// An older installation has no architecture ledger. Its first AEL snapshot
+// may only grandfather sources unchanged from the reviewed base. Keep even
+// an empty ledger so deleting it cannot reset the no-expansion rule.
+fn compare_baselines(
+    root: &Path,
+    base: &str,
+    previous: Option<&str>,
+    next: &Value,
+) -> Res<Vec<String>> {
+    let mut prior = previous.map(parse).transpose()?;
+    if prior
+        .as_ref()
+        .is_some_and(|d| d.get("architecture").is_some())
+        && next.get("architecture").is_none()
+    {
+        return Err(
+            "Cannot drop architecture baseline. Restore AEL checks before refreshing.".into(),
+        );
+    }
+    if let Some(ledger) = next["architecture"].as_object()
+        && !ledger.is_empty()
+        && prior
+            .as_ref()
+            .is_none_or(|d| d.get("architecture").is_none())
+    {
+        if let Some(rev) = revision(root, base) {
+            let changes = diff(root, &rev)
+                .ok_or("Cannot compare initial architecture coverage against base")?;
+            if let Some(file) = ledger.keys().find(|p| changes.contains(*p)) {
+                return Err(format!(
+                    "{file}: cannot baseline new or modified architecture gaps"
+                ));
+            }
+        }
+        if let Some(d) = &mut prior {
+            d["architecture"] = next["architecture"].clone();
+        }
+    }
+    Ok(prior.map_or_else(Vec::new, |d| expansion(&d, next)))
 }
 pub fn baseline(root: &Path, refresh: bool) -> Res {
     let exists = local(root, BASELINE);
@@ -309,7 +376,11 @@ pub fn baseline(root: &Path, refresh: bool) -> Res {
         }
         .into());
     }
-    let mut debt = outstanding(root, &scan(root, None)?)?;
+    let mut debt = outstanding(
+        root,
+        &scan(root, None)?,
+        &crate::architecture::inspect(root),
+    )?;
     let file = root.join(BASELINE);
     for text in [
         if exists {
@@ -318,11 +389,8 @@ pub fn baseline(root: &Path, refresh: bool) -> Res {
             None
         },
         file_at(root, "HEAD", BASELINE),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        let errors = expansion(&parse(&text)?, &debt);
+    ] {
+        let errors = compare_baselines(root, "HEAD", text.as_deref(), &debt)?;
         if !errors.is_empty() {
             return Err(errors.join("\n"));
         }
@@ -349,6 +417,7 @@ pub fn assess_baseline(
     base: &str,
     incremental: bool,
     extra: &[Value],
+    architecture: &Value,
 ) -> Value {
     let mut errors = vec![];
     let mut warnings = vec![];
@@ -364,11 +433,25 @@ pub fn assess_baseline(
             return Ok(());
         }
         let allowed = parse(&fs::read_to_string(root.join(BASELINE)).map_err(|e| e.to_string())?)?;
-        if let Some(previous) = previous {
-            errors.extend(expansion(&parse(&previous)?, &allowed))
+        errors.extend(compare_baselines(
+            root,
+            base,
+            previous.as_deref(),
+            &allowed,
+        )?);
+        let current = outstanding(root, scan, architecture)?;
+        if incremental
+            && current.get("architecture").is_some()
+            && allowed.get("architecture").is_none()
+        {
+            errors.push("Record initial AEL ownership with specify baseline --refresh.".into());
         }
-        let current = outstanding(root, scan)?;
         let mut remaining = current.clone();
+        // Strict and warn report all missing ownership directly in the project check.
+        // Only incremental policy compares active gaps with the architecture ledger.
+        if !incremental {
+            remaining.as_object_mut().unwrap().remove("architecture");
+        }
         for f in extra.iter().flat_map(bound) {
             remaining["sources"].as_object_mut().unwrap().remove(f);
         }
@@ -392,13 +475,15 @@ pub fn assess_baseline(
         }
         let gaps = expansion(&allowed, &remaining);
         if gaps.is_empty()
-            && ["sources", "findings"].iter().any(|k| {
-                allowed[k]
-                    .as_object()
-                    .unwrap()
-                    .keys()
-                    .any(|id| current[k][id].is_null())
-            })
+            && categories(&allowed)
+                .filter(|&k| incremental || k != "architecture")
+                .any(|k| {
+                    allowed[k]
+                        .as_object()
+                        .unwrap()
+                        .keys()
+                        .any(|id| current[k][id].is_null())
+                })
         {
             errors.push(
                 "Resolved baseline debt. Run specify baseline --refresh and commit the reduction."

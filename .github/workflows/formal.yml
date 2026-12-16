@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.10
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.11
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -23,8 +23,9 @@ on:
         default: '.'
       tools:
         description:
-          Auto installs linked tools only. A comma-separated list selects tools to install (quint,
-          lean, ael, verus, lemmascript). One explicit tool filters the gate to it.
+          Auto installs linked tools. A comma-separated list selects tools to install (quint, lean,
+          ael, verus, lemmascript). One explicit tool filters behavioral checks. Projects with
+          .ael/kcl.mod always install AEL.
         type: string
         default: auto
       policy:
@@ -59,7 +60,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.10
+        default: v0.13.11
       quint-version:
         type: string
         default: 0.33.1
@@ -158,6 +159,8 @@ jobs:
             filter="$tools"
           fi
           {
+            # Repository architecture runs even when behavioral checks are filtered.
+            if [[ -f .ael/kcl.mod ]]; then tools="$tools,ael"; fi
             for tool in quint lean ael verus lemmascript; do
               if [[ ",$tools," == *",$tool,"* ]]; then
                 printf '%s=true\n' "$tool"
@@ -222,17 +225,7 @@ jobs:
         env:
           AEL_VERSION: ${{ inputs.ael-version }}
           AEL_SHA256: ${{ inputs.ael-sha256 }}
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/ael"
-          mkdir -p "$work"
-          archive=ael-x86_64-unknown-linux-gnu.tar.gz
-          curl -sSLfo "$work/$archive" \
-            "https://github.com/0xff-ai/ael/releases/download/v${AEL_VERSION}/$archive"
-          printf '%s  %s\n' "$AEL_SHA256" "$work/$archive" | sha256sum --check --strict
-          tar -xzf "$work/$archive" -C "$work"
-          "$work/ael" --version
-          echo "$work" >> "$GITHUB_PATH"
+        run: bash "$RUNNER_TEMP/specify-src/scripts/install-ael.sh"
       - name: Install Verus (checksum-verified)
         if: steps.tools.outputs.verus == 'true'
         env:

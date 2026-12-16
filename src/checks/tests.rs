@@ -583,3 +583,89 @@ printf '{"#meta":{"timestamp":"%s"},"states":[{"value":1}]}\n' "$(cat stamp)" > 
     assert_eq!(first, export("two"));
     assert!(!first.contains("timestamp"));
 }
+
+#[test]
+fn architecture_without_links() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("openspec/specs")).unwrap();
+    fs::create_dir(root.join("formal")).unwrap();
+    fs::write(root.join("main.go"), "package main\n").unwrap();
+    workflow::baseline(root, false).unwrap();
+    let check = |mode: &str| {
+        run(
+            "gate",
+            root,
+            &json!({"policy":mode,"changed":true,"skip-verify":true,"tool":"quint"}),
+        )
+        .unwrap()
+    };
+    for policy in ["strict", "incremental", "warn"] {
+        let (report, exit) = check(policy);
+        assert_eq!(exit, i32::from(policy != "warn"), "{report}");
+        assert!(
+            report[if policy == "warn" {
+                "warnings"
+            } else {
+                "failures"
+            }]
+            .to_string()
+            .contains(".ael/kcl.mod")
+        );
+    }
+    fs::write(root.join(CONFIG), r#"{"architecture":{"required":false}}"#).unwrap();
+    assert!(config(root).is_err());
+    fs::write(
+        root.join(CONFIG),
+        r#"{"architecture":{"waiver":{"reason":"No Swift extractor","reviewedBy":"owner"}}}"#,
+    )
+    .unwrap();
+    fs::rename(root.join("main.go"), root.join("main.swift")).unwrap();
+    let a = preview_architecture(root, &config(root).unwrap()).unwrap();
+    assert_eq!(a["waiver"]["reviewedBy"], "owner");
+    assert_eq!(a["gaps"], json!([]));
+    fs::write(root.join("main.go"), "package main\n").unwrap();
+    assert_eq!(check("strict").1, 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn architecture_control_must_fail_at_injected_import() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for d in ["openspec/specs", ".ael"] {
+        fs::create_dir_all(root.join(d)).unwrap();
+    }
+    fs::write(root.join("main.go"), "package main\n").unwrap();
+    fs::write(root.join(".ael/kcl.mod"), "module").unwrap();
+    fs::write(
+        root.join(".ael/control.json"),
+        r#"{"source":"main.go","import":"import _ \"demo/forbidden\""}"#,
+    )
+    .unwrap();
+    let tool = fixture(
+        root,
+        r#"
+if [ "$1" = contract ]; then
+echo '{"corpus_status":"complete","items":[{"status":"ok","file":"main.go","contract":{"kind":"source","ownership":"owned","exists":true,"boundaries_enforced":true,"owners":["app"],"forbids":[{"target":"component.forbidden"}]}}]}'
+exit 0
+fi
+diags='[]'
+code=0
+if grep -q demo/forbidden main.go && [ -f .ael/reject ]; then
+  diags='[{"severity":"error","rule":"arch/forbidden-dep","message":"forbidden","loc":{"file":"main.go","line":2}}]'
+  code=1
+fi
+echo '{"status":"evaluated","strict":true,"entities":1,"phases":{"spec_compile":"ran","static_graph":"ran","code_boundaries":"ran","drift_and_pins":"ran"},"diagnostics":'"$diags"'}'
+exit "$code"
+"#,
+    );
+    let check = || run("gate", root, &json!({"policy":"strict","ael-bin":tool})).unwrap();
+    let (report, exit) = check();
+    assert_eq!(exit, 1, "{report}");
+    assert_eq!(report["architecture"]["negativeControl"], "failed");
+    fs::write(root.join(".ael/reject"), "yes").unwrap();
+    let (report, exit) = check();
+    assert_eq!(exit, 0, "{report}");
+    assert_eq!(read(root.join("main.go")).unwrap(), "package main\n");
+}

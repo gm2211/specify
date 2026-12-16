@@ -6,6 +6,61 @@ official release runs on Node 22+. Application code can use any language. A clea
 Node, curl, tar and sha256sum or shasum to use the pinned launcher. Its first run downloads and
 checks the release. Subsequent runs use its cache.
 
+## Upgrade an existing repository
+
+Ask an agent with the current Specify skill **“Assess this repo using Specify”**. It checks the
+latest official release against its checksum, compares capabilities, previews and applies the
+upgrade, preserves customizations and adopts applicable features. That includes architecture,
+behavioral verification, caller evidence, hooks, CI and PR previews. Expect local gate results and
+reasons for exclusions. Add “read-only” to keep a review advisory. Older projects may need the
+[current skill](../skills/specify-sdd/SKILL.md) first.
+
+## Architecture
+
+Run `./formal/specify assess` for a read-only ownership report. Check `status` for behavioral
+coverage alongside architecture. Install AEL 0.3.0 and inspect `ael doc languages`. For Go, Rust, C,
+JavaScript, TypeScript and Python, review the scaffold from `init` or `upgrade`. Declare components,
+use `impl.Bind` to assign production files and add an explicit `ael.Forbid` between components. See
+[Specify’s own model](../.ael/system.k). A starter component alone fails.
+
+In `.ael/control.json` name a production source and a single import that crosses a forbidden
+boundary. For example, if server code must never import the secrets implementation directly, use the
+project's actual module path in place of the example below.
+
+```json
+{
+  "source": "internal/server/api.go",
+  "import": "import _ \"example.org/project/internal/secrets\""
+}
+```
+
+The gate checks the original project, then injects that import in a disposable copy. Only
+`arch/forbidden-dep` at the injected line counts. A passing control or unrelated failure blocks the
+gate. No behavioral link is needed. A `Formal: ael .ael` link also records the model in the
+requirement lock. Run `gate --base origin/main --no-cache` after refreshing native reports.
+
+Strict requires complete ownership. Incremental allows reviewed existing files outside AEL's active
+scope. Record them once with `baseline --refresh` after modeling. Compare against the target branch.
+New or modified gaps fail. Refresh again as coverage improves. Warn reports project architecture
+gaps. AEL still enforces every active rule. The policy defaults in `formal/specify.json` are
+mandatory even for older installations that omit this object.
+
+```json
+{
+  "architecture": {
+    "required": true,
+    "tool": "ael",
+    "requireNegativeControl": true,
+    "allowCoverageRegression": false
+  }
+}
+```
+
+For detected production languages outside AEL's supported set, add `waiver` inside `architecture`
+with nonempty `reason` and `reviewedBy`. The waiver applies only to unsupported sources. Review
+language detection and omissions manually, especially generated code and unusual extensions.
+Ownership alone cannot establish runtime behavior.
+
 ## Start read-only
 
 Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project

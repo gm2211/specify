@@ -2,7 +2,9 @@ use super::*;
 use crate::install::{agents_content, project_file};
 fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     match cmd {
-        "init" | "doctor" | "upgrade" => crate::install::run(cmd, root, o),
+        "init" | "doctor" | "upgrade" => {
+            crate::install::run(cmd, root, o, crate::architecture::inventory(root)?)
+        }
         _ => super::run(cmd, root, o),
     }
 }
@@ -98,6 +100,47 @@ fn portable_bootstrap() {
     assert_eq!(run("init", root, &o).unwrap().0["changes"], json!([]));
     assert_eq!(hooks(), expected);
     assert_eq!(fs::read_to_string(readme).unwrap(), "My formal guide");
+}
+#[test]
+fn architecture_migration() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let config = "formal/specify.json";
+    let legacy = r#"{"policy":"incremental","testReports":["go.tap"]}"#;
+    write(root, config, legacy);
+    write(root, "internal/broker/main.go", "package broker");
+    let (preview, code) = run("upgrade", root, &json!({"dry-run":true})).unwrap();
+    assert_eq!(code, 0, "{preview}");
+    assert!(arr(&preview["changes"]).contains(&json!(".ael/system.k")));
+    assert_eq!(fs::read_to_string(root.join(config)).unwrap(), legacy);
+    assert!(!root.join(".ael").exists());
+    let (report, code) = run("upgrade", root, &json!({})).unwrap();
+    assert_eq!(code, 0, "{report}");
+    let migrated = crate::common::config(root).unwrap();
+    assert_eq!(migrated["policy"], "incremental");
+    assert_eq!(migrated["testReports"], json!(["go.tap"]));
+    assert_eq!(migrated["architecture"]["required"], true);
+    assert!(s(&report["architecture"]["next"]).contains("control.json"));
+    assert!(root.join(".ael/kcl.mod").is_file());
+    assert!(!root.join(".ael/control.json").exists());
+    let model = "# Preserve my architecture";
+    write(root, ".ael/system.k", model);
+    let (result, code) = run("init", root, &json!({"skip-openspec":true})).unwrap();
+    assert_eq!(code, 0, "{result}");
+    assert_eq!(
+        fs::read_to_string(root.join(".ael/system.k")).unwrap(),
+        model
+    );
+
+    let fresh = tempdir().unwrap();
+    write(fresh.path(), "src/lib.rs", "pub fn run() {}");
+    let (result, code) = run("init", fresh.path(), &json!({"skip-openspec":true})).unwrap();
+    assert_eq!(code, 0, "{result}");
+    assert!(fresh.path().join(".ael/kcl.mod").is_file());
+    assert_eq!(
+        crate::common::config(fresh.path()).unwrap()["architecture"],
+        migrated["architecture"]
+    );
 }
 #[test]
 fn installation_drift() {

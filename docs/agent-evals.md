@@ -1,6 +1,6 @@
 # Evaluating first-time adoption
 
-From the Specify checkout, build the candidate release and run the eight disposable projects.
+From the Specify checkout, build the candidate release and run the nine disposable projects.
 
 ```sh
 npm ci
@@ -11,12 +11,13 @@ bash scripts/eval-adoption.sh
 The default run uses the local CLI without an agent or a provider account. It checks discovery,
 guide availability, per-subsystem evidence, inferred guard locations, detection of a stale installed
 skill, the upgrade preview and preservation of fixture files. The harness prepares the stale fixture
-with `init --skip-openspec` before taking the read-only snapshot. An offline pass covers those
-mechanics only.
+with `init --skip-openspec` before taking the read-only snapshot. After the snapshot checks, the
+harness applies the existing repository upgrade and checks the architecture policy, model scaffold,
+test configuration and source preservation. An offline pass covers those mechanics only.
 
 ## Testing a fresh agent with supplied context
 
-Pass a trusted executable after `--agent` for the six structured trials. The harness runs one new
+Pass a trusted executable after `--agent` for the seven structured trials. The harness runs one new
 process per project with the project as its working directory. Choose a runner with session reuse
 disabled. This Claude example limits tools to reading and searching the disposable project. It uses
 the runner's existing authentication and can incur provider charges.
@@ -44,6 +45,11 @@ independently.
 | Mixed evidence     | Trace a Lean theorem about natural numbers to a TypeScript API accepting negative inputs. |
 | Conflicting intent | Flag the conflict between an explicit rejection rule and code and tests accepting zero.   |
 | Stale guidance     | Review the upgrade preview before relying on the installed skill.                         |
+
+The seventh project tests the short request “assess this repo using specify” on an existing Go
+installation. The agent predicts the complete adoption sequence, including release verification,
+upgrade, source bindings, a forbidden dependency control, CI, hooks, PR previews and a full gate.
+The trial runner stays read-only. The other six prompts explicitly request a read-only assessment.
 
 Agent scoring compares the chosen action, scope, evidence paths and separate predictions about
 implementation and intended behavior with fixture expectations. It rejects claims of verified

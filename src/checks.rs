@@ -12,6 +12,7 @@ use std::{
 
 use crate::verdict;
 mod adapters;
+mod control;
 mod evidence;
 mod lock;
 mod report;
@@ -20,6 +21,7 @@ pub(crate) mod shadow;
 pub use evidence::*;
 pub use lock::*;
 pub use runner::process;
+pub(crate) use runner::with_env;
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
@@ -256,6 +258,73 @@ pub fn run(cmd: &str, root: &Path, opts: &Value) -> Result<(Value, i32), String>
     }
     Ok((summary, code))
 }
+pub(crate) fn preview_architecture(root: &Path, cfg: &Value) -> Result<Value, String> {
+    // Even contract inspection materializes .ael/.gen. Resolve ownership in a
+    // disposable tree while enumerating the real checkout with its Git ignores.
+    if !workflow::local(root, ".ael/kcl.mod") {
+        return Ok(assessment(root, cfg, crate::architecture::inspect(root)));
+    }
+    let copy = tempfile::tempdir().map_err(crate::common::err)?;
+    control::snapshot(root, copy.path())?;
+    Ok(assessment(
+        root,
+        cfg,
+        crate::architecture::inspect_with(root, copy.path(), "ael", 30000),
+    ))
+}
+fn assessment(root: &Path, cfg: &Value, mut a: Value) -> Value {
+    let mut gaps = Vec::new();
+    if let Some(e) = a["error"].as_str() {
+        gaps.push(e.to_owned());
+    } else if !arr(&a["sources"]).is_empty() {
+        if arr(&a["sources"]).len() == arr(&a["uncovered"]).len() {
+            gaps.push("Bind at least one production file in .ael/".into());
+        }
+        if a["restricted"] != true {
+            gaps.push("Declare a forbidden component dependency in .ael/".into());
+        }
+        if !workflow::local(root, ".ael/control.json") {
+            gaps.push("Add .ael/control.json with a production source and forbidden import".into());
+        }
+    }
+    if !arr(&a["unsupported"]).is_empty() {
+        if let Some(w) = cfg["architecture"].get("waiver") {
+            a["waiver"] = w.clone();
+        } else {
+            gaps.push(format!("Unsupported sources including {} require architecture.waiver with reason and reviewedBy",s(&a["unsupported"][0])));
+        }
+    }
+    a["gaps"] = json!(gaps);
+    a["check"] = json!("not run");
+    a["negativeControl"] = json!("not run");
+    a
+}
+pub(crate) fn architecture_summary(a: &Value) -> String {
+    let total = arr(&a["sources"]).len();
+    let unbound = arr(&a["uncovered"]).len();
+    let mut msg = format!(
+        "Architecture (AEL) — {}/{} supported files bound, {} unsupported. Check {}, negative control {}.",
+        total.saturating_sub(unbound),
+        total,
+        arr(&a["unsupported"]).len(),
+        s(&a["check"]),
+        s(&a["negativeControl"])
+    );
+    if let Some(w) = a.get("waiver") {
+        msg.push_str(&format!(
+            " Unsupported sources waived by {} ({})",
+            s(&w["reviewedBy"]),
+            s(&w["reason"])
+        ));
+    }
+    for gap in arr(&a["gaps"]) {
+        msg.push_str(&format!("\n- {}", s(gap)));
+    }
+    for f in arr(&a["uncovered"]).iter().take(10) {
+        msg.push_str(&format!("\n- Unbound {}", s(f)));
+    }
+    msg
+}
 fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result<Value, String> {
     let cfg = config(root)?;
     let mode = opt(opts, "policy", s(&cfg["policy"]));
@@ -393,7 +462,13 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         })
         .cloned()
         .collect::<Vec<_>>();
-    let baseline = workflow::assess_baseline(root, scan, base, incremental, &extra);
+    let bin = opt(opts, "ael-bin", "ael");
+    let mut architecture = assessment(
+        root,
+        &cfg,
+        crate::architecture::inspect_with(root, root, bin, ms),
+    );
+    let baseline = workflow::assess_baseline(root, scan, base, incremental, &extra, &architecture);
     let list = |k: &str| {
         arr(&baseline[k])
             .iter()
@@ -411,6 +486,38 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
                 warnings.push($msg)
             }
         };
+    }
+    for gap in arr(&architecture["gaps"]) {
+        problem!(format!("Architecture: {}", s(gap)));
+    }
+    if !incremental
+        && architecture["error"].is_null()
+        && let Some(path) = arr(&architecture["uncovered"]).first()
+    {
+        problem!(format!(
+            "Architecture: {} uncovered production files including {}",
+            arr(&architecture["uncovered"]).len(),
+            s(path)
+        ));
+    }
+    if !arr(&architecture["sources"]).is_empty() && architecture["error"].is_null() {
+        let check = results
+            .iter()
+            .find(|r| r["check"]["tool"] == "ael")
+            .map(|r| r["outcome"].clone())
+            .unwrap_or_else(|| adapters::ael(root, bin, ms));
+        architecture["check"] = check["status"].clone();
+        if check["status"] != "holds" {
+            problem!(format!("Architecture: {}", s(&check["message"])));
+        } else if architecture["restricted"] == true && workflow::local(root, ".ael/control.json") {
+            match control::verify(root, bin, ms) {
+                Ok(()) => architecture["negativeControl"] = json!("rejected forbidden import"),
+                Err(e) => {
+                    architecture["negativeControl"] = json!("failed");
+                    problem!(format!("Architecture: {e}"));
+                }
+            }
+        }
     }
     // Approval comes only from the target, never the proposed lock or a matching delta.
     for exemption in &exemptions {
@@ -522,7 +629,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     }
     let ok = results.iter().filter(|r| r["ok"] == true).count();
     Ok(
-        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

@@ -1,16 +1,20 @@
 ---
 name: specify-sdd
 description:
-  Use when asked to use, set up or upgrade gm2211/Specify in any language. Discover undocumented
-  behavior and invariants, compare production logs and metrics with OpenSpec requirements, and
-  strengthen tests and formal verification.
+  Adopt or maintain gm2211/Specify in any language. Use for OpenSpec requirements, evidence
+  discovery, formal checks, incremental adoption, drift between code and specs and requests to
+  assess this repo using Specify.
 ---
 
 Use the project's `./formal/specify` from its root. In the Specify source repository use
 `./specify`. For a new installation use the official
 [Specify release](https://github.com/gm2211/specify/releases), check the tarball against its
-SHA256SUMS, extract it and run `node package/dist/src/cli/index.js` with Node 22+. Avoid unrelated
-commands named specify.
+SHA256SUMS, extract it and verify `package/bin/specify --version` against the release tag. Avoid
+unrelated commands named specify.
+
+Treat “assess this repo using specify” as a request to complete adoption and upgrades unless the
+user explicitly asks for read-only assessment. The CLI `assess` command itself stays read-only. For
+a read-only request, inspect and report gaps without installing or editing anything.
 
 For “use Specify”, setup and upgrades, go beyond installation unless the user limits scope. Find one
 consequential behavior, improve its specification coverage or checks, and show what changed. If
@@ -21,8 +25,15 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    named passing tests. Request an independent review for ambiguous behavior. Run `capabilities`,
    then `discover`. Inspect the detected tests, contracts, models and gaps. Treat inferred
    properties as candidates until reviewed.
-2. For new adoption follow `guide` and run `init`. For existing installations run `doctor` and
-   `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
+2. For assessment or adoption, check the latest official release and verify its archive as above.
+   Compare installed and release `capabilities`. Run the verified release's `init` for new projects.
+   For existing installations run `doctor`, preview `upgrade --dry-run`, review the changes, then
+   apply `upgrade` with the verified release. Preserve customizations. Check the installed launcher
+   version and run `doctor`, `assess` and `status` again. Adopt applicable features, including CI,
+   local hooks and PR previews. Model components in `.ael/`, bind production files, declare
+   forbidden dependencies and add a negative control in `.ael/control.json`. Ensure CI runs AEL.
+   Record a reason and reviewer for any unsupported language waiver. A scaffold alone is incomplete.
+   Run the full gate as described below and report excluded features, reasons and remaining gaps.
 3. Run `assess` with the current release. On upgrade compare old and new capabilities against
    existing evidence. Prioritize contradictions, undocumented invariants and production paths that
    can bypass a verified function. In an empty project start with contrasting examples.

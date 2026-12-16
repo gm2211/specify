@@ -83,7 +83,7 @@ pub(super) fn format(v: &Value) -> String {
     if results.iter().any(|r| r["outcome"]["sandboxed"] == false) {
         limits.push("Local Lean comparison ran without sandboxing.")
     }
-    if has("ael") {
+    if has("ael") || v["architecture"]["check"] == "holds" {
         limits.push("AEL checks declared architecture.")
     }
     if limits.is_empty() {
@@ -95,6 +95,10 @@ pub(super) fn format(v: &Value) -> String {
     let boundary = limits.join(" ");
     let mut lines = vec![];
     if gate {
+        if v["architecture"].is_object() {
+            lines.push(architecture_summary(&v["architecture"]));
+            lines.push(String::new());
+        }
         let mut cols = vec![
             ("Requirement", "requirementId"),
             ("Model", "model"),

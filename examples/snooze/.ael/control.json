@@ -1,0 +1,4 @@
+{
+  "source": "worker.mjs",
+  "import": "import './demo.mjs';"
+}
