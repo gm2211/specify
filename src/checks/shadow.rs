@@ -6,7 +6,7 @@ use std::{
     fs,
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Policy {
     version: u32,
@@ -71,7 +71,7 @@ impl Claim {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Run {
     version: u32,
@@ -82,7 +82,7 @@ struct Run {
     observations: Vec<Observation>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Observation {
     claim: Claim,
@@ -100,7 +100,7 @@ struct Observation {
     replay: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Control {
     id: String,
@@ -254,12 +254,19 @@ fn evaluate(p: &Policy, r: &Run) -> Result<Value, String> {
     )
 }
 
-fn load<T: DeserializeOwned>(options: &Value, key: &str) -> Result<T, String> {
+fn load<T: DeserializeOwned + Serialize>(options: &Value, key: &str) -> Result<T, String> {
     let path = options[key]
         .as_str()
         .ok_or_else(|| format!("Missing --{key}"))?;
     let data = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    serde_json::from_slice(&data).map_err(|e| format!("{path}: {e}"))
+    // Deserialize directly first to reject duplicate fields. Serde also accepts
+    // positional arrays for structs, which are not part of the JSON protocol.
+    let decoded: T = serde_json::from_slice(&data).map_err(|e| format!("{path}: {e}"))?;
+    let input: Value = serde_json::from_slice(&data).map_err(|e| format!("{path}: {e}"))?;
+    if input != serde_json::to_value(&decoded).map_err(|e| e.to_string())? {
+        return Err(format!("{path}: expected named JSON fields"));
+    }
+    Ok(decoded)
 }
 
 pub(crate) fn run(options: &Value) -> Result<(Value, i32), String> {

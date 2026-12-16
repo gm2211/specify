@@ -151,6 +151,14 @@ test('shadow pilot replays frozen observations', (t) => {
     run.isolated = false;
   });
 
+  const malformed = fixture('run');
+  const first = malformed.observations[0];
+  first.control = Object.values(first.control);
+  save('policy.json', fixture('policy'));
+  save('run.json', malformed);
+  assert.equal(spawnSync(native, args).status, 10);
+  save('run.json', fixture('run'));
+
   for (const edit of [
     (claims) => {
       claims.length = 0;
