@@ -139,7 +139,8 @@ export async function checkQuint(
   const evidence = evidenceForQuint(ref);
   const scope = scopeForQuint(ref);
   let port: number | undefined;
-  if (ref.mode === 'verify' && ref.backend === 'apalache') {
+  // TLC also calls Apalache to translate the model before checking it.
+  if (ref.mode === 'verify') {
     try {
       port = await (options.allocatePort ?? allocateLoopbackPort)();
     } catch (error) {

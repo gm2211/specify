@@ -38,6 +38,12 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/replay" --ignore-scripts --no-audit @informalsystems/quint@0.33.1
           export PATH="$RUNNER_TEMP/replay/node_modules/.bin:$PATH"
           rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
+      - name: Capture caller behavior, compare finite cases and challenge the packaged CLI
+        run: |
+          bash scripts/observe-exits.sh
+          bash scripts/test-refinement.sh
+          bash scripts/test-caller-mutations.sh reports/mutations.json
+          ./specify receipt > reports/receipt.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

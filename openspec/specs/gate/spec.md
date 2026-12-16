@@ -100,7 +100,7 @@ recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 
 The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
 requirement or link, links replaced by a waiver, a flipped expectation, or an edited property SHALL
-be a weakening unless an active OpenSpec change, or a change archived in the same diff, names that
+be a weakening unless an active or archived OpenSpec delta changed in the same diff names that
 requirement.
 
 - Formal: none (input/output behavior, covered by unit tests)

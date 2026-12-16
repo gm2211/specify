@@ -5,6 +5,11 @@ import { ExitCode } from './exit-codes.js';
 import type { CliContext, OutputFormat } from './types.js';
 
 import { version } from '../version.js';
+import { impact } from './commands/impact.js';
+import { receipt } from './commands/receipt.js';
+import { mutate } from './commands/mutate.js';
+import { refine } from './commands/refine.js';
+import { discover, conform } from './commands/observations.js';
 import { init } from './commands/init.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
@@ -107,7 +112,23 @@ async function main(args: string[]): Promise<number> {
     new Set(command.parameters.filter((p) => p.type === 'boolean').map((p) => p.name)),
   );
   const get = (key: string): string | undefined => options.get(key);
+  const selection = { root: get('--root'), requirement: get('--requirement') };
   switch (command.name) {
+    case 'impact':
+      return impact({ root: selection.root, base: get('--base') }, ctx);
+    case 'receipt':
+      return receipt({ root: selection.root }, ctx);
+    case 'mutate':
+      return mutate({ ...selection, plan: get('--plan'), report: get('--report') }, ctx);
+    case 'refine':
+      return refine({ ...selection, contract: get('--contract'), report: get('--report') }, ctx);
+    case 'discover':
+      return discover({ ...selection, observations: get('--observations') }, ctx);
+    case 'conform':
+      return conform(
+        { ...selection, observations: get('--observations'), rules: get('--rules') },
+        ctx,
+      );
     case 'audit':
       return audit(
         {

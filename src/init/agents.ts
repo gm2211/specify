@@ -26,6 +26,11 @@ OpenSpec (\`openspec/\`) holds the requirements. Specify runs the checks linked 
 - Tie each model to the code: write a conformance test that replays the traces from \`${command} trace export\` against the implementation, and name it under the requirement with \`- Verify: test <test name>\`. Specify reads the test reports listed in \`formal/specify.json\`; it does not run tests.
 - Run \`${command} gate\` before finishing. Under the \`strict\` policy it fails when a check differs from its expectation, a requirement has neither a link nor a waiver, a Quint property has no \`expect=fails\` link, a \`Verify:\` test is missing or red, or \`formal/specify.lock\` is out of date.
 - After changing links or properties, run \`${command} lock\` and commit \`formal/specify.lock\`. Removing a link, flipping \`expect\` or editing a linked property needs an OpenSpec change proposal that names the requirement; never do it just to make a check pass.
+- Run \`specify impact --base origin/main\` to find affected requirements. Bind callers with
+  \`Implementation:\`, native harnesses with \`Test-source:\` and imported contracts with \`Dependency:\`.
+  Review \`discover\` candidates against independent intent. Attach checked \`Evidence:\` lines for
+  \`conform\`, \`refine\` or \`mutate\`. Regenerate configured receipts after fresh native runs.
+  Change intent, selectors, bounds or bindings through a matching OpenSpec delta in the same diff.
 - Use \`specify audit\` for independent claim review or a Meta code-proof handoff. Replay findings in native tests. Keep advisory output separate from gate evidence.
 - Use any application language. Report model results, checked Rust and TypeScript contracts, static boundaries and tests separately. None certifies the application as a whole.`;
 }

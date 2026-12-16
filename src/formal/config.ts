@@ -8,6 +8,8 @@ export interface SpecifyConfig {
   policy: Policy;
   /** JUnit XML or TAP files written by the project's own test run, relative to the root. */
   testReports: string[];
+  /** Optional content snapshot written after the native test and evidence jobs. */
+  receipt?: string;
 }
 
 export const CONFIG_FILE = path.join('formal', 'specify.json');
@@ -25,7 +27,7 @@ export function loadConfig(root: string): SpecifyConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new Error(`${CONFIG_FILE} must be a JSON object`);
   }
-  const { policy = 'warn', testReports = [], ...unknown } = raw as Record<string, unknown>;
+  const { policy = 'warn', testReports = [], receipt, ...unknown } = raw as Record<string, unknown>;
   const extra = Object.keys(unknown);
   if (extra.length) throw new Error(`${CONFIG_FILE} has unknown keys: ${extra.join(', ')}`);
   if (policy !== 'strict' && policy !== 'warn') {
@@ -34,5 +36,19 @@ export function loadConfig(root: string): SpecifyConfig {
   if (!Array.isArray(testReports) || testReports.some((entry) => typeof entry !== 'string')) {
     throw new Error(`${CONFIG_FILE}: testReports must be a list of file paths`);
   }
-  return { policy, testReports: testReports as string[] };
+  if (
+    receipt !== undefined &&
+    (typeof receipt !== 'string' ||
+      !receipt.trim() ||
+      path.win32.parse(receipt).root ||
+      receipt.includes('\\') ||
+      receipt.split('/').includes('..'))
+  ) {
+    throw new Error(`${CONFIG_FILE}: receipt must be a project-relative file path`);
+  }
+  return {
+    policy,
+    testReports: testReports as string[],
+    ...(receipt === undefined ? {} : { receipt }),
+  };
 }

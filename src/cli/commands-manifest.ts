@@ -14,6 +14,9 @@ const flag = (name: string, description: string): ParameterDefinition => ({
 });
 const root = string('--root', 'Project root containing openspec/ (default: current directory)');
 
+const selection = [root, string('--requirement', 'OpenSpec capability/requirement')];
+const observations = string('--observations', 'Recorded JSON Lines events', true);
+const report = string('--report', 'Native report relative to root');
 const timeout = string('--timeout-ms', 'Deadline per check, 1–600000 milliseconds (default 60000)');
 const quintBin = string('--quint-bin', 'Quint executable (default quint on PATH)');
 const verusBin = string('--verus-bin', 'Verus executable (default verus on PATH)');
@@ -46,6 +49,36 @@ export const COMMANDS: CommandDefinition[] = [
       string('--semantics', 'Breeze semantics (wp or sc)'),
       string('--lemma', 'Dafny lemma for ClaimCheck'),
     ],
+  },
+  {
+    name: 'impact',
+    description: 'List affected requirements, drift and unmapped files',
+    parameters: [root, string('--base', 'Git ref to compare against (default HEAD)')],
+  },
+  {
+    name: 'discover',
+    description: 'Suggest properties from recorded executions for human review',
+    parameters: [...selection, observations],
+  },
+  {
+    name: 'conform',
+    description: 'Check recorded executions against reviewed rules',
+    parameters: [...selection, observations, string('--rules', 'Reviewed rules file', true)],
+  },
+  {
+    name: 'refine',
+    description: 'Compare actual outputs with reviewed finite cases',
+    parameters: [...selection, report, string('--contract', 'Approved cases file')],
+  },
+  {
+    name: 'mutate',
+    description: 'Check caller mutations against the reviewed inventory',
+    parameters: [...selection, report, string('--plan', 'Mutation inventory')],
+  },
+  {
+    name: 'receipt',
+    description: 'Write a JSON snapshot of native evidence and declared inputs to stdout',
+    parameters: [root],
   },
   {
     name: 'formal check',

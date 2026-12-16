@@ -10,7 +10,7 @@ function git(root: string, args: string[]): string | undefined {
 }
 
 function lines(output: string | undefined): string[] {
-  return (output ?? '').split('\n').filter(Boolean);
+  return (output ?? '').split('\0').filter(Boolean);
 }
 
 /**
@@ -18,21 +18,36 @@ function lines(output: string | undefined): string[] {
  * root. `undefined` when the root is not in a git work tree.
  */
 export function changedFiles(root: string, base?: string): Set<string> | undefined {
-  if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') return undefined;
-  const files = new Set<string>([
-    ...lines(git(root, ['diff', '--name-only', '--relative', 'HEAD'])),
-    ...lines(git(root, ['ls-files', '--others', '--exclude-standard'])),
-  ]);
-  if (base) {
-    const range = git(root, ['diff', '--name-only', '--relative', `${base}...HEAD`]);
-    for (const file of lines(range ?? git(root, ['diff', '--name-only', '--relative', base]))) {
-      files.add(file);
-    }
+  const ref = base ?? 'HEAD';
+  const sha = git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'])?.trim();
+  if (!sha) {
+    if (base) throw new Error('Cannot resolve Git base ' + base);
+    return undefined;
   }
-  return files;
+  const diff = git(root, [
+    'diff',
+    '--name-only',
+    '--relative',
+    '--no-renames',
+    '-z',
+    sha,
+    '--',
+    '.',
+  ]);
+  const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', '.']);
+  if (diff === undefined || untracked === undefined)
+    throw new Error('Cannot enumerate changed files');
+  return new Set([...lines(diff), ...lines(untracked)]);
 }
 
 /** Contents of a root-relative file at a git ref, or `undefined` when it does not exist there. */
 export function fileAtRef(root: string, ref: string, file: string): string | undefined {
-  return git(root, ['show', `${ref}:./${file}`]);
+  const sha = git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'])?.trim();
+  if (!sha) throw new Error('Cannot resolve Git base ' + ref);
+  const entry = git(root, ['ls-tree', '--name-only', sha, '--', file]);
+  if (entry === undefined) throw new Error('Cannot inspect ' + file + ' at ' + ref);
+  if (!entry) return;
+  const content = git(root, ['show', `${sha}:./${file}`]);
+  if (content === undefined) throw new Error('Cannot read ' + file + ' at ' + ref);
+  return content;
 }

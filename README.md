@@ -13,7 +13,7 @@ Using it requires Node, with no Rust build in consuming projects.
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.12.0/specify-0.12.0.tgz
 specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
 specify gate    # checks, coverage policy, Verify test results and the drift lock
 ```
@@ -24,11 +24,11 @@ branch, and puts the result table in the job summary:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.0
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.11.3`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.12.0`. Bumping the tag
 is how a project picks up a new Specify.
 
 ## What a link looks like
@@ -66,6 +66,21 @@ The counter SHALL reach its cap when steps keep being taken.
 | export/CSV export has a header   | waived | -            | -     |
 Gate open: 2/2 checks as expected, 1 waived, policy strict.
 ```
+
+## Check a production caller
+
+Record what the caller returned. Use an independent requirement to decide what it should have
+returned. The native test runner can use any language. Try the stock reservation example:
+
+```sh
+specify discover --root examples/observations --observations events.jsonl --format text
+specify conform --root examples/observations --observations events.jsonl --rules rules.json
+specify impact --base origin/main --format text
+```
+
+[Discover and check rules](docs/observations.md), [compare finite cases](docs/refinement.md),
+[challenge callers with mutations](docs/mutation.md) and [bind reports to inputs](docs/receipt.md).
+See [the development workflow](docs/impact.md) for binding syntax and migration from lock v1.
 
 ## What the gate enforces
 
@@ -121,6 +136,10 @@ npm ci && npm run quality
 mkdir -p reports
 npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml
 rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
+bash scripts/observe-exits.sh
+bash scripts/test-refinement.sh
+bash scripts/test-caller-mutations.sh reports/mutations.json
+./specify receipt > reports/receipt.json
 ./specify gate --format text --no-cache   # quint, lake, verus, lsc, dafny and ael on PATH
 ```
 

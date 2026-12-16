@@ -19,7 +19,40 @@ export interface FormalReference {
   error?: string;
 }
 
+export type Binding =
+  | { kind: 'Implementation' | 'Test-source' | 'Dependency'; file: string }
+  | { kind: 'Evidence'; tool: 'refine' | 'mutate' | 'conform'; file: string; report: string };
+
+function parseBinding(item: string, source: FormalSource): Binding | undefined {
+  const match = /^(Implementation|Test-source|Dependency|Evidence):\s*(.*)$/.exec(item);
+  if (!match) return;
+  const [, kind, body] = match;
+  const fields = body.split(/\s+/);
+  const safe = (file: string): boolean =>
+    !/[\\:\0]/.test(file) &&
+    file.split('/').every((part) => !!part && part !== '.' && part !== '..');
+  if (kind === 'Evidence') {
+    const [tool, file, report] = fields;
+    if (
+      fields.length === 3 &&
+      (tool === 'mutate' || tool === 'conform' || tool === 'refine') &&
+      safe(file) &&
+      safe(report)
+    )
+      return { kind, tool, file, report };
+  } else if (
+    (kind === 'Implementation' || kind === 'Dependency' || kind === 'Test-source') &&
+    fields.length === 1 &&
+    safe(body)
+  )
+    return { kind, file: body };
+  throw new Error(
+    `${source.file}:${source.line}: invalid ${kind} binding, use project-relative file paths`,
+  );
+}
+
 export interface OpenSpecRequirement {
+  bindings?: Binding[];
   requirementId: string;
   source: FormalSource;
   /** Prose and scenarios without the requirement heading or evidence links. */
@@ -189,6 +222,13 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
+    const binding = parseBinding(item, source);
+    if (binding && !removedSection) {
+      if (!section) throw new Error(`${file}:${source.line}: binding outside a requirement`);
+      section.bindings ??= [];
+      section.bindings.push(binding);
+      continue;
+    }
     const verify = VERIFY.exec(item);
     if (verify) {
       verifies.push({

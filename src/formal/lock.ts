@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadConfig } from './config.js';
+import { bindingHash } from './bindings.js';
 import type { OpenSpecScan } from './openspec.js';
 import { scanSpecMarkdown } from './openspec.js';
 import type { FormalCheck } from './types.js';
@@ -18,7 +20,17 @@ export interface LockLink {
 export type LockEntry = { links: LockLink[] } | { waived: string };
 
 export interface Lock {
-  version: 1;
+  version: 1 | 2;
+  review?: Record<
+    string,
+    {
+      intent: string;
+      tests: string[];
+      bindings: string[];
+      bounds: string[];
+      models: string[];
+    }
+  >;
   requirements: Record<string, LockEntry>;
 }
 
@@ -27,6 +39,11 @@ export type WeakeningKind =
   | 'waived'
   | 'link-removed'
   | 'expect-flipped'
+  | 'intent-changed'
+  | 'tests-changed'
+  | 'bindings-changed'
+  | 'bounds-changed'
+  | 'model-changed'
   | 'definition-changed';
 
 export interface Weakening {
@@ -157,8 +174,46 @@ function linkKey(check: FormalCheck): string {
 /** The lock for the main specs: every link's identity, expectation and property text hash. */
 export function buildLock(root: string, scan: OpenSpecScan): Lock {
   const requirements: Record<string, LockEntry> = {};
+  const config = loadConfig(root);
+  const review: NonNullable<Lock['review']> = {};
   const ids = [...new Set(scan.requirementIds)].sort((a, b) => a.localeCompare(b));
   for (const id of ids) {
+    const sections = scan.requirements.filter((r) => r.requirementId === id);
+    const bindings = sections
+      .flatMap((r) => r.bindings ?? [])
+      .map((binding) =>
+        binding.kind === 'Evidence'
+          ? `${binding.tool} ${binding.file} ${binding.report} ${bindingHash(root, binding.file)}`
+          : binding.kind === 'Dependency'
+            ? `Dependency ${binding.file} ${bindingHash(root, binding.file)}`
+            : `${binding.kind} ${binding.file}`,
+      );
+    const tests = scan.verifies
+      .filter((v) => v.requirementId === id)
+      .map((v) => v.test ?? v.source.text);
+    if (tests.length) tests.push(...config.testReports.map((file) => 'report: ' + file));
+    if (config.receipt && (bindings.length || tests.length))
+      bindings.push('receipt: ' + config.receipt);
+    const bounds: string[] = [];
+    const models = new Set<string>();
+    for (const ref of scan.references) {
+      const c = ref.check;
+      if (ref.requirementId !== id || c?.tool !== 'quint') continue;
+      models.add(c.file + ' ' + bindingHash(root, c.file));
+      if (c.maxSteps !== undefined || c.samples !== undefined || c.seed !== undefined)
+        bounds.push(
+          linkKey(c) +
+            ' ' +
+            JSON.stringify({ maxSteps: c.maxSteps, samples: c.samples, seed: c.seed }),
+        );
+    }
+    review[id] = {
+      intent: sha(JSON.stringify(sections.map((r) => squash(r.text)))),
+      tests: tests.sort(),
+      bindings: bindings.sort(),
+      bounds: bounds.sort(),
+      models: [...models].sort(),
+    };
     const links = scan.references
       .filter((ref) => ref.requirementId === id)
       .flatMap((ref) => (ref.check ? [ref.check] : []))
@@ -172,7 +227,7 @@ export function buildLock(root: string, scan: OpenSpecScan): Lock {
     if (links.length) requirements[id] = { links };
     else if (waiver) requirements[id] = { waived: waiver.reason };
   }
-  return { version: 1, requirements };
+  return { version: 2, requirements, review };
 }
 
 export function serializeLock(lock: Lock): string {
@@ -181,8 +236,14 @@ export function serializeLock(lock: Lock): string {
 
 export function parseLock(text: string): Lock {
   const lock = JSON.parse(text) as Lock;
-  if (lock.version !== 1 || typeof lock.requirements !== 'object' || lock.requirements === null) {
-    throw new Error(`${LOCK_FILE} is not a version 1 lock`);
+  if (
+    (lock.version !== 1 && lock.version !== 2) ||
+    (lock.version === 2 &&
+      (!lock.review || typeof lock.review !== 'object' || Array.isArray(lock.review))) ||
+    typeof lock.requirements !== 'object' ||
+    lock.requirements === null
+  ) {
+    throw new Error(`${LOCK_FILE} is not a supported lock`);
   }
   return lock;
 }
@@ -218,11 +279,36 @@ export function diffLocks(base: Lock, current: Lock, covered: Set<string>): Weak
       }
     }
   }
+  // A v1 base still protects its original link identities during migration.
+  for (const [requirementId, before] of Object.entries(base.review ?? {})) {
+    const after = current.review?.[requirementId];
+    const existing = weakenings.filter((w) => w.requirementId === requirementId);
+    if (existing.some((w) => w.kind === 'waived' || w.kind === 'requirement-removed')) continue;
+    const add = (kind: WeakeningKind, detail: string): void => {
+      weakenings.push({ kind, detail, requirementId, covered: covered.has(requirementId) });
+    };
+    if (!after) {
+      add('requirement-removed', 'requirement removed');
+      continue;
+    }
+    if (before.intent !== after.intent)
+      add('intent-changed', 'requirement text or scenario changed');
+    for (const key of ['tests', 'bindings', 'bounds', 'models'] as const) {
+      if (key === 'models' && existing.some((w) => w.kind === 'definition-changed')) continue;
+      if (JSON.stringify(before[key]) === JSON.stringify(after[key])) continue;
+      const removed = before[key].filter((item) => !after[key].includes(item));
+      const added = after[key].filter((item) => !before[key].includes(item));
+      add(
+        key === 'models' ? 'model-changed' : `${key}-changed`,
+        `${key}: removed ${JSON.stringify(removed)}, added ${JSON.stringify(added)}`,
+      );
+    }
+  }
   return weakenings;
 }
 
 /**
- * Requirements named by an OpenSpec change proposal: every active change, plus archived changes
+ * Requirements named by an OpenSpec change proposal: active and archived changes
  * among `changed` files (a change archived in the same diff still covers its requirements).
  */
 export function coveredByChanges(root: string, changed: Set<string> | undefined): Set<string> {
@@ -250,6 +336,7 @@ export function coveredByChanges(root: string, changed: Set<string> | undefined)
   }
   for (const file of specFiles) {
     const relative = path.relative(root, file).split(path.sep).join('/');
+    if (changed && !changed.has(relative)) continue;
     const capability = /\/specs\/(.+)\/spec\.md$/.exec(relative)?.[1];
     if (!capability) continue;
     const scan = scanSpecMarkdown(fs.readFileSync(file, 'utf8'), capability, relative);

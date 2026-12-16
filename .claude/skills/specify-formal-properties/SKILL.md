@@ -14,6 +14,12 @@ Specify links formal models to OpenSpec requirements and runs them. Requirements
 Rust contract and architecture evidence separate. A passing check covers only its stated scope. Your
 job is to make the model faithful, make the property non-vacuous, and tie the model to the code.
 
+- Run `specify impact --base origin/main` to find affected requirements. Bind callers with
+  `Implementation:`, native harnesses with `Test-source:` and imported contracts with `Dependency:`.
+  Review `discover` candidates against independent intent. Attach checked `Evidence:` lines for
+  `conform`, `refine` or `mutate`. Regenerate configured receipts after fresh native runs. Change
+  intent, selectors, bounds or bindings through a matching OpenSpec delta in the same diff.
+
 ## 1. Decide whether a requirement needs a model
 
 Model a requirement when bugs would come from interleavings or long histories: state machines,

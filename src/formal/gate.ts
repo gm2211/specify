@@ -1,3 +1,5 @@
+import { checkBindings, type BoundResult } from './evidence.js';
+import { checkReceipt } from './receipt.js';
 import { verifyFailureBlocksGate } from './policy-strictness.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,6 +77,7 @@ export interface GateSummary {
   waivers: FormalWaiver[];
   findings: PolicyFinding[];
   verify: VerifyResult[];
+  evidence: BoundResult[];
   lock: { status: LockStatus; weakenings: Weakening[] };
   matrix: MatrixRow[];
   /** Why the gate is closed; empty when `valid`. */
@@ -99,12 +102,14 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     ref,
   }));
   const findings = evaluatePolicy(scan);
+  const sections = [...scan.requirements];
   const verifyLinks = [...scan.verifies];
   for (const change of listActiveChanges(root)) {
     const overlay = scanOpenSpec(root, change);
     const fromChange = <T extends { source: { file: string } }>(items: T[]): T[] =>
       items.filter((item) => item.source.file.startsWith(FROM_CHANGE));
     pending.push(...fromChange(overlay.references).map((ref) => ({ ref, change })));
+    sections.push(...fromChange(overlay.requirements));
     verifyLinks.push(...fromChange(overlay.verifies));
     const known = new Set(findings.map((finding) => `${finding.rule}\n${finding.requirementId}`));
     for (const finding of evaluatePolicy(overlay)) {
@@ -114,6 +119,16 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     }
   }
 
+  const touched = new Set(
+    sections
+      .filter((r) => r.bindings?.some((b) => changed?.has(b.file)))
+      .map((r) => r.requirementId),
+  );
+  const dependent = new Set(
+    sections
+      .filter((r) => r.bindings?.some((b) => b.kind === 'Dependency'))
+      .map((r) => r.requirementId),
+  );
   const selected =
     options.changed && changed
       ? pending.filter(
@@ -122,6 +137,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
             ref.check?.tool === 'verus' ||
             ref.check?.tool === 'lemmascript' ||
             (ref.check?.tool === 'lean' && ref.check.challenge !== undefined) ||
+            touched.has(ref.requirementId) ||
             changed.has(ref.source.file) ||
             (ref.check && changed.has(ref.check.file)),
         )
@@ -137,7 +153,8 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   });
   let cachedChecks = 0;
   const results = await mapLimit(byTool, options.jobs ?? DEFAULT_JOBS, async ({ ref, change }) => {
-    const hit = ref.check ? await cache.get(ref.check) : undefined;
+    const hit =
+      ref.check && !dependent.has(ref.requirementId) ? await cache.get(ref.check) : undefined;
     let result: FormalCheckResult;
     if (ref.check && hit) {
       cachedChecks++;
@@ -183,6 +200,19 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const policyProblem = (message: string): void => {
     (strict ? failures : warnings).push(message);
   };
+  const evidence = checkBindings(root, sections, options.skipVerify);
+  if (!options.skipVerify && config.receipt) {
+    const problem = checkReceipt(root, reports);
+    evidence.push({
+      requirementId: 'project',
+      kind: 'receipt',
+      scope: 'declared-files',
+      valid: !problem,
+      detail: problem ?? config.receipt,
+    });
+  }
+  for (const entry of evidence)
+    if (!entry.valid) policyProblem(`${entry.requirementId}: ${entry.kind} ${entry.detail}`);
   for (const result of results) {
     if (result.ok) continue;
     const label = `${result.requirementId}: ${result.outcome.message ?? result.outcome.status}`;
@@ -236,6 +266,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     waivers: scan.waivers,
     findings,
     verify,
+    evidence,
     lock: { status, weakenings },
     matrix: buildMatrix(scan.requirementIds, results, scan.waivers, verify),
     failures,
