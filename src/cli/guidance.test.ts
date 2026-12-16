@@ -16,7 +16,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { writeLock } from '../formal/gate.js';
 import { template } from '../formal/capture.js';
-import { BACKENDS, COMMANDS } from './commands-manifest.js';
+import { BACKENDS, COMMANDS, PROJECT_WORKFLOWS } from './commands-manifest.js';
 import { checkExample, checkRegistry, checkSkill } from './guidance-docs.js';
 import { WORKFLOWS } from './guidance.js';
 
@@ -154,6 +154,8 @@ test('the guide rejects stale options, commands and topics', () => {
   assert.throws(() => checkExample('specify gate --skip-openspec'), /Unknown option/);
   assert.throws(() => checkExample('specify old'), /Unknown or incorrect command/);
   assert.throws(() => checkExample('specify guide old'), /Unknown guide topic/);
+  assert.throws(() => checkExample('specify guide --workflow old'), /Unknown guide workflow/);
+  assert.throws(() => checkExample('specify guide verify --workflow develop'), /Conflicting/);
   assert.throws(() => checkSkill('Run `upgrade --removed`'), /Unknown option/);
   assert.throws(() => checkSkill('Run `guide`'), /Missing skill instruction/);
 });
@@ -161,10 +163,18 @@ test('the guide rejects stale options, commands and topics', () => {
 test('guide topics work without a project and reject misspellings', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'specify-guide-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const overview = run(root, 'specify guide --root .');
+  const overview = run(root, 'specify guide');
   assert.equal(overview.topic, 'general');
   assert.equal(overview.project.maturity, 'empty');
   assert.deepEqual(overview.template, template);
+  assert.equal(run(root, 'specify guide --root .').workflow, 'adopt');
+  for (const name of PROJECT_WORKFLOWS) {
+    const report = run(root, 'specify guide --workflow ' + name);
+    assert.equal(report.workflow, name);
+    assert.ok(report.guidance.length);
+  }
+  assert.match(run(root, 'specify guide verify --workflow develop', 10).message, /either/);
+  assert.match(run(root, 'specify guide --workflow old', 10).message, /Unknown workflow/);
   for (const { topic } of WORKFLOWS) {
     const output = run(root, 'specify guide ' + topic);
     assert.equal(output.topic, topic);
@@ -212,6 +222,13 @@ for (const { name, examples } of COMMANDS) {
         break;
       case 'guide':
         assert.equal(report.topic, 'discover');
+        break;
+      case 'design':
+        assert.equal(report.area, 'queue');
+        assert.equal(report.behaviors[0].requirementId, 'queue/Delivery');
+        assert.ok(
+          report.evidence.some((entry: { line: string }) => entry.line.includes('src/queue.py')),
+        );
         break;
       case 'capabilities':
         assert.deepEqual(report, run(root, 'specify'));

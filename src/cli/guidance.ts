@@ -1,5 +1,11 @@
 import { version } from '../version.js';
-import { BACKENDS, COMMANDS, globalFlags, globalValues } from './commands-manifest.js';
+import {
+  BACKENDS,
+  COMMANDS,
+  globalFlags,
+  globalValues,
+  PROJECT_WORKFLOWS,
+} from './commands-manifest.js';
 import { ExitCode } from './exit-codes.js';
 import { writeOutput } from './output.js';
 import type { CliContext, Guidance } from './types.js';
@@ -20,6 +26,7 @@ export const WORKFLOWS: Workflow[] = [
       'Start read-only with `specify discover`. Map the whole project, then choose one behavior to improve. Run `specify guide discover` to compare existing evidence and identify gaps.',
       'If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof and CI workflows. For an initialized project, check `specify doctor`.',
       'Use `specify guide implement` before changing behavior, `specify guide verify` before merging and `specify guide improve` to reduce coverage gaps over time.',
+      'For guidance based on this checkout, use a project workflow such as `specify guide --workflow design`. Choose a topic or a workflow in each invocation.',
       'Report the intended behavior, production path, checks actually run, assumptions and missing evidence. Include the next highest-risk gap.',
     ],
     commands: ['discover', 'doctor', 'guide', 'capabilities'],
@@ -46,6 +53,7 @@ export const WORKFLOWS: Workflow[] = [
     steps: [
       'Run `specify impact` and trace the affected path from public entry point through the decision to its observable effects. Check callers, alternative implementations and data conversions.',
       'For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent, open a change proposal naming the affected requirement. Include edge cases, exclusions and expected failures. Validate the specs with OpenSpec.',
+      'Inspect current requirements with `specify design --area queue --details`. Use `specify guide --workflow design` to iterate on Markdown drafts, review the behavior diff and record the decision for the exact proposed revision.',
       'Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked decision reaches users.',
       'Add a native regression that fails on the old path. Use a stable report name and add `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test command.',
       'For a newly discovered rule, save the output of `specify guide --format json --fields template` as `finding.json`. Replace the example with the original revision, reproduction, control case and expected and observed results. Preview `specify capture --input finding.json`. Review the draft before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For existing requirements, use a MODIFIED delta and preserve prior evidence.',
@@ -53,7 +61,7 @@ export const WORKFLOWS: Workflow[] = [
       'Prefer contracts on the actual implementation. For a model, document the state and action mapping and replay traces through the production API. Test propagation of the result through callers, including a deliberately wrong return value.',
       'Implement the smallest change, rerun the regression and inspect the final diff for untracked behavior changes. Update the lock after reviewing link and property changes.',
     ],
-    commands: ['impact', 'capture', 'formal check', 'trace export', 'lock'],
+    commands: ['design', 'impact', 'capture', 'formal check', 'trace export', 'lock'],
   },
   {
     topic: 'verify',
@@ -101,6 +109,7 @@ export function registry() {
   return {
     version,
     topics: WORKFLOWS.map(({ topic, purpose }) => ({ topic, purpose })),
+    workflows: PROJECT_WORKFLOWS,
     commands: COMMANDS,
     global_options: [...globalValues, ...globalFlags],
     exit_codes: ExitCode,
@@ -130,6 +139,12 @@ export function renderCapabilities(): string {
     ...WORKFLOWS.map(
       ({ topic, purpose }) => '- ' + inline('specify guide ' + topic) + ' — ' + purpose,
     ),
+    '',
+    '## Project workflows',
+    '',
+    'Choose one workflow for instructions with a read-only inventory of the project.',
+    '',
+    ...PROJECT_WORKFLOWS.map((name) => '- ' + inline('specify guide --workflow ' + name)),
     '',
     '## Commands',
     '',

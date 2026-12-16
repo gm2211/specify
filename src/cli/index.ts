@@ -17,6 +17,8 @@ import { workflow } from './commands/workflow.js';
 import { audit } from './commands/audit.js';
 import { formalCheck } from './commands/formal-check.js';
 import { gate, lock, traceExport } from './commands/gate.js';
+import { guide as projectGuide } from './commands/guide.js';
+import { design } from './commands/design.js';
 export { COMMANDS };
 
 function parse(args: string[], valueFlags: Set<string>, flags: Set<string>): Map<string, string> {
@@ -110,7 +112,27 @@ async function main(args: string[]): Promise<number> {
   const selection = { root: get('--root'), requirement: get('--requirement') };
   switch (command.name) {
     case 'guide':
-      return topic ? guide(topic, ctx) : workflow(command.name, options, ctx);
+      if (topic && options.has('--workflow')) {
+        throw new Error('Choose either a guide topic or --workflow.');
+      }
+      if (topic) return guide(topic, ctx);
+      if (!options.size) return workflow(command.name, options, ctx);
+      return projectGuide({ root: selection.root, workflow: get('--workflow') }, ctx);
+    case 'design':
+      return design(
+        {
+          root: get('--root'),
+          area: get('--area'),
+          change: get('--change'),
+          save: options.has('--save'),
+          propose: options.has('--propose'),
+          accept: get('--accept'),
+          decision: get('--decision'),
+          history: options.has('--history'),
+          details: options.has('--details'),
+        },
+        ctx,
+      );
     case 'impact':
       return impact({ ...selection, base: get('--base'), file: get('--file') }, ctx);
     case 'receipt':

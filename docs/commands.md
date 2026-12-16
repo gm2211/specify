@@ -12,7 +12,9 @@
    and CI workflows. For an initialized project, check `specify doctor`.
 4. Use `specify guide implement` before changing behavior, `specify guide verify` before merging and
    `specify guide improve` to reduce coverage gaps over time.
-5. Report the intended behavior, production path, checks actually run, assumptions and missing
+5. For guidance based on this checkout, use a project workflow such as
+   `specify guide --workflow design`. Choose a topic or a workflow in each invocation.
+6. Report the intended behavior, production path, checks actually run, assumptions and missing
    evidence. Include the next highest-risk gap.
 
 Related commands include `specify discover`, `specify doctor`, `specify guide`,
@@ -59,28 +61,31 @@ Related commands include `specify discover`, `specify investigate`, `specify sta
 2. For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent,
    open a change proposal naming the affected requirement. Include edge cases, exclusions and
    expected failures. Validate the specs with OpenSpec.
-3. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
+3. Inspect current requirements with `specify design --area queue --details`. Use
+   `specify guide --workflow design` to iterate on Markdown drafts, review the behavior diff and
+   record the decision for the exact proposed revision.
+4. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
    under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked
    decision reaches users.
-4. Add a native regression that fails on the old path. Use a stable report name and add
+5. Add a native regression that fails on the old path. Use a stable report name and add
    `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test
    command.
-5. For a newly discovered rule, save the output of `specify guide --format json --fields template`
+6. For a newly discovered rule, save the output of `specify guide --format json --fields template`
    as `finding.json`. Replace the example with the original revision, reproduction, control case and
    expected and observed results. Preview `specify capture --input finding.json`. Review the draft
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
-6. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
+7. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
    specific reason with `- Formal: none (external I/O covered by integration tests)`. Keep each link
    on its own list item. Use project-relative paths.
-7. Prefer contracts on the actual implementation. For a model, document the state and action mapping
+8. Prefer contracts on the actual implementation. For a model, document the state and action mapping
    and replay traces through the production API. Test propagation of the result through callers,
    including a deliberately wrong return value.
-8. Implement the smallest change, rerun the regression and inspect the final diff for untracked
+9. Implement the smallest change, rerun the regression and inspect the final diff for untracked
    behavior changes. Update the lock after reviewing link and property changes.
 
-Related commands include `specify impact`, `specify capture`, `specify formal check`,
-`specify trace export`, `specify lock`.
+Related commands include `specify design`, `specify impact`, `specify capture`,
+`specify formal check`, `specify trace export`, `specify lock`.
 
 ## Check the evidence behind each requirement
 
@@ -154,6 +159,16 @@ Related commands include `specify status`, `specify drift`, `specify baseline`, 
 - `specify guide verify` — Check the evidence behind each requirement
 - `specify guide improve` — Expand coverage without freezing existing behavior
 
+## Project workflows
+
+Choose one workflow for instructions with a read-only inventory of the project.
+
+- `specify guide --workflow adopt`
+- `specify guide --workflow design`
+- `specify guide --workflow investigate`
+- `specify guide --workflow develop`
+- `specify guide --workflow reconcile`
+
 ## Commands
 
 Global options include `--format`, `--output-format`, `--fields`, `--json`, `--quiet`, `-q`.
@@ -174,6 +189,29 @@ Set up OpenSpec, formal/, the gate policy, agent instructions and hooks
 - `--openspec-bin` — OpenSpec executable (default openspec on PATH, else npx)
 - `--skip-openspec` — Do not run openspec init
 - `--ci` — Install the pinned GitHub Actions workflow
+
+### specify design
+
+Read behavior, iterate on Markdown drafts and publish a reviewed OpenSpec delta
+
+- **When** Exploring or agreeing on behavior before implementing it.
+- **Prerequisites** An area name. To save, supply a change name and a complete Markdown draft on
+  stdin.
+- **Examples** `specify design --area queue --details`
+- **Evidence** Reviewed behavior, revision history and declared evidence. Acceptance records a
+  decision for a specific revision.
+- **Limits** Only accept after an explicit decision. Declared links still need verification.
+- **On failure** Resolve assumptions, inspect the latest diff and propose again when the baseline
+  changes.
+- `--root` — Project root containing openspec/ (default: current directory)
+- `--area` — OpenSpec capability
+- `--change` — Change name, required for writes
+- `--save` — Read a complete Markdown draft from stdin
+- `--propose` — Propose the saved draft for review
+- `--accept` — Accept the current proposed revision by digest
+- `--decision` — User decision or review reference for acceptance
+- `--history` — Show earlier iterations
+- `--details` — Show evidence declarations separately
 
 ### specify audit
 
@@ -419,7 +457,7 @@ Look for discrepancies between requirements and implementation evidence
 
 ### specify guide
 
-Get current workflow guidance and a finding template for capture
+Get a finding template, topic instructions or a project-aware workflow
 
 - **When** Starting work or choosing how to investigate, implement or verify a requirement.
 - **Prerequisites** Only the Specify CLI.
@@ -427,8 +465,9 @@ Get current workflow guidance and a finding template for capture
 - **Evidence** Instructions and examples for the selected task.
 - **Limits** Guidance does not modify the repository or verify claims.
 - **On failure** Run the guide without a topic to list available topics.
-- `topic` — Optional workflow topic
+- `topic` — Optional guide topic. Omit when selecting a project workflow.
 - `--root` — Project root containing openspec/ (default: current directory)
+- `--workflow` — Project workflow (adopt, design, investigate, develop, reconcile)
 
 ### specify investigate
 

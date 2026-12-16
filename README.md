@@ -103,6 +103,9 @@ coverage gaps visible while requiring coverage for new work. Setup preserves exi
 > Use Specify to add snooze. Show me the decision table first. Ask what happens to running jobs.
 > Turn the agreed rows into tests and show me a change that makes each check fail.
 
+Run `specify guide --workflow design` to [iterate on examples](docs/feature-design.md). Review
+`specify design --area workers --change snooze` before accepting the proposed behavior.
+
 **Ask your agent to find a bug**
 
 > Run `specify guide` and `specify investigate --deep`. Trace one promise to the public API. Show me

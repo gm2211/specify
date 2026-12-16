@@ -17,6 +17,7 @@ const SKILL = 'skills/specify-sdd/SKILL.md';
 const LEGACY = 'skills/specify-formal-properties/SKILL.md';
 // Known versions of the old bundled skill. Never remove an edited copy.
 const LEGACY_DIGESTS = new Set([
+  'a6c72b83096de0d54f713c11f1ca30671f4b5ff45e326071e41b40107bede0a6',
   '22556bbbf81b0c1493d3632b1ec0684ad556623c1a63b4036af1b170cf1b0fec',
   '00f698b0f6ca5de1e6f64946a83878ada9cc05b5461beae95d09d85c0eb1f904',
   '4da363c7411891bd74f7e6ead30c2e153b8d8bc987529c4bef1b8be0b4f7fa4c',

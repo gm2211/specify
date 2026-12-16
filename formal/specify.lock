@@ -73,6 +73,18 @@
     "ci-workflow/Reusable workflow": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "feature-design/Acceptance guards": {
+      "waived": "filesystem and revision checks"
+    },
+    "feature-design/Agent guidance": {
+      "waived": "filesystem inventory and instructions"
+    },
+    "feature-design/Behavior review": {
+      "waived": "natural language heuristics"
+    },
+    "feature-design/Design iterations": {
+      "waived": "Markdown and filesystem integration"
+    },
     "formal-check/Approved theorem comparison": {
       "waived": "runner behavior covered by regression tests"
     },
@@ -283,6 +295,9 @@
     },
     "product-direction/Agent independent adoption": {
       "waived": "product direction"
+    },
+    "product-direction/Agent led feature design": {
+      "waived": "product decision"
     },
     "product-direction/Check production behavior": {
       "waived": "product decision"
@@ -605,6 +620,61 @@
       "intent": "7231e28cba12a463",
       "tests": [],
       "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "feature-design/Acceptance guards": {
+      "intent": "100c2f15dd5fd9c9",
+      "tests": [
+        "feature-design/Acceptance guards reject unresolved or stale proposals",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "feature-design/Agent guidance": {
+      "intent": "6b81394f9a75db22",
+      "tests": [
+        "feature-design/Agent guidance inventories safely and explains design workflow",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/cli/commands/guide.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "feature-design/Behavior review": {
+      "intent": "6e896759eec16059",
+      "tests": [
+        "feature-design/Behavior review flags ambiguity and conflicts",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/formal/design-review.ts",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "feature-design/Design iterations": {
+      "intent": "07eed176d6d8478b",
+      "tests": [
+        "feature-design/Design iterations preserve history and evidence through acceptance",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/cli/commands/design.ts",
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },
@@ -1131,6 +1201,13 @@
     },
     "product-direction/Agent independent adoption": {
       "intent": "b5ea942ec1eecf4b",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Agent led feature design": {
+      "intent": "fc9315fccb3b8209",
       "tests": [],
       "bindings": [],
       "bounds": [],

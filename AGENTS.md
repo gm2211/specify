@@ -123,6 +123,10 @@ counterexample through a production caller and keep a passing control. Preview
 `./specify capture --input finding.json` before writing a proposal. Review changed paths with
 `./specify drift`.
 
+Use `./specify guide --workflow design` to review contrasting examples, decisions and open
+questions. Save Markdown drafts with `./specify design --area <area> --change <name> --save`.
+Propose them for review before accepting an agreed revision with its decision source.
+
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
 Use `./specify impact --base origin/main` with the project's target branch to find affected
 requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,

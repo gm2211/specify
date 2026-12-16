@@ -2,7 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { parseFormalLine } from '../formal/openspec.js';
-import { BACKENDS, COMMANDS, globalFlags, globalValues } from './commands-manifest.js';
+import {
+  BACKENDS,
+  COMMANDS,
+  globalFlags,
+  globalValues,
+  PROJECT_WORKFLOWS,
+} from './commands-manifest.js';
+import { PROJECT_GUIDANCE } from './commands/guide.js';
 import { renderCapabilities, renderWorkflow, WORKFLOWS } from './guidance.js';
 import type { Guidance } from './types.js';
 
@@ -34,7 +41,17 @@ export function checkExample(invocation: string, expected?: string) {
     }
   }
   if (entry.name === 'guide') {
-    const topic = invocation.split(' ')[2];
+    const args = invocation.split(' ');
+    const topic = args[2];
+    const index = args.indexOf('--workflow');
+    if (index !== -1) {
+      if (topic && !topic.startsWith('-')) {
+        throw new Error('Conflicting guide options in ' + invocation);
+      }
+      if (!PROJECT_WORKFLOWS.some((name) => name === args[index + 1])) {
+        throw new Error('Unknown guide workflow in ' + invocation);
+      }
+    }
     if (topic && !topic.startsWith('-') && !WORKFLOWS.some((flow) => flow.topic === topic)) {
       throw new Error('Unknown guide topic in ' + invocation);
     }
@@ -62,6 +79,16 @@ export function checkRegistry() {
       if (parseFormalLine(example.replace(/^- Formal: /, '')).tool !== name) {
         throw new Error('Incorrect backend in ' + example);
       }
+    }
+  }
+  for (const name of PROJECT_WORKFLOWS) {
+    checkExample('specify guide --workflow ' + name);
+    const instructions = PROJECT_GUIDANCE[name];
+    if (!instructions.length || instructions.some((line) => !line.trim())) {
+      throw new Error(name + ' needs workflow guidance');
+    }
+    for (const match of instructions.join('\n').matchAll(/`(specify [^`]+)`/g)) {
+      checkExample(match[1]);
     }
   }
   for (const flow of WORKFLOWS) {

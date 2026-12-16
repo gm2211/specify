@@ -198,6 +198,23 @@ observed behavior of real callers. It SHALL keep the limits of that evidence vis
   system, how to detect drift between code and spec and keep them in sync, how to do spec driven
   development”
 
+### Requirement: Agent led feature design
+
+Specify SHALL help agents discover existing practices, investigate invariants and iterate on
+readable feature behavior across languages.
+
+- Formal: none (product decision)
+
+#### Scenario: Feature conversation
+
+- **WHEN** the user changes a proposed behavior
+- **THEN** the agent can show revised examples and remaining questions before implementation
+
+Source (2026-12-16)
+
+> I should be able to work with specify via an agent to iterate on new features and capture their
+> behavior crisply but in a human intelligible way
+
 ### Requirement: Continuous discovery and incremental adoption
 
 Specify SHALL guide agents across project maturity levels, keep discovery current and apply its own

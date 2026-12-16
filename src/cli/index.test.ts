@@ -30,6 +30,7 @@ test('CLI manifest, help and version expose the supported commands', () => {
   const names = JSON.parse(manifest.stdout).commands.map((c: { name: string }) => c.name);
   assert.deepEqual(names, [
     'init',
+    'design',
     'audit',
     'conform',
     'refine',

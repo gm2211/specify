@@ -1,6 +1,13 @@
 import type { FormalCheck } from '../formal/types.js';
 import type { CommandDefinition, Guidance, ParameterDefinition } from './types.js';
 
+export const PROJECT_WORKFLOWS = [
+  'adopt',
+  'design',
+  'investigate',
+  'develop',
+  'reconcile',
+] as const;
 export const globalValues = new Set(['--format', '--output-format', '--fields']);
 export const globalFlags = new Set(['--json', '--quiet', '-q']);
 
@@ -164,6 +171,30 @@ export const COMMANDS: CommandDefinition[] = [
       string('--openspec-bin', 'OpenSpec executable (default openspec on PATH, else npx)'),
       flag('--skip-openspec', 'Do not run openspec init'),
       flag('--ci', 'Install the pinned GitHub Actions workflow'),
+    ],
+  },
+  {
+    name: 'design',
+    description: 'Read behavior, iterate on Markdown drafts and publish a reviewed OpenSpec delta',
+    when: 'Exploring or agreeing on behavior before implementing it.',
+    prerequisites:
+      'An area name. To save, supply a change name and a complete Markdown draft on stdin.',
+    examples: ['specify design --area queue --details'],
+    evidence:
+      'Reviewed behavior, revision history and declared evidence. Acceptance records a decision for a specific revision.',
+    limits: 'Only accept after an explicit decision. Declared links still need verification.',
+    failure:
+      'Resolve assumptions, inspect the latest diff and propose again when the baseline changes.',
+    parameters: [
+      root,
+      string('--area', 'OpenSpec capability', true),
+      string('--change', 'Change name, required for writes'),
+      flag('--save', 'Read a complete Markdown draft from stdin'),
+      flag('--propose', 'Propose the saved draft for review'),
+      string('--accept', 'Accept the current proposed revision by digest'),
+      string('--decision', 'User decision or review reference for acceptance'),
+      flag('--history', 'Show earlier iterations'),
+      flag('--details', 'Show evidence declarations separately'),
     ],
   },
   {
@@ -369,14 +400,18 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'guide',
-    description: 'Get current workflow guidance and a finding template for capture',
+    description: 'Get a finding template, topic instructions or a project-aware workflow',
     when: 'Starting work or choosing how to investigate, implement or verify a requirement.',
     prerequisites: 'Only the Specify CLI.',
     examples: ['specify guide discover'],
     evidence: 'Instructions and examples for the selected task.',
     limits: 'Guidance does not modify the repository or verify claims.',
     failure: 'Run the guide without a topic to list available topics.',
-    parameters: [string('topic', 'Optional workflow topic'), root],
+    parameters: [
+      string('topic', 'Optional guide topic. Omit when selecting a project workflow.'),
+      root,
+      string('--workflow', 'Project workflow (' + PROJECT_WORKFLOWS.join(', ') + ')'),
+    ],
   },
   {
     name: 'investigate',
