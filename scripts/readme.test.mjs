@@ -584,6 +584,32 @@ test('ci-workflow/Release tarballs', (t) => {
   ]);
 });
 
+test('ci-workflow/Release retry', (t) => {
+  const sandbox = workflowSandbox(t);
+  const retryWorkflow = parse(read('.github/workflows/release-retry.yml'));
+  assert.deepEqual(retryWorkflow.on.workflow_run, { workflows: ['Release'], types: ['completed'] });
+  const retry = retryWorkflow.jobs.retry;
+  assert.equal(
+    retry.if,
+    "github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3",
+  );
+  const rerun = retry.steps[0];
+  const stub = 'gh() { if [ "$2" = "-X" ]; then echo "POST $4"; else echo "$CANCELLED"; fi; }';
+  for (const [cancelled, expected] of [
+    ['1', /POST repos\/acme\/specify\/actions\/runs\/42\/rerun-failed-jobs/],
+    ['0', /not retrying/],
+  ]) {
+    const outcome = sandbox.run(
+      rerun.run,
+      { REPO: 'acme/specify', RUN_ID: '42', ATTEMPT: '1', CANCELLED: cancelled },
+      stub,
+    );
+    assert.equal(outcome.status, 0, outcome.stderr);
+    assert.match(outcome.stdout, expected);
+    if (cancelled === '0') assert.doesNotMatch(outcome.stdout, /POST/);
+  }
+});
+
 test('local gates keep both reports and fail without any workflow files', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'local-gates-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

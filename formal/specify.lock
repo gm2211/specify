@@ -82,6 +82,9 @@
     "ci-workflow/Pull request spec preview": {
       "waived": "Markdown rendering and GitHub permissions are integration behavior"
     },
+    "ci-workflow/Release retry": {
+      "waived": "GitHub workflow behavior, exercised by CI itself"
+    },
     "ci-workflow/Release tarballs": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -795,6 +798,20 @@
         "Implementation src/actions/agents.md.in",
         "Implementation src/workflow/pr_spec.rs",
         "Test-source tests/cli.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ci-workflow/Release retry": {
+      "intent": "cb6bae760e2fbf1f",
+      "tests": [
+        "ci-workflow/Release retry",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Dependency .github/workflows/release-retry.yml 403b908018385dabb7bd35bf5c93523916d7690b3b3f677f7f066fc63957b820",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
