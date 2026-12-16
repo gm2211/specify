@@ -362,6 +362,24 @@ Source (2026-12-16)
 
 - Verify: test ci-workflow/Pull request spec preview
 
+### Requirement: Experimental verification rollout
+
+Specify SHALL keep experimental verification separate from release decisions while evaluating the
+reviewed design in stages.
+
+> go back and forth (new fable session each time) till you converge
+
+> implement and ship
+
+- Formal: none (rollout boundary exercised through both command entry points)
+- Verify: test shadow pilot replays frozen observations
+- Test-source: scripts/shadow.test.mjs
+
+#### Scenario: Running the accepted pilot
+
+- **WHEN** an operator replays a frozen verification experiment
+- **THEN** its simulated verdict is separate from the existing gate
+
 ### Requirement: Proactive adoption
 
 Specify SHALL guide agents to improve specification coverage, investigate correctness and compare

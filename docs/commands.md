@@ -137,10 +137,12 @@ Related commands include `specify design`, `specify impact`, `specify capture`,
 10. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
     native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or
     cached checks and counterexamples.
+11. Use `specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json`
+    to replay simulated claim decisions separately from the gate.
 
 Related commands include `specify verify`, `specify gate`, `specify formal check`,
 `specify conform`, `specify refine`, `specify mutate`, `specify receipt`, `specify pr-spec`,
-`specify drift`, `specify audit`.
+`specify drift`, `specify audit`, `specify shadow`.
 
 ## Expand coverage without freezing existing behavior
 
@@ -660,6 +662,20 @@ Run the gate using the project’s verification policy
 - `--lemmascript-bin` — LemmaScript executable (default lsc on PATH)
 - `--verus-bin` — Verus executable (default verus on PATH)
 - `--ael-bin` — AEL executable (default ael on PATH)
+
+### specify shadow
+
+Replay simulated verification claims without changing the gate
+
+- **When** Evaluate a frozen pilot run against its separate policy.
+- **Prerequisites** Two version 1 JSON files. See docs/shadow.md.
+- **Examples**
+  `specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json`
+- **Evidence** Reports each simulated claim, reason and aggregate status.
+- **Limits** Local replay cannot authenticate observations or confer proof credit.
+- **On failure** Exit 10 means invalid input. Inspect status after a successful replay.
+- `--policy-file` — Frozen claim policy JSON
+- `--input` — Recorded observation JSON
 
 ## Formal tools
 

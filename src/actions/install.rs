@@ -572,9 +572,9 @@ fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
                 .split('.')
                 .filter_map(|n| n.parse::<u64>().ok())
                 .collect::<Vec<_>>()
-                < vec![0, 13, 8]
+                < vec![0, 13, 9]
         {
-            v["newCapabilities"] = json!([{"since":"0.13.8","command":"assess","purpose":"Compare specification coverage with sanitized logs and metrics, including unlinked operations."}]);
+            v["newCapabilities"] = json!([{"since":"0.13.9","command":"assess","purpose":"Compare specification coverage with sanitized logs and metrics, including unlinked operations."}]);
         }
     }
     let ok = upgrading || next.is_empty();
