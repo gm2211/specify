@@ -45,7 +45,18 @@ For follow-up work discovered along the way, file a new issue and reference the 
 Agents may merge their own PRs in this repository once CI is green and no review threads are open,
 without asking first (Giulio, 2026-11-04: "do it all, merge without asking for specify").
 
+## README maintenance
+
+When changing user-visible behavior, check the README against the changed requirements and the real
+CLI. Keep the first example short. Review the rendered page at desktop and phone widths, including
+the decision table, image contrast, captions and code wrapping. Report any remaining gaps. Run
+`npm run lint:readme` for fast feedback. See [maintainer checks](docs/checks.md).
+
 ## Build & Test
+
+After `npm ci`, run `npm run check` locally before pushing, even when cloud CI is unavailable. Use
+`SPECIFY_BASE` for a fetched target other than `origin/main`. Keep core checks in the shared script
+and formal jobs in the CI workflow.
 
 For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
 before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run

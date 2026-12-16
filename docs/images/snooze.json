@@ -1,0 +1,27 @@
+{
+  "open": {
+    "sha256": "d683979df9e62cea88f53b2e1c39f78552a01c750ac5e68c12f6e3cf7b15352b",
+    "lines": [
+      "",
+      "  CHECK                          EXPECT      RESULT",
+      "  quint · Worker.startRule       holds       holds     ✓",
+      "  quint · Before.startRule       fails       fails     ✓",
+      "  test · worker/Start a job      passed      passed    ✓",
+      "",
+      "  Gate open · strict"
+    ]
+  },
+  "closed": {
+    "sha256": "2229e2e47546c94a319c93f35c37b1c945f5a5ec35cb4d33a76dee9dc2810a1e",
+    "lines": [
+      "",
+      "  CHECK                          EXPECT      RESULT",
+      "  quint · Worker.startRule       holds       holds     ✓",
+      "  quint · Before.startRule       fails       fails     ✓",
+      "  test · worker/Start a job      passed      failed    ✗",
+      "",
+      "  Snoozed / Ready: expected 0 starts, got 1",
+      "  Gate closed · strict"
+    ]
+  }
+}

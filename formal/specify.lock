@@ -28,6 +28,9 @@
     "ci-workflow/Lean projects": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "ci-workflow/Local and CI checks agree": {
+      "waived": "repository workflow integration tested with the local runner and GitHub Actions"
+    },
     "ci-workflow/Opt-in pull request comment": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -48,7 +51,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:cba2fac062cb6556"
+          "definition": "tree:8f460dafd28ff582"
         }
       ]
     },
@@ -250,6 +253,9 @@
     },
     "product-direction/Proof review and conformance": {
       "waived": "product decision"
+    },
+    "product-direction/README stays current": {
+      "waived": "Markdown consistency and presentation are checked by tests and visual review"
     },
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
