@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { AGENTS_REGION, agentsBody, installAgentsRegion } from '../init/agents.js';
 import { regionMarkers } from '../init/managed-regions.js';
 import { isValidRun, matchesExpectation } from './check.js';
-import { scanOpenSpec } from './openspec.js';
+import { linkedTools, scanOpenSpec } from './openspec.js';
 import type { Expectation, FormalStatus } from './types.js';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
@@ -138,4 +138,10 @@ test('init/Managed agent instructions: installing the region from every ManagedR
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('the repository exercises every supported verifier in its own main specs', () => {
+  const tools = new Set(scanOpenSpec(repo).references.map((ref) => ref.check?.tool));
+  assert.deepEqual([...tools].sort(), ['ael', 'lean', 'quint', 'verus']);
+  assert.deepEqual(linkedTools(repo), [...tools].sort());
 });

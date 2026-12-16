@@ -99,3 +99,19 @@ test('rejects options that do not apply to the chosen tool, backend or mode', ()
   ];
   for (const [line, error] of cases) assert.throws(() => parseFormalLine(line), error, line);
 });
+
+test('project architecture and Rust crate links cannot imply selected proofs or expected failures', () => {
+  for (const link of [
+    'ael',
+    'ael elsewhere',
+    'ael .ael expect=fails',
+    'verus',
+    'verus ../external.rs',
+    'verus /tmp/foreign.rs',
+    'verus src/lib.rs select',
+    'verus src/lib.rs expect=fails',
+    'verus src/lib.py',
+  ]) {
+    assert.throws(() => parseFormalLine(link), /Expected/, link);
+  }
+});

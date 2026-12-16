@@ -11,6 +11,8 @@ export interface GateCliOptions {
   timeoutMs?: string;
   quintBin?: string;
   leanBin?: string;
+  verusBin?: string;
+  aelBin?: string;
   tool?: string;
   policy?: string;
   base?: string;
@@ -42,8 +44,14 @@ function stopHookAlreadyActive(): boolean {
 }
 
 export async function gate(options: GateCliOptions, ctx: CliContext): Promise<number> {
-  if (options.tool !== undefined && options.tool !== 'quint' && options.tool !== 'lean') {
-    throw new Error('--tool must be quint or lean');
+  if (
+    options.tool !== undefined &&
+    options.tool !== 'quint' &&
+    options.tool !== 'lean' &&
+    options.tool !== 'verus' &&
+    options.tool !== 'ael'
+  ) {
+    throw new Error('--tool must be quint, lean, verus or ael');
   }
   if (options.policy !== undefined && options.policy !== 'strict' && options.policy !== 'warn') {
     throw new Error('--policy must be strict or warn');
@@ -61,6 +69,8 @@ export async function gate(options: GateCliOptions, ctx: CliContext): Promise<nu
     timeoutMs: integer(options.timeoutMs, 60_000, '--timeout-ms', 600_000),
     quintBin: options.quintBin,
     leanBin: options.leanBin,
+    verusBin: options.verusBin,
+    aelBin: options.aelBin,
     tool: options.tool,
     policy: options.policy,
     base: options.base,

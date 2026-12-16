@@ -1,5 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { runAel } from './ael.js';
+import { runVerus } from './verus.js';
+import { verdictWasm } from './verdict.generated.js';
+import { evidenceScope } from './types.js';
 import { checkLean } from './lean.js';
 import { scanOpenSpec, type FormalReference } from './openspec.js';
 import { checkQuint, evidenceForQuint, scopeForQuint } from './quint.js';
@@ -17,23 +21,40 @@ export interface CheckFormalOptions {
   root: string;
   quintBin?: string;
   leanBin?: string;
+  verusBin?: string;
+  aelBin?: string;
   timeoutMs?: number;
   /** Run only links for this tool. */
-  tool?: 'quint' | 'lean';
+  tool?: FormalCheck['tool'];
   /** Overlay this OpenSpec change's delta specs on the main specs. */
   change?: string;
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
+// The same executable Rust functions checked by Verus. Keep the ABI mapping explicit:
+// 0 and 1 are the only matchable statuses. All other values fail closed.
+const verdict = new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(verdictWasm, 'base64')))
+  .exports as {
+  matches_expectation(status: number, expected: number): number;
+  valid_run(total: number, passed: number): number;
+};
+const statusCode: Record<FormalStatus, number> = {
+  holds: 0,
+  fails: 1,
+  error: 2,
+  timeout: 3,
+  unavailable: 4,
+};
+
 /** A check passes only when the observed status equals its expectation; errors never pass. */
 export function matchesExpectation(status: FormalStatus, expect: Expectation): boolean {
-  return status === expect;
+  return verdict.matches_expectation(statusCode[status] ?? 2, statusCode[expect] ?? 2) === 1;
 }
 
 /** A run is valid only when at least one check ran and every check matched its expectation. */
 export function isValidRun(oks: boolean[]): boolean {
-  return oks.length > 0 && oks.every(Boolean);
+  return verdict.valid_run(oks.length, oks.filter(Boolean).length) === 1;
 }
 
 export async function checkFormal(options: CheckFormalOptions): Promise<FormalCheckSummary> {
@@ -47,7 +68,7 @@ export async function checkFormal(options: CheckFormalOptions): Promise<FormalCh
   const ok = results.filter((result) => result.ok).length;
   return {
     valid: isValidRun(results.map((result) => result.ok)),
-    scope: 'formal-models-only',
+    scope: evidenceScope(results),
     root,
     results,
     unlinkedRequirementIds: scan.requirementIds.filter((id) => !covered.has(id)),
@@ -103,6 +124,11 @@ async function runReference(
   file: string,
   options: CheckFormalOptions,
 ): Promise<FormalOutcome> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const cwd = path.resolve(options.root);
+  if (check.tool === 'ael') return runAel(cwd, options.aelBin ?? 'ael', timeoutMs);
+  if (check.tool === 'verus')
+    return runVerus(cwd, check.file, options.verusBin ?? 'verus', timeoutMs);
   let isFile = false;
   try {
     isFile = fs.statSync(file).isFile();
@@ -120,8 +146,6 @@ async function runReference(
     };
   }
 
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const cwd = path.resolve(options.root);
   if (check.tool === 'quint') {
     return checkQuint(check, file, { executable: options.quintBin ?? 'quint', cwd, timeoutMs });
   }

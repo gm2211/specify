@@ -1,6 +1,20 @@
 import type { GateSummary } from './gate.js';
 import type { FormalCheckResult, FormalCheckSummary } from './types.js';
 
+function boundary(summary: FormalCheckSummary | GateSummary): string {
+  const tools = new Set(summary.results.map(({ check }) => check?.tool));
+  const limits: string[] = [];
+  if (tools.has('quint') || tools.has('lean'))
+    limits.push('Model results cover the linked properties only.');
+  if (tools.has('verus')) limits.push('Verus covers checked Rust contracts.');
+  if (tools.has('ael')) limits.push('AEL checks declared architecture.');
+  if (!limits.length) return 'No model, Rust or architecture check ran.';
+  return [
+    ...limits,
+    'These results do not certify the whole application or its English requirements.',
+  ].join(' ');
+}
+
 /** Render the requirement → result table shown for text and markdown output. */
 export function formatReport(summary: FormalCheckSummary): string {
   const header = ['Requirement', 'Check', 'Expect', 'Result', ''];
@@ -27,7 +41,7 @@ export function formatReport(summary: FormalCheckSummary): string {
   lines.push(
     '',
     summary.results.length
-      ? `${summary.totals.ok}/${summary.totals.checks} checks as expected. Results cover the formal models only, not the application.`
+      ? `${summary.totals.ok}/${summary.totals.checks} checks as expected. ${boundary(summary)}`
       : 'No Formal lines found under any OpenSpec requirement.',
   );
   return lines.join('\n');
@@ -50,12 +64,28 @@ function problemLines(results: FormalCheckResult[]): string[] {
 
 /** Render the gate verdict: one row per requirement, then every reason the gate is closed. */
 export function formatGate(summary: GateSummary): string {
-  const header = ['Requirement', 'Model', 'Before model', 'Test'];
+  const rust = summary.results.some(({ check }) => check?.tool === 'verus');
+  const ael = summary.results.some(({ check }) => check?.tool === 'ael');
+  const header = [
+    'Requirement',
+    'Model',
+    'Before model',
+    ...(rust ? ['Verus (Rust)'] : []),
+    ...(ael ? ['AEL (architecture)'] : []),
+    'Test',
+  ];
   const lines = [
     row(header),
     row(header.map(() => '---')),
     ...summary.matrix.map((entry) =>
-      row([entry.requirementId, entry.model, entry.before, entry.test]),
+      row([
+        entry.requirementId,
+        entry.model,
+        entry.before,
+        ...(rust ? [entry.rust ?? '-'] : []),
+        ...(ael ? [entry.architecture ?? '-'] : []),
+        entry.test,
+      ]),
     ),
   ];
   lines.push(...problemLines(summary.results));
@@ -72,13 +102,16 @@ export function formatGate(summary: GateSummary): string {
     lines.push('', `Warnings (${summary.warnings.length}, policy ${summary.policy}):`);
     for (const warning of summary.warnings) lines.push(`- ${warning}`);
   }
+  const count = summary.totals.checks
+    ? `${summary.totals.ok}/${summary.totals.checks} checks as expected`
+    : 'no checks selected';
   const skipped = summary.skippedChecks
     ? `, ${summary.skippedChecks} unchanged checks skipped`
     : '';
   const cached = summary.cachedChecks ? `, ${summary.cachedChecks} reused from the cache` : '';
   lines.push(
     '',
-    `${summary.valid ? 'Gate open' : 'Gate closed'}: ${summary.totals.ok}/${summary.totals.checks} checks as expected${skipped}${cached}, ${summary.waivers.length} waived, policy ${summary.policy}. Results cover the formal models only, not the application.`,
+    `${summary.valid ? 'Gate open' : 'Gate closed'}: ${count}${skipped}${cached}, ${summary.waivers.length} waived, policy ${summary.policy}. ${boundary(summary)}`,
   );
   return lines.join('\n');
 }
@@ -87,6 +120,7 @@ function describeCheck(result: FormalCheckResult): string {
   const check = result.check;
   if (!check) return 'invalid Formal line';
   if (check.tool === 'lean') return `lean ${check.property}`;
+  if (check.tool !== 'quint') return `${check.tool} ${check.file}`;
   const backend = check.mode === 'simulate' ? 'simulate' : check.backend;
   const main = check.main ? ` in ${check.main}` : '';
   return `quint ${check.property}${main} (${check.kind}, ${backend})`;

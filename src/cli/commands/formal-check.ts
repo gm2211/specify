@@ -8,6 +8,8 @@ export interface FormalCheckOptions {
   timeoutMs?: string;
   quintBin?: string;
   leanBin?: string;
+  verusBin?: string;
+  aelBin?: string;
   tool?: string;
   change?: string;
 }
@@ -17,14 +19,22 @@ export async function formalCheck(options: FormalCheckOptions, ctx: CliContext):
   if (!/^\d+$/.test(timeout) || Number(timeout) < 1 || Number(timeout) > 600000) {
     throw new Error('--timeout-ms must be an integer between 1 and 600000');
   }
-  if (options.tool !== undefined && options.tool !== 'quint' && options.tool !== 'lean') {
-    throw new Error('--tool must be quint or lean');
+  if (
+    options.tool !== undefined &&
+    options.tool !== 'quint' &&
+    options.tool !== 'lean' &&
+    options.tool !== 'verus' &&
+    options.tool !== 'ael'
+  ) {
+    throw new Error('--tool must be quint, lean, verus or ael');
   }
   const report = await checkFormal({
     root: options.root ?? '.',
     timeoutMs: Number(timeout),
     quintBin: options.quintBin,
     leanBin: options.leanBin,
+    verusBin: options.verusBin,
+    aelBin: options.aelBin,
     tool: options.tool,
     change: options.change,
   });

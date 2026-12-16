@@ -15,7 +15,12 @@ import {
 } from './lock.js';
 import { listActiveChanges, scanOpenSpec, type FormalReference } from './openspec.js';
 import { evaluatePolicy, type PolicyFinding } from './policy.js';
-import type { FormalCheckResult, FormalWaiver } from './types.js';
+import {
+  evidenceScope,
+  type EvidenceScope,
+  type FormalCheckResult,
+  type FormalWaiver,
+} from './types.js';
 import { checkVerifyLinks, loadTestReports, type VerifyResult } from './verify.js';
 
 export interface GateOptions extends Omit<CheckFormalOptions, 'change'> {
@@ -48,13 +53,15 @@ export type LockStatus = 'ok' | 'missing' | 'stale' | 'invalid';
 export interface MatrixRow {
   requirementId: string;
   model: string;
+  rust?: string;
+  architecture?: string;
   before: string;
   test: string;
 }
 
 export interface GateSummary {
   valid: boolean;
-  scope: 'formal-models-only';
+  scope: EvidenceScope;
   root: string;
   policy: Policy;
   results: FormalCheckResult[];
@@ -107,7 +114,11 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const selected =
     options.changed && changed
       ? pending.filter(
-          ({ ref }) => changed.has(ref.source.file) || (ref.check && changed.has(ref.check.file)),
+          ({ ref }) =>
+            ref.check?.tool === 'ael' ||
+            ref.check?.tool === 'verus' ||
+            changed.has(ref.source.file) ||
+            (ref.check && changed.has(ref.check.file)),
         )
       : pending;
   const byTool = selected.filter(
@@ -210,7 +221,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const ok = results.filter((result) => result.ok).length;
   return {
     valid: failures.length === 0,
-    scope: 'formal-models-only',
+    scope: !results.length && verify.length ? 'test-reports-only' : evidenceScope(results),
     root,
     policy,
     results,
@@ -238,7 +249,11 @@ function buildMatrix(
     const own = results.filter(
       (result) => result.requirementId === requirementId && !result.change,
     );
-    const holds = own.filter((result) => result.check?.expect !== 'fails');
+    const rust = own.filter(({ check }) => check?.tool === 'verus');
+    const architecture = own.filter(({ check }) => check?.tool === 'ael');
+    const holds = own.filter(
+      ({ check }) => check?.expect !== 'fails' && check?.tool !== 'ael' && check?.tool !== 'verus',
+    );
     const before = own.filter((result) => result.check?.expect === 'fails');
     const tests = verify.filter((entry) => entry.requirementId === requirementId);
     const summarize = (items: FormalCheckResult[], empty: string): string =>
@@ -249,6 +264,8 @@ function buildMatrix(
     return {
       requirementId,
       model: summarize(holds, waiver ? 'waived' : '-'),
+      ...(rust.length ? { rust: summarize(rust, '-') } : {}),
+      ...(architecture.length ? { architecture: summarize(architecture, '-') } : {}),
       before: summarize(before, '-'),
       test: tests.length
         ? `${tests.filter((entry) => entry.ok).length}/${tests.length} ${mark(tests.every((entry) => entry.ok))}`

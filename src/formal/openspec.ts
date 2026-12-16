@@ -82,6 +82,17 @@ export function scanOpenSpec(root: string, change?: string): OpenSpecScan {
   };
 }
 
+// CI uses the same parser as the gate, including fenced examples and active deltas.
+export function linkedTools(root: string): FormalCheck['tool'][] {
+  const tools = new Set<FormalCheck['tool']>();
+  for (const change of [undefined, ...listActiveChanges(root)]) {
+    for (const { check } of scanOpenSpec(root, change).references) {
+      if (check) tools.add(check.tool);
+    }
+  }
+  return [...tools].sort();
+}
+
 /** Active OpenSpec changes: directories under `openspec/changes` (except `archive`) with delta specs. */
 export function listActiveChanges(root: string): string[] {
   const dir = path.join(root, 'openspec', 'changes');
@@ -237,6 +248,8 @@ const LEAN_KEYS = new Set(['expect']);
  *   quint <file> <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache]
  *         [mode=verify|simulate] [main=<module>] [max-steps=N] [samples=N] [seed=N]
  *   lean <file> <Namespace.theorem>
+ *   verus <file.rs>
+ *   ael .ael
  */
 export function parseFormalLine(raw: string): FormalCheck {
   const body = unquote(raw);
@@ -246,8 +259,24 @@ export function parseFormalLine(raw: string): FormalCheck {
     );
   }
   const [tool, file, property, ...rest] = body.split(/\s+/).filter(Boolean);
+  if (tool === 'ael') {
+    if (file !== '.ael' || property) throw new Error('Expected "Formal: ael .ael"');
+    return { tool, file, property: 'architecture', expect: 'holds' };
+  }
+  if (tool === 'verus') {
+    if (
+      !file?.endsWith('.rs') ||
+      property ||
+      path.win32.isAbsolute(file) ||
+      file.includes('\\') ||
+      file.split('/').includes('..')
+    ) {
+      throw new Error('Expected "Formal: verus <project-relative file.rs>"');
+    }
+    return { tool, file, property: 'crate', expect: 'holds' };
+  }
   if (!tool || !file || !property) {
-    throw new Error('Expected "Formal: <quint|lean> <file> <property> [options]"');
+    throw new Error('Expected a Formal link for quint, lean, verus or ael');
   }
   const options = new Map<string, string>();
   const bare: string[] = [];
@@ -271,7 +300,8 @@ export function parseFormalLine(raw: string): FormalCheck {
     }
     return { tool: 'lean', file, property, expect: 'holds' };
   }
-  if (tool !== 'quint') throw new Error(`Unknown formal tool ${tool}; use quint or lean`);
+  if (tool !== 'quint')
+    throw new Error(`Unknown formal tool ${tool}; use quint, lean, verus or ael`);
 
   rejectUnknown(options, QUINT_KEYS, 'Quint');
   if (bare.length > 1) throw new Error(`Unexpected tokens: ${bare.join(' ')}`);

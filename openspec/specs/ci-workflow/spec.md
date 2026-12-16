@@ -8,17 +8,17 @@ A reusable GitHub workflow lets any repository run its formal checks in CI with 
 
 ### Requirement: Reusable workflow
 
-The repository SHALL provide `.github/workflows/formal.yml` as a `workflow_call` workflow that
-installs Specify at the `specify-ref` input and runs `specify gate` in the `root` input directory,
-with optional `tools`, `policy` and `timeout-ms` inputs. The `change` input is accepted and ignored,
-because the gate checks every active change.
+`.github/workflows/formal.yml` SHALL install `specify-ref` and run `specify gate` under `root`. It
+accepts `tools`, `policy` and `timeout-ms` and ignores `change` because all active changes run.
+Default `auto` installs tools linked by main specs or active changes. One explicit tool filters
+checks to that tool. A list installs the requested tools and gates all links.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 
 #### Scenario: Minimal adoption
 
 - **WHEN** a repository adds a job with `uses: gm2211/specify/.github/workflows/formal.yml@<tag>`
-- **THEN** its linked Quint and Lean checks, policy and lock are gated on every CI run
+- **THEN** its linked checks, policy and lock are gated on every CI run
 
 ### Requirement: Base ref and test reports
 
@@ -41,8 +41,8 @@ download it into the root before the gate runs.
 ### Requirement: Checksum-pinned tools
 
 The workflow SHALL install pinned versions of Quint (registry tarball, sha512), Apalache, which also
-provides TLC (sha256), and Lean (release archive, sha256), and MUST fail before running checks when
-a download does not match its checksum.
+provides TLC (sha256), Lean, Verus and AEL (release archives, sha256) when selected, and MUST fail
+before running checks when a download does not match its checksum.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 
@@ -96,8 +96,8 @@ later runs. `formal.yml` SHALL keep `permissions: contents: read` and have no co
 
 ### Requirement: Lean projects
 
-When the root has a `lakefile.lean` or `lakefile.toml`, the workflow SHALL run `lake build` and run
-the checks under `lake env`.
+When Lean is selected and the root has a `lakefile.lean` or `lakefile.toml`, the workflow SHALL run
+`lake build` and run the checks under `lake env`.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 

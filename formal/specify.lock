@@ -25,6 +25,15 @@
     "ci-workflow/Reusable workflow": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "formal-check/Architecture checks": {
+      "links": [
+        {
+          "link": "ael .ael",
+          "expect": "holds",
+          "definition": "tree:481d6e28e6d2d589"
+        }
+      ]
+    },
     "formal-check/Caller-owned tools": {
       "waived": "input/output behavior, covered by unit tests"
     },
@@ -34,6 +43,16 @@
     "formal-check/Expected outcomes": {
       "links": [
         {
+          "link": "quint formal/Verdict.qnt errorNeverPasses invariant apalache main=Verdict",
+          "expect": "holds",
+          "definition": "43b7cfd1de327069"
+        },
+        {
+          "link": "quint formal/Verdict.qnt errorNeverPasses invariant simulate main=Verdict",
+          "expect": "holds",
+          "definition": "43b7cfd1de327069"
+        },
+        {
           "link": "quint formal/Verdict.qnt errorNeverPasses invariant tlc main=Verdict",
           "expect": "holds",
           "definition": "43b7cfd1de327069"
@@ -42,6 +61,11 @@
           "link": "quint formal/Verdict.qnt errorNeverPasses invariant tlc main=VerdictBefore",
           "expect": "fails",
           "definition": "43b7cfd1de327069"
+        },
+        {
+          "link": "verus src/formal/verdict.rs",
+          "expect": "holds",
+          "definition": "file:ff3cc912a74f4a65"
         }
       ]
     },
@@ -74,6 +98,11 @@
     "formal-check/Report and exit status": {
       "links": [
         {
+          "link": "lean formal/Verdict.lean Verdict.valid_iff",
+          "expect": "holds",
+          "definition": "83fc9183565a5bff"
+        },
+        {
           "link": "quint formal/Verdict.qnt noVacuousPass invariant tlc main=Verdict",
           "expect": "holds",
           "definition": "7b0aabe9911097eb"
@@ -84,6 +113,9 @@
           "definition": "7b0aabe9911097eb"
         }
       ]
+    },
+    "formal-check/Rust verification": {
+      "waived": "tool integration covered by runner tests and the verdict proof"
     },
     "gate/Active changes are checked": {
       "waived": "input/output behavior, covered by unit tests"
@@ -167,6 +199,9 @@
     },
     "product-direction/Enforce spec-driven development": {
       "waived": "product decision"
+    },
+    "product-direction/Language-independent self-verification": {
+      "waived": "product decision enforced by the self-gate workflow"
     },
     "product-direction/OpenSpec formal companion": {
       "waived": "product decision"

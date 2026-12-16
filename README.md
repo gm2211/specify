@@ -1,29 +1,33 @@
 # Specify
 
-A spec-driven development gate for [OpenSpec](https://github.com/Fission-AI/OpenSpec). Write
-requirements in OpenSpec, link a Quint model or Lean theorem under each one with a `Formal:` line,
-tie the model to the code with a `Verify:` line, and let one command decide whether the work may
-land. Agents, git hooks and CI all run that command.
+Specify gates [OpenSpec](https://github.com/Fission-AI/OpenSpec) requirements in projects written in
+any language. Link the checks that fit each requirement and point `Verify:` at tests in your
+project's JUnit or TAP reports. Run `specify gate` locally and in CI.
+
+Specify uses all four tools on itself. Quint checks state transitions, Lean proves the rule for
+accepting a nonempty list of successful checks, Verus checks the Rust functions that judge results,
+and AEL checks the boundaries between the CLI, verification core and project setup. The CLI includes
+the Rust functions as WebAssembly. Using it requires Node, with no Rust build in consuming projects.
 
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.9.1/specify-0.9.1.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.10.0/specify-0.10.0.tgz
 specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
 specify gate    # checks, coverage policy, Verify test results and the drift lock
 ```
 
-Then add CI, which installs checksum-pinned Quint, TLC/Apalache and Lean, runs the gate against the
-base branch, and puts the result table in the job summary:
+Then add CI, which installs the linked tools with pinned checksums, runs the gate against the base
+branch, and puts the result table in the job summary:
 
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.9.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.10.0
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.9.1`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.10.0`. Bumping the tag
 is how a project picks up a new Specify.
 
 ## What a link looks like
@@ -85,18 +89,23 @@ Under the `strict` policy (the default for new projects; existing projects start
 - **`expect=fails`** keeps a "before" model that must produce a counterexample, so a property that
   can never fail is caught.
 - **Lean theorems**, accepted only with standard axioms (no `sorry`).
+- **Rust contracts** via `- Formal: verus src/library.rs` for a standalone Verus library.
+- **Architecture** via `- Formal: ael .ael` for a project with source bindings in AEL.
 - **OpenSpec changes**: the gate checks every active change's delta specs before archive.
 - **Counterexamples**: a failing property prints the states that lead to the violation.
 - **A Claude Code skill** (`specify-formal-properties`) that `specify init` installs, covering when
   to model a requirement, Quint vs Lean, fairness, before models and conformance tests.
 
-Results cover the models only, not the application; tie models to code with conformance tests. See
+A passing gate covers the linked checks and reports. It cannot establish that a formalization
+faithfully captures the English requirement or that every code path satisfies it. See
 [formal checks and the gate](docs/formal.md) for the full syntax and
 [migration notes](docs/migration-0.8.md) if you used Specify 0.7's own spec format.
 
 ## Develop
 
 ```bash
-npm ci && npm run quality && npm test
-./specify gate --format text   # needs quint on PATH and reports/junit.xml from the tests
+npm ci && npm run quality
+mkdir -p reports
+npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml
+./specify gate --format text --no-cache   # quint, lean, verus and ael on PATH
 ```

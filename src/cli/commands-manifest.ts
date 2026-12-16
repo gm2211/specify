@@ -16,6 +16,8 @@ const root = string('--root', 'Project root containing openspec/ (default: curre
 
 const timeout = string('--timeout-ms', 'Deadline per check, 1–600000 milliseconds (default 60000)');
 const quintBin = string('--quint-bin', 'Quint executable (default quint on PATH)');
+const verusBin = string('--verus-bin', 'Verus executable (default verus on PATH)');
+const aelBin = string('--ael-bin', 'AEL executable (default ael on PATH)');
 const leanBin = string('--lean-bin', 'Lean executable (default lean on PATH)');
 
 /** Public surface: the gate and formal checks for OpenSpec requirements, plus project setup. */
@@ -33,14 +35,16 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'formal check',
-    description: 'Run the Quint and Lean checks linked from OpenSpec requirements',
+    description: 'Run the Quint, Lean, Verus and AEL checks linked from OpenSpec requirements',
     parameters: [
       root,
-      string('--tool', 'Run only quint or only lean links'),
+      string('--tool', 'Filter by tool (quint, lean, verus or ael)'),
       string('--change', 'Include an OpenSpec change: its delta specs override the main specs'),
       timeout,
       quintBin,
       leanBin,
+      verusBin,
+      aelBin,
     ],
   },
   {
@@ -50,7 +54,7 @@ export const COMMANDS: CommandDefinition[] = [
     parameters: [
       root,
       string('--policy', 'strict or warn (default: formal/specify.json, else warn)'),
-      flag('--changed', 'Run only checks whose spec or model differs from the base ref'),
+      flag('--changed', 'Skip unchanged Quint and Lean links, always run Verus and AEL'),
       string('--base', 'Git ref the drift lock and --changed compare against (default HEAD)'),
       flag('--skip-verify', 'Do not require test results for Verify lines'),
       flag('--no-cache', 'Re-run every check instead of reusing cached passing results'),
@@ -60,10 +64,12 @@ export const COMMANDS: CommandDefinition[] = [
       ),
       string('--test-report', 'Comma-separated JUnit XML or TAP files (default: config)'),
       string('--hook', 'stop or pre-push: report on stderr; a missing tool does not block'),
-      string('--tool', 'Run only quint or only lean links'),
+      string('--tool', 'Filter by tool (quint, lean, verus or ael)'),
       timeout,
       quintBin,
       leanBin,
+      verusBin,
+      aelBin,
     ],
   },
   {

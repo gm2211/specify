@@ -9,7 +9,8 @@ Specify's own product decisions, with the user's exact wording where it was reco
 ### Requirement: OpenSpec formal companion
 
 Specify SHALL be a small formal-check companion to OpenSpec: OpenSpec owns the spec format, and
-Specify owns linking requirements to Quint and Lean checks, running them, and project setup.
+Specify owns linking requirements to Quint, Lean, Verus and AEL checks, running them, and project
+setup.
 
 Source (2026-11-04, approving the plan "OpenSpec plus a small formal checker"): "so turn specify
 into this? how do I replicate this setup across all projects" and "tell the specify coordinator to
@@ -95,3 +96,24 @@ summary is the shared view for now.
 
 - **WHEN** a user runs `specify gate --format text` or opens the CI job summary
 - **THEN** they see one row per requirement
+
+### Requirement: Language-independent self-verification
+
+Specify SHALL run its strict gate on itself with every supported tool. Projects in any language
+SHALL be able to use the gate without porting their application or installing unlinked verifiers.
+
+Source (2026-12-15): "specify must be able to use all of specify's tools for its own verification,
+including verus and ael - though it must work with any language"
+
+- Formal: none (product decision enforced by the self-gate workflow)
+
+#### Scenario: Specify checks itself
+
+- **WHEN** CI gates this repository
+- **THEN** it runs Quint, Lean, Verus on production Rust, AEL on the source tree and checks test
+  reports
+
+#### Scenario: Other languages
+
+- **WHEN** a Python project links only Quint and a passing pytest JUnit report
+- **THEN** the gate can pass without Rust, Verus, AEL or Lean
