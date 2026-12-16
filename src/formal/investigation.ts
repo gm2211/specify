@@ -8,6 +8,7 @@ import { checkVerifyLinks, loadTestReports } from './verify.js';
 import type { Discovery } from './discovery.js';
 
 export const steps = [
+  'For an HTML walkthrough, run specify investigate --walkthrough --deep. Use the brief to explain the design, trace a behavior, surface evidence gaps and write one offline HTML file for the reader.',
   'Run specify discover before setup. Inspect existing specs, CI and tests. For empty projects start with a decision and two contrasting examples. Preserve existing verification.',
   'Choose one observable behavior. Compare user intent, docs, history and tests against the production caller. Treat mined assertions as hypotheses. Record contradictions and ask about unresolved intent.',
   'Write the SHALL rule, assumptions, normal case, boundary and falsifier first. For stateful paths generate sequences including retries and failures. For pure decisions enumerate small domains or check a metamorphic relation.',

@@ -4,6 +4,9 @@
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
+    "agent-workflow/Brief an agent for a walkthrough": {
+      "waived": "advisory output and filesystem behavior"
+    },
     "agent-workflow/Capture a candidate and inspect native regression evidence": {
       "waived": "OpenSpec rendering and report integration"
     },
@@ -269,6 +272,9 @@
     "product-direction/Agent led feature design": {
       "waived": "product decision"
     },
+    "product-direction/Agent-authored walkthroughs": {
+      "waived": "product direction"
+    },
     "product-direction/Check production behavior": {
       "waived": "product decision"
     },
@@ -312,6 +318,22 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "agent-workflow/Brief an agent for a walkthrough": {
+      "intent": "47eb85925518fb5f",
+      "tests": [
+        "agent-workflow/Brief an agent for a walkthrough",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/cli/commands/workflow.ts",
+        "Implementation src/formal/walkthrough.ts",
+        "Test-source src/cli/workflow.test.ts",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -940,6 +962,13 @@
     },
     "product-direction/Agent led feature design": {
       "intent": "fc9315fccb3b8209",
+      "tests": [],
+      "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Agent-authored walkthroughs": {
+      "intent": "4770f7d41913f9fd",
       "tests": [],
       "bindings": [],
       "bounds": [],

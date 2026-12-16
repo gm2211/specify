@@ -74,3 +74,32 @@ untested hypotheses.
 
 - **WHEN** only a linked caller changes
 - **THEN** the owning requirement needs review without inferring a defect
+
+### Requirement: Brief an agent for a walkthrough
+
+`specify investigate --walkthrough` SHALL brief an agent for offline HTML authoring, even before
+setup. It SHALL preserve source locations and separate declarations, reported tests and leads
+without running tests, verifiers or a renderer.
+
+- Formal: none (advisory output and filesystem behavior)
+- Verify: test agent-workflow/Brief an agent for a walkthrough
+- Implementation: src/cli/commands/workflow.ts
+- Implementation: src/formal/walkthrough.ts
+- Test-source: src/cli/workflow.test.ts
+
+#### Scenario: No contracts yet
+
+- **WHEN** the repository contains only implementation code
+- **THEN** the agent gets places to investigate and a prompt to confirm intent, with no invented
+  requirements or proof results
+
+#### Scenario: Existing evidence
+
+- **WHEN** a requirement has a declared formal link and a failing report
+- **THEN** the brief identifies the rule, its source, the declaration and the reported failure,
+  leaving actual formal results to the gate
+
+#### Scenario: Removed contract
+
+- **WHEN** a comparison identifies a deleted requirement
+- **THEN** the brief lists the removal separately from the current requirements

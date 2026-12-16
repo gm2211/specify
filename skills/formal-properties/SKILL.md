@@ -27,6 +27,11 @@ job is to make the model faithful, make the property non-vacuous, and tie the mo
   counterexample and a passing control, then preview `specify capture --input finding.json`. Confirm
   the English rule and formal assumptions independently. Use `specify status --change <id>` for
   reported tests and `specify drift` to review changes after acceptance.
+- For a system walkthrough, run `specify investigate --walkthrough --deep --format json`. Follow the
+  brief to author one offline HTML file. Read the production caller and tests, explain design
+  choices through one user action, and pair each important property with a counterexample. Cite
+  sources, label inferred intent and evidence limits, and open the file to check readability before
+  handoff.
 
 - Run `specify impact --base origin/main` to find affected requirements. Bind callers with
   `Implementation:`, native harnesses with `Test-source:` and imported contracts with `Dependency:`.
