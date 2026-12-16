@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const work = process.argv[2];
-const cli = join(work, 'package/dist/src/cli/index.js');
+const cli = join(work, 'package/bin/specify');
 const specs = join(work, 'openspec/specs/fixture');
 mkdirSync(specs, { recursive: true });
 writeFileSync(join(work, 'Counter.qnt'), 'module Counter {}\n');
@@ -33,8 +33,8 @@ function observe(scenario, properties, outcomes) {
     '### Requirement: Verdict', ...lines, '', '### Requirement: Unlinked', ''
   ].join('\n'));
   const binary = join(work, scenario === 'unavailable' ? 'missing' : 'quint');
-  const child = spawnSync(process.execPath,
-    [cli, 'formal', 'check', '--root', work, '--quint-bin', binary, '--format', 'json'],
+  const child = spawnSync(cli,
+    [ 'formal', 'check', '--root', work, '--quint-bin', binary, '--format', 'json'],
     { encoding: 'utf8', timeout: 15000 });
   assert.ifError(child.error);
   assert.ok(Number.isInteger(child.status), 'CLI terminated without exit status');

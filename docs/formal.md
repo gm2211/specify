@@ -93,8 +93,8 @@ postcondition and rejects reported externs and axioms. It requires positive Dafn
 no errors. Run the project’s own TypeScript build to reject invalid source. Use top-level functions.
 The adapter rejects selective `//@ verify` and class declarations because either can silently omit
 contracts from the translated program. Use `lsc` directly for those workflows. This covers the
-translated contracts. Test callers and the surrounding application separately. See
-`src/formal/policy-strictness.ts` for the production example.
+translated contracts. Test callers and the surrounding application separately. See `tests/cli.rs`
+for a live LemmaScript regression with a failing control.
 
 ### Advisory review
 
@@ -127,20 +127,13 @@ interpretations, prepared mappings and preflight checks cannot open the gate.
 `src/formal/verdict.rs` supplies the production expectation matcher and formal run verdict. Verus
 checks their contracts and Lean proves the counting rule for arbitrary finite lists in
 `formal/Verdict.lean`. Quint checks the bounded verdict model and tests replay traces through the
-same WebAssembly exports that the CLI uses. The TypeScript status encoding and result counts are
-part of the trusted interface. AEL checks that the verification core and project setup each stay
-independent of the CLI and one another.
+same native Rust functions as the CLI. Verus also checks the policy decisions in
+`src/formal/policy.rs`. AEL checks module dependencies. Status encoding, counting and propagation
+through the caller have separate integration and mutation tests.
 
-Maintainers changing the Rust source rebuild the embedded bytes. CI compares the result byte for
-byte.
-
-```bash
-rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
-scripts/build-verdict.sh
-scripts/build-verdict.sh --check
-```
-
-Consumers need neither rustup nor a compiler to use the packaged verdict.
+From source, use Rust 1.99.1 or newer and run `cargo build --locked`. Packaged Linux and macOS
+binaries run without a compiler. Node remains necessary for repository checks and tools such as
+OpenSpec and Quint.
 
 The separate [Quint Connect replay](../verification/quint-connect/README.md) samples 256 seeded
 traces against the native Rust source and checks that a caller discarding the verdict is detected.
@@ -236,7 +229,7 @@ every Quint model that a requirement expects to hold and writes them as
 [ITF](https://apalache-mc.org/docs/adr/015adr-trace.html) JSON under `formal/traces/<module>/`. The
 seed is fixed and timestamps are removed, so the files are reproducible; commit them, and keep them
 out of formatters. The test reads each state and asserts the implementation agrees. See
-`src/formal/conformance.test.ts` in this repository for three examples.
+`src/tests.rs` in this repository for three examples.
 
 ```bash
 specify trace export --traces 10 --max-steps 20 --seed 1
@@ -321,14 +314,14 @@ lake env specify formal check --tool lean
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.13.3 # keep equal to the tag above
+      specify-ref: v0.13.4 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -340,12 +333,12 @@ itself, so the caller grants it to that job only and the gate job stays read-onl
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.3
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.13.4
 ```
 
 Fork pull requests get a read-only token; the comment step then fails quietly and the gate result is
@@ -372,7 +365,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
     with: { test-reports-artifact: test-reports }
 ```
 

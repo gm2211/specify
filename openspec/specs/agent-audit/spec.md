@@ -14,9 +14,8 @@ provider or treat agent findings as passing gate evidence.
 
 - Formal: none (advisory agent workflow)
 - Verify: test agent-audit/Advisory handoff
-- Implementation: src/cli/commands/audit.ts
-- Implementation: src/formal/audit.ts
-- Implementation: src/formal/audit-brief.ts
+- Implementation: src/main.rs
+- Implementation: src/workflow/finding.rs
 
 #### Scenario: Agent finding
 

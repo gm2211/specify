@@ -13,8 +13,8 @@ mutation needs a matching baseline and the exact predicted violation. Missing, d
 inconclusive or surviving cases MUST fail. The command SHALL read files only.
 
 - Formal: none (evidence validation and process boundary)
-- Implementation: src/formal/mutants.ts
-- Test-source: src/formal/mutants.test.ts
+- Implementation: src/actions/evidence.rs
+- Test-source: src/actions/tests.rs
 - Verify: test mutation/Caller mutation evidence
 
 #### Scenario: A caller discards a verdict
@@ -33,5 +33,5 @@ inconclusive or surviving cases MUST fail. The command SHALL read files only.
 - **WHEN** a planned mutant has no result or a linked input changes after recording
 - **THEN** the evidence cannot pass
 
-- Implementation: src/cli/commands/mutate.ts
+- Implementation: src/main.rs
 - Implementation: scripts/test-caller-mutations.sh

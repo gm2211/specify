@@ -13,9 +13,9 @@ require a matching changed OpenSpec delta for edits to existing intent, selector
 bindings, reviewed plans, dependencies, model helpers and exploration bounds, even after relocking.
 
 - Formal: none (observes Git and file contents)
-- Implementation: src/formal/impact.ts
-- Implementation: src/formal/lock.ts
-- Test-source: src/formal/impact.test.ts
+- Implementation: src/workflow/reports.rs
+- Implementation: src/checks/lock.rs
+- Test-source: src/workflow/tests.rs
 - Verify: test impact detects
 
 #### Scenario: Replacing the test
@@ -28,7 +28,7 @@ bindings, reviewed plans, dependencies, model helpers and exploration bounds, ev
 - **WHEN** an implementation or test file changes without a change to the contract
 - **THEN** impact requests fresh evidence and the contract can stay unchanged
 
-- Implementation: src/cli/commands/impact.ts
+- Implementation: src/main.rs
 
 ### Requirement: Fresh native evidence
 
@@ -37,9 +37,8 @@ configured receipt that no longer matches its declared inputs and reports. Hooks
 validation until native tests have run.
 
 - Formal: none (consumes native reports)
-- Implementation: src/formal/evidence.ts
-- Implementation: src/formal/receipt.ts
-- Test-source: src/formal/impact.test.ts
+- Implementation: src/checks/evidence.rs
+- Test-source: src/checks/tests.rs
 - Verify: test gate checks bound evidence
 - Verify: test gate/Evidence receipt
 
@@ -48,5 +47,4 @@ validation until native tests have run.
 - **WHEN** a tester changes an implementation after writing the receipt
 - **THEN** the strict gate requests a fresh run
 
-- Implementation: src/formal/bindings.ts
-- Implementation: src/cli/commands/receipt.ts
+- Implementation: src/main.rs

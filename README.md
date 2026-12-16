@@ -50,8 +50,8 @@ test cases passing, the strict gate opens.
 
 ### Run both versions
 
-From a clone with Node 22.13+ and Java 21, run the [demo](examples/snooze/demo.mjs). It formats the
-gate's JSON and the test diagnostic shown above. The bug runs in a temporary copy.
+From a clone with Rust 1.99.1+, Node 22.13+ and Java 21, run the [demo](examples/snooze/demo.mjs).
+It formats the gate's JSON and the test diagnostic shown above. The bug runs in a temporary copy.
 
 ```sh
 npm ci
@@ -85,7 +85,7 @@ adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an 
 instructions.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.3/specify-0.13.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.4/specify-0.13.4.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -159,7 +159,7 @@ results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
     with:
       policy: strict
       test-reports-artifact: test-reports

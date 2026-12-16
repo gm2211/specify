@@ -1,0 +1,16 @@
+[package]
+name = "specify"
+version = "0.13.4"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+regex = "1"
+tempfile = "3"
+libc = "0.2"
+proc-macro2 = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }

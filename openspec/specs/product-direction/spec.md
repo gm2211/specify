@@ -251,3 +251,23 @@ The agent owns the narrative and presentation.
 - **THEN** the requests of 2026-12-16 are "I would like to be able to ask an agent to produce an
   html walkthrough of the salient designs and properties of a system (leveraging specify)" and
   "specify itself does not need a UI"
+
+### Requirement: Native Rust implementation
+
+Specify SHALL implement the existing command and verification behavior in Rust.
+
+Source (2026-12-16)
+
+> rewrite all of specify's typescript to rust while preserving its spec
+
+- Formal: none (implementation language and integration are checked by the build and native tests)
+- Implementation: src/main.rs
+- Implementation: src/actions.rs
+- Implementation: src/workflow.rs
+- Dependency: Cargo.lock
+- Test-source: tests/cli.rs
+
+#### Scenario: Existing users
+
+- **WHEN** a project runs the native CLI with its existing requirements and reports
+- **THEN** the CLI preserves command names, output formats, evidence rules and exit statuses

@@ -23,8 +23,13 @@ for (const name of ['README.md', 'docs/formal.md', '.github/workflows/formal.yml
 }
 writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
 writeFileSync('package-lock.json', JSON.stringify(lock, null, 2) + '\n');
+for (const file of ['Cargo.toml', 'Cargo.lock']) {
+  const old = 'name = "specify"\nversion = "' + current + '"';
+  if (!read(file).includes(old)) throw new Error('Stale ' + file);
+  writeFileSync(file, read(file).replace(old, 'name = "specify"\nversion = "' + next + '"'));
+}
 console.log(next);
 JS
-node --import tsx src/cli/index.ts upgrade --quiet
+./specify upgrade --quiet
 node_modules/.bin/prettier --write formal/specify.install.json >/dev/null
-node --import tsx src/cli/index.ts doctor --quiet
+./specify doctor --quiet

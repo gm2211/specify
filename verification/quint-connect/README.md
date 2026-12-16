@@ -11,8 +11,7 @@ failing runs of lengths one through three, and completion.
 The negative control still calls `valid_run` and forces the replay caller to report every nonempty
 run as valid. It requires Quint Connect to reject that state with a state mismatch. The native test
 covers the Rust functions and the replay caller. The repository's
-[TypeScript conformance tests](../../src/formal/conformance.test.ts) separately exercise the
-production WebAssembly adapters.
+[Rust conformance tests](../../src/tests.rs) separately exercise the CLI’s status encoding.
 
 With Quint 0.33.1 and Rust 1.99.1 on `PATH`, run from the repository root.
 

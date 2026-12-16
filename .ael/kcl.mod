@@ -7,4 +7,4 @@ version = "0.1.0"
 ael = { path = ".gen/ael" }
 
 [ael]
-ignore = ["dist/**", ".specify/**", ".specify-self-verify/**", "eslint.config.js"]
+ignore = ["dist/**", ".specify/**", ".specify-self-verify/**", "target/**"]

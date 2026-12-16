@@ -32,3 +32,5 @@ _apalache-out/
 
 # Test reports read by `specify gate`
 reports/
+/target/
+/bin/specify-*

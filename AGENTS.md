@@ -75,31 +75,24 @@ Run `./specify discover`, `./specify status`, `./specify impact --base origin/ma
 `./specify drift` to review changes. Add `Implementation:` bindings for new production paths. Retire
 resolved historical debt with `./specify baseline --refresh`. Never expand the baseline. Keep
 command metadata, guide workflows and examples together. Regenerate the command reference with
-`node --import tsx src/cli/guidance-docs.ts --write`. After a version change run
-`./specify upgrade`, check `./specify doctor` and commit the reviewed installation changes. Run
-`bash scripts/eval-adoption.sh` and the fresh-agent trials in `docs/agent-evals.md` before a major
-release.
+`node scripts/commands.mjs --write`. After a version change run `./specify upgrade`, check
+`./specify doctor` and commit the reviewed installation changes. Run `bash scripts/eval-adoption.sh`
+and the fresh-agent trials in `docs/agent-evals.md` before a major release.
 
 ## Architecture and scope
 
 Specify is a spec-driven development gate for [OpenSpec](https://github.com/Fission-AI/OpenSpec).
 OpenSpec owns the spec format, change proposals, validation and browsing. Specify owns:
 
-- `src/formal/`: reading `Formal:` and `Verify:` lines under OpenSpec requirements (`openspec.ts`),
-  running Quint, Lean, LemmaScript, Verus and AEL (`quint.ts`, `lean.ts`, `verus.ts`, `ael.ts`,
-  `process.ts`), and the requirement → result report (`check.ts`, `report.ts`).
-- The gate (`gate.ts`): one verdict over the checks, the coverage policy (`policy.ts`, `config.ts`),
-  test reports for `Verify:` lines (`verify.ts`), and the drift lock (`lock.ts`, `git.ts`).
-  `trace.ts` extracts counterexamples and exports ITF traces.
-- `src/init/` and `src/cli/commands/init.ts`: `specify init` runs `openspec init`, creates `formal/`
-  and its policy file, manages one AGENTS.md region, and installs the Claude Code Stop hook and a
-  pre-push hook (`hooks.ts`).
+- `src/main.rs`, `src/commands.json` and `src/guide.rs` provide command dispatch and guidance.
+- `src/spec.rs` reads directives, `src/checks.rs` evaluates the gate, and `src/checks/` runs
+  verifiers and handles evidence, caching, locks and reporting.
+- `src/actions/` implements setup, upgrades, design, comparisons and finite evidence checks.
+- `src/workflow/` handles adoption, discovery, Git drift, investigation and capture.
 
-Each result covers the checked model, theorem, executable Rust or TypeScript contracts or declared
-architecture. When changing `src/formal/verdict.rs` regenerate the embedded module with
-`scripts/build-verdict.sh`. CI verifies the bytes against the source. Review the mapping from prose
-and the integration separately. Specify reads the test reports a project's own test run wrote; it
-does not run application tests.
+The CLI compiles `src/formal/verdict.rs` directly. The refinement harness builds a native library
+from the same source. Review the mapping from prose and the integration separately. Specify reads
+the test reports a project's own test run wrote. It does not run application tests.
 
 Specify's own requirements live in `openspec/specs/`. Update them whenever supported behavior
 changes, record explicit user decisions with their exact wording in `product-direction`, and run
@@ -107,10 +100,10 @@ changes, record explicit user decisions with their exact wording in `product-dir
 removed in 0.8.
 
 This repository gates itself under the `strict` policy. Its models are in `formal/` (`Overlay.qnt`,
-`Verdict.qnt`, `ManagedRegion.qnt`), each with a before model, and `src/formal/conformance.test.ts`
-replays the traces in `formal/traces/` against the code. After changing a model run
-`./specify trace export`, and after changing links or properties run `./specify lock`; commit both.
-CI runs the gate on the repository root and on `examples/counter`.
+`Verdict.qnt`, `ManagedRegion.qnt`), each with a before model, and `src/tests.rs` replays the traces
+in `formal/traces/` against the code. After changing a model run `./specify trace export`, and after
+changing links or properties run `./specify lock`; commit both. CI runs the gate on the repository
+root and on `examples/counter`.
 
 <!-- specify:begin:formal-workflow -->
 

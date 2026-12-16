@@ -13,8 +13,8 @@ executions.
 conditional values and equalities with sample counts, and keep candidates advisory.
 
 - Formal: none (inference over finite observations)
-- Implementation: src/formal/observations.ts
-- Test-source: src/formal/observations.test.ts
+- Implementation: src/actions/observations.rs
+- Test-source: src/actions/tests.rs
 - Verify: test observations/Candidate discovery
 
 #### Scenario: Repetition
@@ -30,8 +30,8 @@ forbidden outcomes and broken trace continuity SHALL fail the check. The result 
 observed sample.
 
 - Formal: none (finite evidence check)
-- Implementation: src/formal/observations.ts
-- Test-source: src/formal/observations.test.ts
+- Implementation: src/actions/observations.rs
+- Test-source: src/actions/tests.rs
 - Verify: test observations/Observed conformance
 
 #### Scenario: Broken transition
@@ -44,5 +44,5 @@ observed sample.
 - **WHEN** no event reaches a rule's premise
 - **THEN** the command reports an unwitnessed rule and exits nonzero
 
-- Implementation: src/cli/commands/observations.ts
+- Implementation: src/main.rs
 - Implementation: scripts/observe-exits.sh

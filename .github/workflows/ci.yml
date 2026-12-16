@@ -20,7 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
       - run: npm ci
       - name: Install tools for the shared checks
         run: |

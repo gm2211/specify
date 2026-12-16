@@ -1,0 +1,489 @@
+use crate::{actions, spec, workflow};
+use regex::Regex;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    fs,
+    path::{Path, PathBuf},
+    thread,
+    time::{Duration, Instant},
+};
+
+use crate::verdict;
+mod adapters;
+mod evidence;
+mod lock;
+mod report;
+mod runner;
+pub use evidence::*;
+pub use lock::*;
+pub use runner::process;
+fn s(v: &Value) -> &str {
+    v.as_str().unwrap_or("")
+}
+fn arr(v: &Value) -> &[Value] {
+    v.as_array().map(Vec::as_slice).unwrap_or_default()
+}
+fn re(r: &str) -> Regex {
+    Regex::new(r).unwrap()
+}
+fn read(p: impl AsRef<Path>) -> Result<String, String> {
+    fs::read_to_string(p.as_ref()).map_err(|e| format!("{}: {e}", p.as_ref().display()))
+}
+fn parse(t: &str) -> Result<Value, String> {
+    serde_json::from_str(t).map_err(|e| e.to_string())
+}
+fn sha(t: impl AsRef<[u8]>) -> String {
+    format!("{:x}", Sha256::digest(t))
+}
+fn opt<'a>(o: &'a Value, key: &str, default: &'a str) -> &'a str {
+    o[key].as_str().unwrap_or(default)
+}
+fn integer(o: &Value, k: &str, fallback: u64, max: u64) -> Result<u64, String> {
+    if o.get(k).is_none() {
+        return Ok(fallback);
+    }
+    let t = s(&o[k]);
+    t.parse::<u64>()
+        .ok()
+        .filter(|i| t.bytes().all(|b| b.is_ascii_digit()) && *i >= 1 && *i <= max)
+        .ok_or_else(|| format!("--{k} must be an integer between 1 and {max}"))
+}
+fn own<'a>(v: &'a Value, id: &'a Value) -> impl Iterator<Item = &'a Value> {
+    arr(v).iter().filter(move |x| x["requirementId"] == *id)
+}
+fn subset(v: &Value, keys: &[&str]) -> Value {
+    Value::Object(
+        keys.iter()
+            .filter_map(|&k| v.get(k).map(|x| (k.into(), x.clone())))
+            .collect(),
+    )
+}
+fn files(dir: &Path, skip: &[&str]) -> Result<Vec<PathBuf>, String> {
+    let mut out = vec![];
+    for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
+        let e = entry.map_err(|e| e.to_string())?;
+        let t = e.file_type().map_err(|e| e.to_string())?;
+        if t.is_file() {
+            out.push(e.path())
+        } else if t.is_dir() && !skip.contains(&e.file_name().to_string_lossy().as_ref()) {
+            out.extend(files(&e.path(), skip)?)
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+const CONFIG: &str = "formal/specify.json";
+const LOCK: &str = "formal/specify.lock";
+pub use crate::common::config;
+pub fn policy(scan: &Value) -> Vec<Value> {
+    let mut out = vec![];
+    for id in arr(&scan["requirementIds"]) {
+        let mut add = |rule: &str, message: &str| {
+            out.push(json!({"rule":rule,"requirementId":id,"message":message}))
+        };
+        let mut refs = own(&scan["references"], id).peekable();
+        let waived = own(&scan["waivers"], id).next().is_some();
+        if refs.peek().is_none() {
+            if !waived {
+                add(
+                    "unlinked",
+                    "no Formal link and no waiver; add a link or \"Formal: none (reason)\"",
+                )
+            }
+            continue;
+        }
+        if waived {
+            add(
+                "waived-with-links",
+                "has both a waiver and Formal links; remove one",
+            )
+        }
+        let checks: Vec<_> = refs.filter_map(|r| r.get("check")).collect();
+        let mut seen = HashSet::new();
+        for c in &checks {
+            let p = s(&c["property"]);
+            if c["tool"] == "quint"
+                && c["expect"] == "holds"
+                && seen.insert(p)
+                && !checks
+                    .iter()
+                    .any(|v| v["tool"] == "quint" && v["property"] == p && v["expect"] == "fails")
+            {
+                add(
+                    "no-before",
+                    &format!(
+                        "{p} has no expect=fails link, so nothing shows it can fail; link a before model or mutation"
+                    ),
+                )
+            }
+        }
+        if !checks.is_empty() && own(&scan["verifies"], id).next().is_none() {
+            add(
+                "no-verify",
+                "no Verify line ties its checks to a test; add \"Verify: test <test name>\"",
+            )
+        }
+    }
+    out
+}
+fn serialize(v: &Value) -> String {
+    serde_json::to_string_pretty(v).unwrap() + "\n"
+}
+fn from_change(v: &Value) -> bool {
+    s(&v["source"]["file"]).starts_with("openspec/changes/")
+}
+fn filtered(v: &Value, opts: &Value) -> bool {
+    opts["tool"].is_null() || v["check"].is_null() || v["check"]["tool"] == opts["tool"]
+}
+fn scope(results: &[Value]) -> &'static str {
+    if results
+        .iter()
+        .any(|v| matches!(s(&v["check"]["tool"]), "verus" | "ael" | "lemmascript"))
+    {
+        "linked-checks-only"
+    } else {
+        "formal-models-only"
+    }
+}
+pub fn run(cmd: &str, root: &Path, opts: &Value) -> Result<(Value, i32), String> {
+    use std::io::{IsTerminal, stdin};
+    if let Some(t) = opts["tool"].as_str()
+        && !matches!(t, "quint" | "lean" | "verus" | "lemmascript" | "ael")
+    {
+        return Err("--tool must be one of quint, lean, lemmascript, verus, ael".into());
+    }
+    if let Some(t) = opts["policy"].as_str()
+        && !matches!(t, "strict" | "warn" | "incremental")
+    {
+        return Err("--policy must be strict, incremental or warn".into());
+    }
+    let hook = opt(opts, "hook", "");
+    if !matches!(hook, "" | "stop" | "pre-push") {
+        return Err("--hook must be stop or pre-push".into());
+    }
+    if !re(r"^[\w./@^~-]+$").is_match(opt(opts, "base", "HEAD")) {
+        return Err("--base must be a git ref".into());
+    }
+    if hook == "stop"
+        && !stdin().is_terminal()
+        && serde_json::from_reader::<_, Value>(stdin()).is_ok_and(|v| v["stop_hook_active"] == true)
+    {
+        return Ok((Value::Null, 0));
+    }
+    let ms = integer(opts, "timeout-ms", 60000, 600000)?;
+    let jobs = integer(opts, "jobs", 1, 64)? as usize;
+    if cmd == "receipt" {
+        let cfg = config(root)?;
+        if cfg["receipt"].is_null() {
+            return Err("Configure receipt in formal/specify.json first".into());
+        }
+        bound(root, CONFIG)?;
+        return Ok((snapshot(root, arr(&cfg["testReports"]))?, 0));
+    }
+    let scan = if let Some(change) = opts["change"].as_str() {
+        spec::overlay(root, change)?
+    } else {
+        spec::parse(root)?
+    };
+    let summary = match cmd {
+        "trace export" => return adapters::export(root, opts, &scan),
+        "lock" => {
+            let v = build_lock(root, &scan)?;
+            let file = root.join(LOCK);
+            let text = serialize(&v);
+            let changed = read(&file).ok().as_ref() != Some(&text);
+            if changed {
+                fs::create_dir_all(file.parent().unwrap())
+                    .and_then(|_| fs::write(&file, text))
+                    .map_err(|e| e.to_string())?
+            }
+            return Ok((
+                json!({"file":file,"requirements":v["requirements"].as_object().unwrap().len(),"changed":changed}),
+                0,
+            ));
+        }
+        "gate" => gate(root, opts, &scan, ms, jobs)?,
+        "formal check" => {
+            let refs = arr(&scan["references"])
+                .iter()
+                .filter(|r| filtered(r, opts))
+                .cloned()
+                .collect::<Vec<_>>();
+            let results = runner::execute(root, opts, &refs, &HashSet::new(), ms, 1, false);
+            let flags = results.iter().map(|r| r["ok"] == true).collect::<Vec<_>>();
+            let ok = flags.iter().filter(|&&v| v).count();
+            let unlinked = arr(&scan["requirementIds"])
+                .iter()
+                .filter(|id| {
+                    ["references", "waivers"]
+                        .iter()
+                        .all(|&k| own(&scan[k], id).next().is_none())
+                })
+                .collect::<Vec<_>>();
+            json!({"valid":verdict::valid(&flags),"scope":scope(&results),"root":root,"results":results,"unlinkedRequirementIds":unlinked,"waivers":scan["waivers"],"totals":{"checks":results.len(),"ok":ok,"notOk":results.len()-ok}})
+        }
+        _ => return Err(format!("Unknown command: {cmd}")),
+    };
+    let code = (summary["valid"] != true) as i32;
+    if !hook.is_empty() {
+        if code != 0 {
+            eprintln!(
+                "{}\n\nFix the failures above, then finish. Do not weaken a property, flip expect, or remove a link to pass.",
+                report::format(&summary)
+            )
+        }
+        return Ok((Value::Null, if hook == "stop" { 2 * code } else { code }));
+    }
+    if matches!(s(&opts["format"]), "text" | "markdown") && opts["fields"].is_null() {
+        return Ok((json!(report::format(&summary)), code));
+    }
+    Ok((summary, code))
+}
+fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result<Value, String> {
+    let cfg = config(root)?;
+    let mode = opt(opts, "policy", s(&cfg["policy"]));
+    let strict = mode != "warn";
+    let incremental = mode == "incremental";
+    let base = opt(opts, "base", "HEAD");
+    let changed = workflow::changed(root, base);
+    if changed.is_none() {
+        if workflow::revision(root, base).is_some() {
+            return Err("Cannot enumerate changed files".into());
+        }
+        if opts["base"].is_string() {
+            return Err(format!("Cannot resolve Git base {base}"));
+        }
+    }
+    let skip = opts["skip-verify"] == true;
+    let mut pending = arr(&scan["references"]).to_vec();
+    let mut findings = policy(scan);
+    let mut sections = arr(&scan["requirements"]).to_vec();
+    let mut links = arr(&scan["verifies"]).to_vec();
+    for change in spec::changes(root) {
+        let overlay = spec::overlay(root, &change)?;
+        for r in arr(&overlay["references"])
+            .iter()
+            .filter(|x| from_change(x))
+        {
+            let mut r = r.clone();
+            r["change"] = json!(change);
+            pending.push(r)
+        }
+        for (k, dest) in [("requirements", &mut sections), ("verifies", &mut links)] {
+            dest.extend(arr(&overlay[k]).iter().filter(|x| from_change(x)).cloned())
+        }
+        let known: HashSet<_> = findings
+            .iter()
+            .map(|v| (v["rule"].clone(), v["requirementId"].clone()))
+            .collect();
+        for mut f in policy(&overlay) {
+            if incremental && own(&overlay["requirements"], &f["requirementId"]).any(from_change)
+                || !known.contains(&(f["rule"].clone(), f["requirementId"].clone()))
+            {
+                f["change"] = json!(change);
+                findings.push(f)
+            }
+        }
+    }
+    let touched = |file: &str| {
+        changed.as_ref().is_none_or(|set| {
+            set.contains(file)
+                || root.join(file).canonicalize().ok().is_some_and(|p| {
+                    p.strip_prefix(root)
+                        .is_ok_and(|rel| set.contains(rel.to_string_lossy().as_ref()))
+                })
+        })
+    };
+    let mut affected = HashSet::new();
+    let mut deps = HashSet::new();
+    for r in &sections {
+        let id = s(&r["requirementId"]);
+        for b in arr(&r["bindings"]) {
+            if touched(s(&b["file"])) {
+                affected.insert(id);
+            }
+            if b["kind"] == "Dependency" {
+                deps.insert(id.to_string());
+            }
+        }
+    }
+    let selected: Vec<_> = pending
+        .iter()
+        .filter(|r| {
+            opts["changed"] != true
+                || matches!(s(&r["check"]["tool"]), "ael" | "verus" | "lemmascript")
+                || r["check"]["challenge"].is_string()
+                || affected.contains(s(&r["requirementId"]))
+                || touched(s(&r["source"]["file"]))
+                || touched(s(&r["check"]["file"]))
+        })
+        .collect();
+    let refs = selected
+        .iter()
+        .copied()
+        .filter(|r| filtered(r, opts))
+        .cloned()
+        .collect::<Vec<_>>();
+    let results = runner::execute(root, opts, &refs, &deps, ms, jobs, true);
+    let reports = opts["test-report"]
+        .as_str()
+        .map(|t| json!(t.split(',').filter(|x| !x.is_empty()).collect::<Vec<_>>()))
+        .unwrap_or_else(|| cfg["testReports"].clone());
+    let verify = verify(root, &links, arr(&reports));
+    let current = build_lock(root, scan)?;
+    let path = root.join(LOCK);
+    let mut status = if !path.exists() {
+        if current["requirements"] == json!({}) {
+            "ok"
+        } else {
+            "missing"
+        }
+    } else if read(path)? != serialize(&current) {
+        "stale"
+    } else {
+        "ok"
+    };
+    let mut weakenings = vec![];
+    if let Some(files) = &changed
+        && let Some(old) = workflow::file_at(root, base, LOCK)
+    {
+        match parse(&old) {
+            Ok(v)
+                if v["requirements"].is_object()
+                    && (v["version"] == 1 || v["version"] == 2 && v["review"].is_object()) =>
+            {
+                weakenings = diff_locks(&v, &current, &workflow::covered(root, files))
+            }
+            _ => status = "invalid",
+        }
+    }
+    let extra = sections
+        .iter()
+        .skip(arr(&scan["requirements"]).len())
+        .filter(|r| {
+            !findings
+                .iter()
+                .any(|f| f["change"].is_string() && f["requirementId"] == r["requirementId"])
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    let baseline = workflow::assess_baseline(root, scan, base, incremental, &extra);
+    let list = |k: &str| {
+        arr(&baseline[k])
+            .iter()
+            .map(|v| s(v).to_owned())
+            .collect::<Vec<_>>()
+    };
+    let mut failures = list("errors");
+    let mut warnings = list("warnings");
+    macro_rules! problem {
+        ($msg:expr) => {
+            if strict {
+                failures.push($msg)
+            } else {
+                warnings.push($msg)
+            }
+        };
+    }
+    let mut evidence = bindings(root, &sections, skip);
+    if !skip && cfg["receipt"].is_string() {
+        let problem = check_receipt(root, arr(&reports));
+        evidence.push(json!({"requirementId":"project","kind":"receipt","scope":"declared-files","valid":problem.is_none(),"detail":problem.as_deref().unwrap_or(s(&cfg["receipt"]))}))
+    }
+    for e in &evidence {
+        if e["valid"] != true {
+            problem!(format!(
+                "{}: {} {}",
+                s(&e["requirementId"]),
+                s(&e["kind"]),
+                s(&e["detail"])
+            ))
+        }
+    }
+    for r in &results {
+        if r["ok"] == true {
+            continue;
+        }
+        let o = &r["outcome"];
+        let label = format!(
+            "{}: {}",
+            s(&r["requirementId"]),
+            opt(o, "message", s(&o["status"]))
+        );
+        if opts["hook"].is_string() && o["status"] == "unavailable" {
+            warnings.push(format!("{label} (not run here; CI runs it)"))
+        } else {
+            failures.push(label)
+        }
+    }
+    for f in &findings {
+        let id = &f["requirementId"];
+        let change = f["change"]
+            .as_str()
+            .map(|c| format!(" (change {c})"))
+            .unwrap_or_default();
+        let msg = format!("{}{change}: {}", s(id), s(&f["message"]));
+        if verdict::allow_coverage_gap(
+            incremental,
+            arr(&baseline["grandfathered"]).contains(id),
+            !change.is_empty(),
+        ) {
+            warnings.push(format!("Baseline gap: {msg}"))
+        } else {
+            problem!(msg)
+        }
+    }
+    for v in &verify {
+        if v["ok"] == true {
+            continue;
+        }
+        let label = format!(
+            "{}: {}",
+            s(&v["requirementId"]),
+            opt(v, "message", s(&v["status"]))
+        );
+        if verdict::verify_failure_blocks_gate(strict, v["status"] == "invalid", skip) {
+            failures.push(label)
+        } else if !skip {
+            warnings.push(label)
+        }
+    }
+    match status {
+        "missing" => problem!(format!(
+            "{LOCK} is missing; run \"specify lock\" and commit it"
+        )),
+        "stale" => problem!(format!(
+            "{LOCK} does not match the specs; run \"specify lock\" and commit it"
+        )),
+        "invalid" => problem!(format!("{LOCK} at {base} is not a readable lock")),
+        _ => (),
+    }
+    for w in &weakenings {
+        if w["covered"] != true {
+            problem!(format!(
+                "{}: {} without an OpenSpec change proposal ({})",
+                s(&w["requirementId"]),
+                s(&w["kind"]),
+                s(&w["detail"])
+            ))
+        }
+    }
+    let matrix = report::matrix(scan, &results, &verify);
+    let count = matrix.len();
+    if count > 0
+        && !incremental
+        && results.is_empty()
+        && arr(&scan["waivers"]).is_empty()
+        && pending.is_empty()
+    {
+        failures.push("No Formal lines or waivers found under any OpenSpec requirement".into())
+    }
+    let ok = results.iter().filter(|r| r["ok"] == true).count();
+    Ok(
+        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+    )
+}
+#[cfg(test)]
+mod tests;

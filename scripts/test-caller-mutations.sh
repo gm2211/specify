@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Native CI harness. Configure the inventory and outcomes in formal/mutations.json.
-# Run after npm test builds dist. This script modifies only a private package copy.
+# Build each mutant in a private copy of the native sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 report=${1:-reports/mutations.json}
@@ -9,15 +9,16 @@ mkdir -p "$(dirname "$report")"
 printf '%s\n' '{"version":1,"results":[]}' > "$report"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-archive=$(npm pack --cache "$scratch/npm-cache" --ignore-scripts --silent --pack-destination "$scratch")
-tar -xzf "$scratch/$archive" -C "$scratch"
+cp -R Cargo.toml Cargo.lock src skills "$scratch/"
+export CARGO_TARGET_DIR="$scratch/target"
+cargo build --locked --manifest-path "$scratch/Cargo.toml"
 node --input-type=module - "$scratch" "$report" <<'NODE'
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkMutations } from './dist/src/formal/mutants.js';
+import { execFileSync } from 'node:child_process';
 
 const [work, output] = process.argv.slice(2);
 const planFile = 'formal/mutations.json';
@@ -27,18 +28,15 @@ function digest(file) {
 }
 const planSha256 = digest(planFile);
 const inputs = Object.fromEntries(plan.inputs.map(file => [file, digest(file)]));
-const cli = join(work, 'package/dist/src/cli/index.js');
-const core = join(work, 'package/dist/src/formal/check.js');
-const command = join(work, 'package/dist/src/cli/commands/formal-check.js');
+const cli = join(work, 'target/debug/specify');
+const core = join(work, 'src/checks.rs');
 const edits = new Map([
-  ['misencode-unavailable', [core, 'unavailable: 4,', 'unavailable: 0,']],
-  ['ignore-match', [core,
-    'ok: matchesExpectation(outcome.status, ref.check.expect),',
-    'ok: (matchesExpectation(outcome.status, ref.check.expect), true),']],
-  ['ignore-valid-run', [core,
-    'valid: isValidRun(results.map((result) => result.ok)),',
-    'valid: (isValidRun(results.map((result) => result.ok)), true),']],
-  ['exit-on-count', [command, 'return report.valid ? 0 : 1;', 'return report.results.length ? 0 : 1;']],
+  ['misencode-unavailable', [join(work,'src/verdict.rs'), '"unavailable" => 4,', '"unavailable" => 0,']],
+  ['ignore-match', [join(work,'src/checks/runner.rs'),
+    'let ok = verdict::matches(s(&outcome["status"]), s(&c["expect"]));',
+    'let ok = true;']],
+  ['ignore-valid-run', [core, 'verdict::valid(&flags)', 'true']],
+  ['exit-on-count', [core, '(summary["valid"] != true) as i32', 'arr(&summary["results"]).is_empty() as i32']],
 ]);
 assert.deepEqual(plan.mutants.map(m => m.id).sort(), [...edits.keys()].sort());
 
@@ -59,8 +57,8 @@ for (const success of [true, false]) {
 }
 function run(kind) {
   assert.ok(['holds','fails','unavailable'].includes(kind));
-  const child = spawnSync(process.execPath,
-    [cli, 'formal', 'check', '--root', work, '--verus-bin', join(work,kind), '--format', 'json'],
+  const child = spawnSync(cli,
+    [ 'formal', 'check', '--root', work, '--verus-bin', join(work,kind), '--format', 'json'],
     { encoding: 'utf8', timeout: 15000 });
   assert.ifError(child.error);
   assert.ok(child.status === 0 || child.status === 1, 'Unexpected CLI exit for ' + kind);
@@ -81,16 +79,18 @@ const results = plan.mutants.map(({id, case:witness}) => {
   const [file, from, to] = edits.get(id);
   const original = readFileSync(file,'utf8');
   assert.equal(original.split(from).length,2,'Expected one mutation site for ' + id);
+  const build=()=>execFileSync('cargo',['build','--locked','--quiet'],{cwd:work});
+  build();
   const baseline=observe(witness);
   writeFileSync(file,original.replace(from,()=>to));
   try {
+    build();
     return {id, case:witness, baseline, mutant:observe(witness)};
   } finally {
     writeFileSync(file,original);
   }
 });
 writeFileSync(output, JSON.stringify({version:1,planSha256,inputs,results},null,2)+'\n');
-const summary = checkMutations('.',output,planFile);
-for (const result of summary.results) console.log(result.id, result.status);
-assert.ok(summary.valid,summary.message);
 NODE
+unset CARGO_TARGET_DIR
+./specify mutate --report "$report" --format text

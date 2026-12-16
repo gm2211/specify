@@ -15,7 +15,7 @@ The gate SHALL report a finding for every requirement that has neither a `Formal
 SHALL be an invalid line.
 
 - Formal: none (input/output behavior, covered by unit tests)
-- Implementation: src/formal/policy.ts
+- Implementation: src/checks.rs
 
 #### Scenario: Unlinked requirement under the strict policy
 
@@ -46,7 +46,7 @@ overridable with `--policy`. Incremental applies strict rules except for unchang
 findings. Policy, Verify and lock issues warn under `warn`. Failed checks and invalid lines SHALL
 fail under every policy.
 
-- Formal: lemmascript src/formal/policy-strictness.ts
+- Formal: verus src/formal/policy.rs
 - Verify: test Policy strictness puts invalid Verify links
 - Verify: test strict gate: closes on policy findings
 
@@ -60,9 +60,11 @@ fail under every policy.
 - **WHEN** requirements exist but none has a link or a waiver
 - **THEN** the gate fails under either policy
 
-- Implementation: src/formal/policy-strictness.ts
-- Implementation: src/formal/config.ts
-- Caller: src/formal/gate.ts
+- Implementation: src/formal/policy.rs
+- Implementation: src/checks.rs
+- Caller: src/checks.rs
+
+- Implementation: src/common.rs
 
 ### Requirement: Verify links read test reports
 
@@ -83,7 +85,7 @@ Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of th
 - **WHEN** no configured report file exists
 - **THEN** every `Verify:` link is reported as `no-report`
 
-- Implementation: src/formal/verify.ts
+- Implementation: src/checks/evidence.rs
 
 ### Requirement: Drift lock
 
@@ -93,7 +95,7 @@ whole Lean files (the approved file for comparisons), linked Rust and TypeScript
 recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 
 - Formal: none (input/output behavior, covered by unit tests)
-- Implementation: src/formal/lock.ts
+- Implementation: src/checks/lock.rs
 
 #### Scenario: Edit after a blank line
 
@@ -132,7 +134,7 @@ For Quint and Lean without a challenge, the gate SHALL reuse a passing check's s
 SHALL disable caching, and `--no-cache` SHALL bypass it.
 
 - Formal: none (input/output behavior, covered by unit tests)
-- Implementation: src/formal/cache.ts
+- Implementation: src/checks/runner.rs
 
 #### Scenario: Unchanged model
 
@@ -163,8 +165,8 @@ directory under `openspec/changes` except `archive`) and apply the policy to eac
 without a `--change` option.
 
 - Formal: none (input/output behavior, covered by unit tests)
-- Implementation: src/formal/gate.ts
-- Caller: src/cli/commands/gate.ts
+- Implementation: src/checks.rs
+- Caller: src/main.rs
 
 #### Scenario: Pending proposal
 
@@ -201,7 +203,7 @@ finish.
 - **WHEN** an agent tries to stop while a changed model's check fails
 - **THEN** the Stop hook exits 2 and the agent receives the report
 
-- Implementation: src/cli/commands/gate.ts
+- Implementation: src/main.rs
 
 ### Requirement: Counterexamples are shown
 
@@ -222,7 +224,7 @@ hold into `formal/traces/<module>/`, sampled with a fixed seed and without times
 conformance tests can replay them against the implementation and the files can be committed.
 
 - Formal: none (input/output behavior, covered by unit tests)
-- Implementation: src/formal/trace.ts
+- Implementation: src/checks/report.rs
 
 #### Scenario: Reproducible traces
 
@@ -243,9 +245,8 @@ identified separately from model checks.
 - **WHEN** a user runs `specify gate --format text`
 - **THEN** each requirement appears once with model, before-model and test columns
 
-- Implementation: src/formal/report.ts
-- Implementation: src/cli/output.ts
-- Implementation: src/cli/field-selector.ts
+- Implementation: src/checks/report.rs
+- Implementation: src/main.rs
 
 ### Requirement: Rust trace replay
 

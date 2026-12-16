@@ -1,4 +1,4 @@
-// The same source that scripts/build-verdict.sh compiles into the production WebAssembly.
+// The CLI and this harness compile the same native Rust source.
 #[allow(unexpected_cfgs)]
 #[path = "../../src/formal/verdict.rs"]
 mod verdict;

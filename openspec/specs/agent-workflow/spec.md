@@ -15,9 +15,9 @@ truncation.
 - Formal: none (filesystem inventory and advisory output)
 - Verify: test agent-workflow/Inspect a project before adoption
 - Verify: test discovery inventories
-- Implementation: src/formal/discovery.ts
-- Implementation: src/cli/commands/workflow.ts
-- Test-source: src/formal/discovery.test.ts
+- Implementation: src/workflow/inventory.rs
+- Implementation: src/main.rs
+- Test-source: src/workflow/tests.rs
 
 #### Scenario: Existing project
 
@@ -39,9 +39,9 @@ Status SHALL distinguish declared links from reported test outcomes.
 - Formal: none (OpenSpec rendering and report integration)
 - Verify: test agent-workflow/Capture a candidate and inspect native regression evidence
 - Verify: test agent-workflow/Capture a candidate with a falsifiable formal model
-- Implementation: src/formal/capture.ts
-- Implementation: src/formal/investigation.ts
-- Test-source: src/cli/workflow.test.ts
+- Implementation: src/workflow/finding.rs
+- Implementation: src/workflow/reports.rs
+- Test-source: src/workflow/tests.rs
 
 ### Requirement: Reject capture path escapes and collisions
 
@@ -64,8 +64,8 @@ untested hypotheses.
 
 - Formal: none (Git and test report integration)
 - Verify: test agent-workflow/Investigate Git drift for changed requirements
-- Implementation: src/formal/drift.ts
-- Test-source: src/formal/drift.test.ts
+- Implementation: src/workflow/reports.rs
+- Test-source: src/workflow/tests.rs
 
 #### Scenario: Branch review
 
@@ -85,9 +85,9 @@ without running tests, verifiers or a renderer.
 
 - Formal: none (advisory output and filesystem behavior)
 - Verify: test agent-workflow/Brief an agent for a walkthrough
-- Implementation: src/cli/commands/workflow.ts
-- Implementation: src/formal/walkthrough.ts
-- Test-source: src/cli/workflow.test.ts
+- Implementation: src/main.rs
+- Implementation: src/workflow/reports.rs
+- Test-source: src/workflow/tests.rs
 
 #### Scenario: No contracts yet
 

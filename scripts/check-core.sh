@@ -4,7 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 npm run quality
-scripts/build-verdict.sh --check
 dafny verify formal/Verdict.dfy
 mkdir -p reports
 SPECIFY_REAL_LEMMASCRIPT=1 npm test -- --test-reporter=spec --test-reporter-destination=stdout \
@@ -31,7 +30,7 @@ node scripts/check-demo.mjs
 ./specify guide discover --quiet
 ./specify discover --format text
 ./specify status --format text
-./specify impact --file src/formal/debt-policy.ts --format text
+./specify impact --file src/formal/policy.rs --format text
 ./specify drift --format text
 ./specify baseline --refresh --quiet
 git diff --exit-code -- formal/specify.baseline.json
