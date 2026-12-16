@@ -80,8 +80,8 @@ bash scripts/test-caller-mutations.sh reports/mutations.json
 ./specify mutate --format text
 ```
 
-The [native harness](../scripts/test-caller-mutations.sh) unpacks a private copy of the npm package
-and exercises its CLI as a subprocess. It changes the status encoding, discards each of two Wasm
+The [native harness](../scripts/test-caller-mutations.sh) builds a private copy of the Rust sources
+and exercises its CLI as a subprocess. It changes the status encoding, discards each of two Rust
 verdicts and replaces the exit decision with a check for any results. For each fault, it checks an
 ordinary success and a case that should fail. The [inventory](../formal/mutations.json) predicts the
 individual outcome, per-check decision, overall verdict and process exit status. Verifier protocol

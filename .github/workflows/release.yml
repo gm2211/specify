@@ -8,7 +8,22 @@ on:
 permissions:
   contents: write
 jobs:
+  native:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cargo build --locked --release --bin specify
+          cp target/release/specify "bin/specify-$(uname -s)-$(uname -m)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: bin/specify-*
   release:
+    needs: native
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +44,17 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.version.outputs.exists == 'false'
-        run: npm ci --ignore-scripts && npm pack
+        uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: bin
+      - if: steps.version.outputs.exists == 'false'
+        run: |
+          chmod +x bin/specify-*
+          mkdir -p dist/src/cli
+          cp bin/compat.mjs dist/src/cli/index.js
+          npm pack --ignore-scripts
       - name: Publish the release
         if: steps.version.outputs.exists == 'false'
         env:

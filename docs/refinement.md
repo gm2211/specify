@@ -69,9 +69,9 @@ bash scripts/test-refinement.sh
 
 The [reviewed contract](../formal/refinement.json) enumerates all ten status/expectation pairs and
 all fifteen Boolean lists of length zero through three. The [adapter](../scripts/test-refinement.sh)
-calls the compiled TypeScript wrappers that invoke the embedded Wasm. Changing the map for
-`unavailable` to the code for `holds` produces a counterexample on that specific pair. CI
-independently rebuilds the embedded Wasm from Rust and compares bytes.
+links the same Rust verdict module as the CLI. Changing the map for `unavailable` to the code for
+`holds` produces a counterexample on that specific pair. CI hashes the native library alongside its
+declared sources and transfers it with the evidence.
 
 Agreement covers the listed inputs on the declared build. File hashes detect stale inputs. They
 cannot establish that the harness executed honestly, that the case list represents the whole

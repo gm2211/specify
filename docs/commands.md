@@ -1,4 +1,4 @@
-<!-- Generated from CLI guidance. Run node --import tsx src/cli/guidance-docs.ts --write to refresh. -->
+<!-- Generated from CLI guidance. Run node scripts/commands.mjs --write to refresh. -->
 
 # Specify command reference
 

@@ -14,8 +14,8 @@ contradictory outcomes SHALL fail. Reports SHALL distinguish observed agreement 
 all possible inputs.
 
 - Formal: none (finite comparison of reports)
-- Implementation: src/formal/refinement.ts
-- Test-source: src/formal/refinement.test.ts
+- Implementation: src/actions/evidence.rs
+- Test-source: src/actions/tests.rs
 - Verify: test refinement/Finite case coverage
 
 #### Scenario: An omitted pair
@@ -34,8 +34,8 @@ Refinement evidence SHALL carry the SHA-256 of the reviewed contract and each de
 build artifact. Missing, stale or out-of-project inputs SHALL fail.
 
 - Formal: none (filesystem and report checks)
-- Implementation: src/formal/refinement.ts
-- Test-source: src/formal/refinement.test.ts
+- Implementation: src/actions/evidence.rs
+- Test-source: src/actions/tests.rs
 - Verify: test refinement/Evidence identity
 
 #### Scenario: Stale evidence
@@ -43,5 +43,8 @@ build artifact. Missing, stale or out-of-project inputs SHALL fail.
 - **WHEN** a caller or embedded module changes without regenerating the report
 - **THEN** the comparison fails even if the recorded outcomes still match
 
-- Implementation: src/cli/commands/refine.ts
+- Implementation: src/main.rs
 - Implementation: scripts/test-refinement.sh
+
+- Implementation: scripts/build-verdict.sh
+- Implementation: scripts/refinement.rs

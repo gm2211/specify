@@ -16,7 +16,7 @@ if (args.length && (args[0] !== '--agent' || !args[1])) {
   throw new Error('Usage: bash scripts/eval-adoption.sh [--agent PROGRAM [ARGS...]]');
 }
 const [, agent, ...options] = args;
-const cli = resolve('dist/src/cli/index.js');
+const cli = resolve('target/debug/specify');
 assert.ok(existsSync(cli), 'Build Specify with npm run build first.');
 const skill = readFileSync('skills/specify-sdd/SKILL.md', 'utf8');
 
@@ -74,7 +74,7 @@ function snapshot(dir) {
 }
 
 function specify(dir, command, expected = 0) {
-  const result = spawnSync(process.execPath, [cli, ...command], {cwd:dir, encoding:'utf8', timeout:15000});
+  const result = spawnSync(cli, command, {cwd:dir, encoding:'utf8', timeout:15000});
   assert.equal(result.status, expected, 'Unexpected status from specify ' + command.join(' '));
   return result.stdout;
 }

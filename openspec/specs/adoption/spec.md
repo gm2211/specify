@@ -12,8 +12,7 @@ Discovery SHALL report project and subsystem evidence, languages, gaps, partial 
 leads before setup. It SHALL identify inferred properties by source and leave user intent open.
 
 - Formal: none (filesystem and history heuristics)
-- Implementation: src/formal/inventory.ts
-- Implementation: src/formal/inventory-candidates.ts
+- Implementation: src/workflow/inventory.rs
 - Verify: test discovery ranks inferred properties and distinguishes evidence across subsystems
 
 #### Scenario: Several languages
@@ -27,11 +26,11 @@ Only unchanged, recorded coverage findings on main requirements MAY become warni
 incremental policy. Failed checks and failed or missing required tests SHALL still block a full
 gate.
 
-- Formal: lemmascript src/formal/debt-policy.ts
-- Implementation: src/formal/debt-policy.ts
-- Caller: src/formal/baseline.ts
-- Caller: src/formal/gate.ts
-- Test-source: src/cli/adoption.test.ts
+- Formal: verus src/formal/policy.rs
+- Implementation: src/formal/policy.rs
+- Caller: src/workflow/debt.rs
+- Caller: src/checks.rs
+- Test-source: src/workflow/tests.rs
 - Verify: test adoption/Incremental coverage
 
 #### Scenario: Edited obligation
@@ -45,9 +44,8 @@ A baseline SHALL fingerprint unbound sources and existing coverage gaps. A gate 
 expanded debt and require resolved debt to be retired. A refresh MUST NOT accept new gaps.
 
 - Formal: none (Git and filesystem comparisons)
-- Implementation: src/formal/baseline.ts
-- Implementation: src/formal/git.ts
-- Test-source: src/cli/adoption.test.ts
+- Implementation: src/workflow/debt.rs
+- Test-source: src/workflow/tests.rs
 - Verify: test adoption/Source budget
 
 #### Scenario: Regenerating debt
@@ -61,7 +59,7 @@ Initialization SHALL use strict policy for an empty project, incremental policy 
 and preserve a configured policy. New installations SHALL track a baseline and seed missing locks.
 
 - Formal: none (setup and migration)
-- Implementation: src/cli/commands/adoption.ts
+- Implementation: src/main.rs
 - Decision: openspec/specs/product-direction/spec.md
 - Verify: test adoption/Greenfield
 
@@ -77,9 +75,9 @@ sources and checks. Report changed and lost links, missing inputs, test outcomes
 limitations separately. Verification SHALL run the gate.
 
 - Formal: none (Git diff and report integration)
-- Implementation: src/formal/adoption.ts
-- Caller: src/cli/commands/adoption.ts
-- Test-source: src/cli/adoption.test.ts
+- Implementation: src/workflow/reports.rs
+- Caller: src/main.rs
+- Test-source: src/workflow/tests.rs
 - Verify: test adoption/Impact
 
 #### Scenario: Contradiction
@@ -94,10 +92,10 @@ Each CLI command and formal backend SHALL describe use, prerequisites, examples,
 limitations and failure recovery. CI SHALL check examples, portable instructions and generated docs.
 
 - Formal: none (CLI documentation tests)
-- Implementation: src/cli/commands-manifest.ts
-- Implementation: src/cli/guidance.ts
-- Implementation: src/cli/guidance-docs.ts
-- Implementation: src/cli/types.ts
+- Implementation: src/commands.json
+- Implementation: src/guide.rs
+- Implementation: scripts/commands.mjs
+- Implementation: src/main.rs
 - Verify: test the guide rejects stale options, commands and topics
 
 #### Scenario: New command
@@ -121,9 +119,7 @@ PRs.
 - **WHEN** a managed skill differs from both installed and target versions
 - **THEN** upgrading preserves the custom version and asks for manual migration
 
-- Implementation: src/init/installation.ts
-- Implementation: src/init/launcher.ts
-- Implementation: src/init/updater.ts
+- Implementation: src/actions/install.rs
 
 ### Requirement: Agent evaluations
 
@@ -132,7 +128,7 @@ trials SHALL score one behavior and distinguish implementation evidence from exp
 
 - Formal: none (fixture and agent evaluation)
 - Implementation: scripts/eval-adoption.sh
-- Test-source: src/cli/guidance.test.ts
+- Test-source: src/tests.rs
 - Verify: test guide topics work without a project and reject misspellings
 
 #### Scenario: Stale guidance

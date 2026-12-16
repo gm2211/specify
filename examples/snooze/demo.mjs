@@ -42,8 +42,8 @@ try {
   const report = join(dir, 'worker.tap');
   writeFileSync(report, tests.stdout);
   const gate = run(
-    process.execPath,
-    ['../../dist/src/cli/index.js', 'gate', '--test-report', report, '--timeout-ms', '180000'],
+    join(root, '../../target/debug/specify'),
+    ['gate', '--test-report', report, '--timeout-ms', '180000'],
     root,
   );
   const summary = JSON.parse(gate.stdout);

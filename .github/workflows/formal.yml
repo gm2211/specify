@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.3
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.13.4
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -59,7 +59,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.13.3
+        default: v0.13.4
       quint-version:
         type: string
         default: 0.33.1
@@ -120,16 +120,16 @@ jobs:
       - name: Install Specify
         env:
           REF: ${{ inputs.specify-ref }}
-        # Built from source and packed: npm cannot build git dependencies in a global install.
+        # Build the CLI and tool selector from the same revision.
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/specify-src"
           git init -q "$src"
           git -C "$src" fetch -q --depth 1 https://github.com/gm2211/specify.git "$REF"
           git -C "$src" checkout -q FETCH_HEAD
-          (cd "$src" && npm ci --ignore-scripts --no-audit && npm pack --silent --pack-destination "$RUNNER_TEMP")
-          npm install --global "$RUNNER_TEMP"/specify-*.tgz
-          specify --version
+          (cd "$src" && cargo build --locked --bin specify --example linked-tools)
+          "$src/target/debug/specify" --version
+          echo "$src/target/debug" >> "$GITHUB_PATH"
       - name: Select formal tools
         id: tools
         working-directory: ${{ inputs.root }}
@@ -140,10 +140,7 @@ jobs:
           tools="${TOOLS//[[:space:]]/}"
           filter=
           if [[ "$tools" == auto ]]; then
-            tools=$(node --input-type=module -e '
-              const { linkedTools } = await import(process.env.RUNNER_TEMP + "/specify-src/dist/src/formal/openspec.js");
-              console.log(linkedTools(process.cwd()).join(","));
-            ')
+            tools=$("$RUNNER_TEMP/specify-src/target/debug/examples/linked-tools")
           elif [[ ! "$tools" =~ ^(quint|lean|ael|verus|lemmascript)(,(quint|lean|ael|verus|lemmascript))*$ ]]; then
             echo "tools must be auto or a comma-separated list of quint, lean, ael, verus, lemmascript" >&2
             exit 1

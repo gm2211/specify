@@ -13,7 +13,7 @@ Init SHALL run `openspec init --tools <tools> .` (default `claude,codex`) in the
 and SHALL preserve existing specs. `--skip-openspec` skips this step.
 
 - Formal: none (file setup behavior, covered by unit tests)
-- Implementation: src/cli/commands/init.ts
+- Implementation: src/main.rs
 
 #### Scenario: New project
 
@@ -57,8 +57,12 @@ SHALL cover links, waivers, before models, `Verify:` lines, the gate and the loc
 - **WHEN** AGENTS.md contains a `spec-workflow` region from Specify 0.7
 - **THEN** that region is removed and surrounding text is kept
 
-- Implementation: src/init/agents.ts
-- Implementation: src/init/managed-regions.ts
+- Implementation: src/actions/install.rs
+- Implementation: src/actions/agents.md.in
+- Implementation: src/actions/launcher.sh.in
+- Implementation: src/actions/workflow.yml.in
+- Implementation: src/actions/updater.yml.in
+- Implementation: bin/specify
 
 ### Requirement: Claude Code skill
 
@@ -107,7 +111,7 @@ the project is a git repository with no pre-push hook and no `core.hooksPath`, a
 or edit an existing hook.
 
 - Formal: none (file setup behavior, covered by unit tests)
-- Implementation: src/init/hooks.ts
+- Implementation: src/actions/install.rs
 
 #### Scenario: Project with its own hook
 

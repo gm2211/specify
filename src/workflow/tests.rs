@@ -1,0 +1,343 @@
+use super::reports::run;
+use super::*;
+use tempfile::TempDir;
+const RULE: &str = "openspec/specs/queue/spec.md";
+const LEGACY: &str = "### Requirement: Retry\n\nThe queue SHALL retry once.\n";
+const LINKS: &str =
+    "- Implementation: src/q.ts\n- Formal: none (native boundary)\n- Verify: test retry\n";
+fn put(root: &Path, f: &str, text: &str) {
+    let p = root.join(f);
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(p, text).unwrap()
+}
+fn save(root: &Path) {
+    git(root, &["init", "-q"]).unwrap();
+    git(root, &["add", "--all"]).unwrap();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "-qm",
+            "fix retry",
+        ],
+    )
+    .unwrap();
+}
+fn result(root: &Path, cmd: &str, o: Value) -> Value {
+    let (data, code) = run(cmd, root, &o).unwrap();
+    assert_eq!(code, 0, "{data}");
+    data
+}
+fn init(root: &Path) -> Value {
+    result(root, "start", json!({"tools":"none","skip-openspec":true}))
+}
+#[test]
+fn ranked_inventory() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(
+        root,
+        "services/store/app.rs",
+        "fn main() {\nassert!(true);\n}\n",
+    );
+    put(
+        root,
+        "services/store/Limit.lean",
+        "theorem limit : True := by trivial",
+    );
+    put(root, "services/api/index.ts", "if (n > 10) return false;");
+    put(
+        root,
+        "services/api/index.test.ts",
+        "test('hidden data', run);",
+    );
+    save(root);
+    let inv = inventory(root);
+    assert_eq!(inv["maturity"], "mixed");
+    assert!(
+        arr(&inv["subsystems"])
+            .iter()
+            .any(|x| x["path"] == "services/store" && x["maturity"] == "formal")
+    );
+    assert_eq!(inv["candidates"][0]["kind"], "fix");
+    assert!(
+        arr(&inv["candidates"])
+            .iter()
+            .all(|x| x["status"] == "inferred")
+    );
+    assert!(!inv.to_string().contains("hidden data"));
+}
+#[test]
+fn incremental_coverage() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}- Implementation: src/q.ts\n"));
+    put(root, "src/q.ts", "export default 1");
+    assert_eq!(init(root)["adoption"]["gaps"], 1);
+    let main = spec::parse(root).unwrap();
+    let assess = |extra: &[Value]| assess_baseline(root, &main, "HEAD", true, extra);
+    assert_eq!(assess(&[])["grandfathered"], json!(["queue/Retry"]));
+    put(root, "src/q.ts", "export default 2");
+    assert!(!arr(&assess(&[])["errors"]).is_empty());
+    assert!(baseline(root, true).is_err());
+    let proposal = spec::scan(&format!("{LEGACY}{LINKS}"), "queue", RULE);
+    assert_eq!(assess(arr(&proposal["requirements"]))["errors"], json!([]));
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    assert_eq!(baseline(root, true).unwrap()["findings"], json!({}));
+}
+#[test]
+fn source_budget() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/env.ts", "original");
+    put(root, "src/spec/parser.ts", "original");
+    put(root, "src/target/password.rb", "original");
+    let debt = baseline(root, false).unwrap();
+    assert_eq!(debt["sources"].as_object().unwrap().len(), 3);
+    save(root);
+    put(root, "src/env.ts", "edited");
+    assert!(baseline(root, true).unwrap_err().contains("src/env.ts"));
+    let mut fake = debt;
+    fake["sources"]["src/env.ts"] = json!(format!(
+        "{:x}",
+        <sha2::Sha256 as sha2::Digest>::digest("edited")
+    ));
+    put(root, BASELINE, &fake.to_string());
+    assert!(baseline(root, true).is_err());
+}
+#[test]
+fn greenfield() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    assert_eq!(result(root, "status", json!({}))["initialized"], false);
+    assert_eq!(init(root)["adoption"]["maturity"], "empty");
+    assert_eq!(checks::config(root).unwrap()["policy"], "strict");
+    put(root, "src/q.ts", "export default true");
+    assert!(baseline(root, true).is_err());
+    assert_eq!(init(root)["adoption"]["preserved"], true);
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    assert_eq!(baseline(root, true).unwrap()["sources"], json!({}));
+}
+#[test]
+fn adoption_impact() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    put(root, "src/q.ts", "export function retry() {}");
+    put(root, "src/main.ts", "import {retry} from './q.js';");
+    put(
+        root,
+        "queue.tap",
+        "TAP version 13\nnot ok 1 - retry\n1..1\n",
+    );
+    put(
+        root,
+        "formal/specify.json",
+        r#"{"testReports":["queue.tap"]}"#,
+    );
+    let report = result(root, "impact", json!({"file":"src/main.ts"}));
+    assert_eq!(report["affectedRequirements"], json!(["queue/Retry"]));
+    assert_eq!(report["requirements"][0]["observed"], "contradicted");
+    assert!(run("impact", root, &json!({"file":"../outside"})).is_err());
+}
+#[test]
+fn impact_detects() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    put(root, "src/q.ts", "original");
+    init(root);
+    save(root);
+    put(root, "src/q.ts", "edited");
+    put(root, "other.py", "unmapped");
+    let report = result(root, "impact", json!({"base":"HEAD"}));
+    assert_eq!(report["affected"][0]["tests"], json!(["retry"]));
+    assert_eq!(
+        report["affected"][0]["reasons"],
+        json!(["Implementation src/q.ts"])
+    );
+    assert_eq!(report["unmapped"], json!(["other.py"]));
+    put(
+        root,
+        RULE,
+        &format!("{LEGACY}- Formal: lean ./formal/Proof.lean Retry.ok\n"),
+    );
+    put(
+        root,
+        "formal/Proof.lean",
+        "theorem Retry.ok : True := trivial",
+    );
+    let impact = result(root, "impact", json!({"base":"HEAD"}));
+    assert!(vals(&impact["affected"][0]["reasons"]).contains(&"lean formal/Proof.lean"));
+}
+#[test]
+fn advisory_handoff() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    let opts = json!({"file":"proof.dfy","lemma":"Retry","requirement":"queue/Retry","lane":"breeze","semantics":"wp"});
+    put(root, "proof.dfy", "// lemma Retry()");
+    assert!(run("audit", root, &opts).is_err());
+    put(root, "proof.dfy", "lemma {:opaque} Retry() {}");
+    let report = result(root, "audit", opts);
+    assert_eq!(report["mode"], "advisory");
+    assert_eq!(report["claimcheck"]["mapping"][0]["lemmaName"], "Retry");
+    assert_eq!(report["codeProof"]["status"], "prepared");
+    assert!(s(&report["codeProof"]["prompt"]).contains("SHA-256"));
+    assert!(!root.join("claimcheck-mapping.json").exists());
+}
+#[test]
+fn inspect_project() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "runner.py", "assert n <= 3");
+    let report = result(root, "investigate", json!({}));
+    assert_eq!(report["requirements"], json!([]));
+    assert_eq!(
+        report["inventory"]["candidates"][0]["status"],
+        "unconfirmed"
+    );
+    assert_eq!(report["drift"]["status"], "unknown");
+    assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+}
+#[test]
+fn discovery_inventories() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(
+        root,
+        "tests/run.ts",
+        "test('password hidden', fn)\nassert(x)",
+    );
+    put(root, ".aws/private.ts", "assert(x)");
+    put(
+        root,
+        "formal/Rule.lean",
+        "theorem Valid : True := by trivial",
+    );
+    put(root, ".env.ts", "assert(x)");
+    let data = discover(root, &json!({"deep":true})).unwrap();
+    assert_eq!(arr(&data["files"]).len(), 2);
+    assert_eq!(data["candidates"][1]["evidence"], "[redacted test name]");
+    assert!(discover(root, &json!({"area":"../"})).is_err());
+    save(root);
+    fs::remove_file(root.join("tests/run.ts")).unwrap();
+    assert_eq!(
+        discover(root, &json!({"changed":true})).unwrap()["deleted"],
+        json!(["tests/run.ts"])
+    );
+}
+fn delivery(root: &Path) -> Value {
+    put(root, "delivery/send.go", "package delivery");
+    put(root, "delivery/send_test.go", "package delivery");
+    put(root, "openspec/specs/.gitkeep", "");
+    let mut data = finding::prompts()["template"].clone();
+    data["formal"] = json!(["none (native regression)"]);
+    data
+}
+#[test]
+fn capture_regression() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let data = delivery(root);
+    put(root, "finding.json", &data.to_string());
+    let preview = result(root, "capture", json!({"input":"finding.json"}));
+    assert!(!root.join(s(&preview["spec"])).exists());
+    let written = result(
+        root,
+        "capture",
+        json!({"input":"finding.json","write":true}),
+    );
+    assert_eq!(preview["delta"], written["delta"]);
+    put(
+        root,
+        "suite.tap",
+        "TAP version 13\nok 1 - TestRetryLimit\n1..1\n",
+    );
+    let status = result(
+        root,
+        "status",
+        json!({"change":data["change"],"test-report":"suite.tap"}),
+    );
+    assert_eq!(status["requirements"][0]["tests"][0]["ok"], true);
+}
+#[test]
+fn capture_model() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    delivery(root);
+    let mut data = finding::prompts()["template"].clone();
+    put(root, "formal/Retry.qnt", "module Retry {}");
+    put(root, "formal/Before.qnt", "module Before {}");
+    put(root, "finding.json", &data.to_string());
+    let o = json!({"input":"finding.json"});
+    assert_eq!(
+        result(root, "capture", o.clone())["requirementId"],
+        "delivery/Retry limit"
+    );
+    data["formal"][1] = json!("quint formal/Retry.qnt limit expect=fails");
+    put(root, "finding.json", &data.to_string());
+    assert!(
+        run("capture", root, &o)
+            .unwrap_err()
+            .contains("Opposite expectations")
+    );
+}
+#[test]
+fn capture_rejects_escapes() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let mut d = delivery(root);
+    let o = json!({"input":"finding.json","write":true});
+    d["implementation"] = json!(["../escape.go"]);
+    put(root, "finding.json", &d.to_string());
+    assert!(run("capture", root, &o).is_err());
+    assert!(!root.join("openspec/changes").exists());
+    d["implementation"] = json!(["delivery/send.go"]);
+    put(root, "finding.json", &d.to_string());
+    result(root, "capture", o.clone());
+    assert!(
+        run("capture", root, &o)
+            .unwrap_err()
+            .contains("already exists")
+    );
+}
+#[test]
+fn investigate_drift() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    put(root, "src/q.ts", "source");
+    save(root);
+    fs::remove_file(root.join("src/q.ts")).unwrap();
+    let report = result(root, "investigate", json!({"changed":true}));
+    assert_eq!(report["requirements"][0]["priority"], 2);
+    assert_eq!(report["drift"]["affectedIds"], json!(["queue/Retry"]));
+    put(root, RULE, LEGACY);
+    let drift = result(root, "drift", json!({}));
+    assert_eq!(drift["deltas"][0]["weakened"], true);
+}
+#[test]
+fn walkthrough_brief() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, RULE, &format!("{LEGACY}\n```\n```\n{LINKS}"));
+    save(root);
+    let report = result(root, "investigate", json!({"walkthrough":true}));
+    assert_eq!(report["properties"][0]["id"], "queue/Retry");
+    assert!(report["checkoutHead"].is_string());
+    fs::remove_file(root.join(RULE)).unwrap();
+    let report = result(root, "investigate", json!({"walkthrough":true}));
+    assert_eq!(
+        report["drift"]["projectRemovals"][0]["requirementId"],
+        "queue/Retry"
+    );
+}

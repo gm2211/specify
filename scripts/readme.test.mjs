@@ -11,9 +11,7 @@ const readme = read('README.md');
 const pkg = JSON.parse(read('package.json'));
 const workflow = parse(read('.github/workflows/formal.yml'));
 const inputs = workflow.on.workflow_call.inputs;
-const manifest = JSON.parse(
-  execFileSync(process.execPath, ['--import', 'tsx', 'src/cli/index.ts']),
-);
+const manifest = JSON.parse(execFileSync('./specify'));
 const spec = read('examples/snooze/openspec/specs/worker/spec.md');
 const normalize = (text) => text.trim().replaceAll(/\s+/g, ' ');
 

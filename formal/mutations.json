@@ -1,12 +1,12 @@
 {
   "version": 1,
   "inputs": [
-    "src/cli/index.ts",
-    "src/cli/commands/formal-check.ts",
-    "src/formal/check.ts",
+    "src/main.rs",
+    "src/checks.rs",
+    "src/checks/runner.rs",
+    "src/verdict.rs",
     "src/formal/verdict.rs",
-    "src/formal/verdict.generated.ts",
-    "src/formal/verus.ts",
+    "src/checks/adapters/proofs.rs",
     "scripts/test-caller-mutations.sh"
   ],
   "mutants": [
@@ -14,29 +14,69 @@
       "id": "misencode-unavailable",
       "requirement": "formal-check/Expected outcomes",
       "case": "unavailable",
-      "expected": { "outcome": "unavailable", "ok": false, "valid": false, "exit": 1 },
-      "violation": { "outcome": "unavailable", "ok": true, "valid": true, "exit": 0 }
+      "expected": {
+        "outcome": "unavailable",
+        "ok": false,
+        "valid": false,
+        "exit": 1
+      },
+      "violation": {
+        "outcome": "unavailable",
+        "ok": true,
+        "valid": true,
+        "exit": 0
+      }
     },
     {
       "id": "ignore-match",
       "requirement": "formal-check/Expected outcomes",
       "case": "fails",
-      "expected": { "outcome": "fails", "ok": false, "valid": false, "exit": 1 },
-      "violation": { "outcome": "fails", "ok": true, "valid": true, "exit": 0 }
+      "expected": {
+        "outcome": "fails",
+        "ok": false,
+        "valid": false,
+        "exit": 1
+      },
+      "violation": {
+        "outcome": "fails",
+        "ok": true,
+        "valid": true,
+        "exit": 0
+      }
     },
     {
       "id": "ignore-valid-run",
       "requirement": "formal-check/Report and exit status",
       "case": "fails",
-      "expected": { "outcome": "fails", "ok": false, "valid": false, "exit": 1 },
-      "violation": { "outcome": "fails", "ok": false, "valid": true, "exit": 0 }
+      "expected": {
+        "outcome": "fails",
+        "ok": false,
+        "valid": false,
+        "exit": 1
+      },
+      "violation": {
+        "outcome": "fails",
+        "ok": false,
+        "valid": true,
+        "exit": 0
+      }
     },
     {
       "id": "exit-on-count",
       "requirement": "formal-check/Report and exit status",
       "case": "fails",
-      "expected": { "outcome": "fails", "ok": false, "valid": false, "exit": 1 },
-      "violation": { "outcome": "fails", "ok": false, "valid": false, "exit": 0 }
+      "expected": {
+        "outcome": "fails",
+        "ok": false,
+        "valid": false,
+        "exit": 1
+      },
+      "violation": {
+        "outcome": "fails",
+        "ok": false,
+        "valid": false,
+        "exit": 0
+      }
     }
   ]
 }

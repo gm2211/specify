@@ -131,7 +131,6 @@ contents, workflows and pull request write access. Without that secret it leaves
 and merge upgrades normally.
 
 When changing Specify, update the command and backend metadata, guide and fixture expectations
-together. Regenerate [the reference](commands.md) with
-`node --import tsx src/cli/guidance-docs.ts --write`. Run `npm run quality`, `npm test` and the
-[self-evaluations](agent-evals.md). Check the shipped skill copies and metadata with
-`./specify doctor`.
+together. Regenerate [the reference](commands.md) with `node scripts/commands.mjs --write`. Run
+`npm run quality`, `npm test` and the [self-evaluations](agent-evals.md). Check the shipped skill
+copies and metadata with `./specify doctor`.

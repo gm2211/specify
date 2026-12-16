@@ -2,12 +2,14 @@
   "version": 1,
   "sources": [
     "openspec/specs/formal-check/spec.md",
-    "src/formal/check.ts",
+    "src/verdict.rs",
+    "src/formal/policy.rs",
+    "scripts/refinement.rs",
     "src/formal/verdict.rs",
     "scripts/build-verdict.sh",
     "scripts/test-refinement.sh"
   ],
-  "artifacts": ["src/formal/verdict.generated.ts"],
+  "artifacts": ["reports/libverdict.rlib"],
   "cases": [
     {
       "requirement": "formal-check/Expected outcomes",

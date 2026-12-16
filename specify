@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # specify — CLI entry point
 #
-# Auto-builds TypeScript if needed, then runs the CLI.
+# Builds Rust if needed, then runs the CLI.
 #
 #   ./specify --help
 #   ./specify init
@@ -21,28 +21,5 @@ resolve_path() {
 }
 
 SCRIPT_DIR="$(resolve_path "${BASH_SOURCE[0]}")"
-DIST="$SCRIPT_DIR/dist/src/cli/index.js"
-
-# Auto-install if node_modules is missing or incomplete
-if [ ! -d "$SCRIPT_DIR/node_modules/typescript" ]; then
-  echo "Installing dependencies..." >&2
-  npm install --prefix "$SCRIPT_DIR" --ignore-scripts 2>&1 | grep -v '^$' >&2
-fi
-
-# Auto-build if dist is missing or any source file is newer
-needs_build() {
-  [ ! -f "$DIST" ] && return 0
-  local newer
-  newer=$(find "$SCRIPT_DIR/src" -name '*.ts' -newer "$DIST" -print -quit 2>/dev/null)
-  [ -n "$newer" ]
-}
-
-if needs_build; then
-  echo "Building TypeScript..." >&2
-  # Use specify's own tsc, not whatever the caller's cwd resolves to.
-  # `npx tsc` from another project picks up the registry placeholder
-  # package whose only output is "this is not the tsc you are looking for".
-  npm --prefix "$SCRIPT_DIR" run build >&2
-fi
-
-exec node "$DIST" "$@"
+cargo build --quiet --locked --manifest-path "$SCRIPT_DIR/Cargo.toml" --bin specify --target-dir "$SCRIPT_DIR/target"
+exec "$SCRIPT_DIR/target/debug/specify" "$@"
