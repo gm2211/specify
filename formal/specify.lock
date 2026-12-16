@@ -28,6 +28,9 @@
     "ci-workflow/Lean projects": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "ci-workflow/Local and CI checks agree": {
+      "waived": "repository workflow integration tested with the local runner and GitHub Actions"
+    },
     "ci-workflow/Opt-in pull request comment": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -48,7 +51,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:cba2fac062cb6556"
+          "definition": "tree:8f460dafd28ff582"
         }
       ]
     },
@@ -269,6 +272,9 @@
     "product-direction/Proof review and conformance": {
       "waived": "product decision"
     },
+    "product-direction/README stays current": {
+      "waived": "Markdown consistency and presentation are checked by tests and visual review"
+    },
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
     },
@@ -385,6 +391,19 @@
       "bounds": [],
       "models": []
     },
+    "ci-workflow/Local and CI checks agree": {
+      "intent": "17a71de9b1ad21f7",
+      "tests": [
+        "ci-workflow/Local and CI checks agree",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "ci-workflow/Opt-in pull request comment": {
       "intent": "17cb2d5029bf42cf",
       "tests": [],
@@ -427,7 +446,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "8d356a0d2500e4dc",
+      "intent": "59a9fb8d21376368",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -462,7 +481,6 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Implementation src/formal/check.ts",
         "Implementation src/formal/check.ts",
         "Implementation src/formal/verdict.rs",
         "Test-source scripts/test-caller-mutations.sh",
@@ -532,6 +550,7 @@
     "formal-check/Quint backends": {
       "intent": "0aeea230a7cc4521",
       "tests": [
+        "Quint never falls back to a shared server",
         "TLC temporal checks",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
@@ -553,10 +572,7 @@
       ],
       "bindings": [
         "Implementation src/cli/commands/formal-check.ts",
-        "Implementation src/cli/commands/formal-check.ts",
         "Implementation src/cli/index.ts",
-        "Implementation src/cli/index.ts",
-        "Implementation src/formal/check.ts",
         "Implementation src/formal/check.ts",
         "Implementation src/formal/verdict.rs",
         "Test-source scripts/observe-exits.sh",
@@ -894,6 +910,19 @@
       "intent": "bdf6913d17636187",
       "tests": [],
       "bindings": [],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/README stays current": {
+      "intent": "d1bf0a9a2a0ff2ad",
+      "tests": [
+        "product-direction/README stays current",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
       "bounds": [],
       "models": []
     },

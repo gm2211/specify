@@ -198,7 +198,7 @@ test('gate checks bound evidence in bold lists and reports malformed directives 
   const { root, write } = fixture();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const prose =
-    'Evidence: introduction\n' +
+    'Evidence: introduction\n- Dependency: Redis 7\n' +
     heading +
     'Dependency: behavior described in prose.\n- Formal: none (native)\n';
   write(
@@ -208,7 +208,7 @@ test('gate checks bound evidence in bold lists and reports malformed directives 
   writeLock(root);
   const strict = await runGate({ root });
   assert.match(strict.failures.join(' '), /absent.json/);
-  assert.match(strict.failures.join(' '), /spec.md:6: invalid Dependency/);
+  assert.match(strict.failures.join(' '), /spec.md:7: invalid Dependency/);
   const warn = await runGate({ root, policy: 'warn' });
   assert.equal(warn.valid, true);
   assert.equal(warn.warnings.length, 2);

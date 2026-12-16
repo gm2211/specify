@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "requirements": {
+    "worker/Start a job": {
+      "links": [
+        {
+          "link": "quint formal/Worker.qnt startRule invariant tlc main=Before",
+          "expect": "fails",
+          "definition": "b031afc59752ab57"
+        },
+        {
+          "link": "quint formal/Worker.qnt startRule invariant tlc main=Worker",
+          "expect": "holds",
+          "definition": "b031afc59752ab57"
+        }
+      ]
+    }
+  },
+  "review": {
+    "worker/Start a job": {
+      "intent": "df2e0f71b19257af",
+      "tests": [
+        "report: reports/worker.tap",
+        "worker/Start a job"
+      ],
+      "bindings": [],
+      "bounds": [],
+      "models": [
+        "formal/Worker.qnt e4a0db6a8576cbc4924d75cb8f44a77dad1073136d7d37475c9b5e6576a8730e"
+      ]
+    }
+  }
+}

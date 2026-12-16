@@ -352,8 +352,10 @@ jobs:
 ## Tools
 
 Install the tools yourself; Specify does not download them. TLC and Apalache need Java 17 or newer.
-Quint may download Apalache or TLC jars on first use. Apalache may bind a temporary server; run
-checks only on trusted models and in an environment whose network exposure is acceptable.
+Quint may download Apalache or TLC jars on first use. Both backends use Apalache, including
+compilation to TLA+ for TLC. Specify requests a fresh local server port for each verification.
+Apalache may bind a temporary server; run checks only on trusted models and in an environment whose
+network exposure is acceptable.
 
 Lean checks compile the named file and inspect the theorem's transitive axioms. `propext`,
 `Classical.choice` and `Quot.sound` are accepted; `sorry` and custom axioms fail.

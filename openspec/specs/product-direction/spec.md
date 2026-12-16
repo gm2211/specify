@@ -157,6 +157,32 @@ Source (2026-12-16)
 
 > do this - test against argos repo (or grove, whichever easiest)
 
+### Requirement: README stays current
+
+Specify SHALL lint README commands, options, release pins, local links, example contracts,
+screenshot alternatives and reading length. Reviewers SHALL check the rendered page and the meaning
+of the claims when changing user-visible behavior.
+
+- Formal: none (Markdown consistency and presentation are checked by tests and visual review)
+- Verify: test product-direction/README stays current
+
+#### Scenario: The example changes
+
+- **WHEN** a reviewed row or formal link differs from the README, or the demo output no longer
+  matches the reviewed screenshots' transcripts
+- **THEN** repository checks fail until the example and its documentation agree
+
+#### Scenario: A new command ships
+
+- **WHEN** the public manifest gains a command with no mention in the README
+- **THEN** README lint reports the missing command
+
+#### Scenario: Source of the decision
+
+- **WHEN** a reader asks why these checks exist
+- **THEN** the record is the request of 2026-12-16, "this should turn into a linter / requirement
+  itself: as we update specify, the readme should match (and be easy to the eye)"
+
 ### Requirement: Check production behavior
 
 Specify SHALL help teams discover candidate properties, review them against intent and check the

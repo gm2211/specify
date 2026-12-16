@@ -231,28 +231,19 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
     // Only list items are directives. Leave prose and removal rationales untouched.
-    if (!removedSection && item !== line.trim()) {
+    if (section && !removedSection && item !== line.trim()) {
       let binding: Binding | undefined;
       try {
         binding = parseBinding(item, source);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (section) {
-          section.bindingErrors ??= [];
-          section.bindingErrors.push(message);
-        } else references.push({ requirementId: capability + '/(none)', source, error: message });
+        section.bindingErrors ??= [];
+        section.bindingErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
       if (binding) {
-        if (section) {
-          section.bindings ??= [];
+        section.bindings ??= [];
+        if (!section.bindings.some((b) => JSON.stringify(b) === JSON.stringify(binding)))
           section.bindings.push(binding);
-        } else
-          references.push({
-            requirementId: capability + '/(none)',
-            source,
-            error: 'Binding outside a requirement',
-          });
         continue;
       }
     }

@@ -21,6 +21,9 @@ export type ImpactKind =
   | 'implementation-file-changed'
   | 'test-file-link-changed'
   | 'test-file-changed'
+  | 'evidence-link-changed'
+  | 'evidence-file-changed'
+  | 'evidence-invalid'
   | 'linked-path-missing'
   | 'linked-path-invalid';
 
@@ -44,7 +47,11 @@ export interface Impact {
   unmappedFiles: string[];
 }
 
-type FileChange = 'formal-file-changed' | 'implementation-file-changed' | 'test-file-changed';
+type FileChange =
+  | 'evidence-file-changed'
+  | 'formal-file-changed'
+  | 'implementation-file-changed'
+  | 'test-file-changed';
 
 interface FileLink {
   file?: string;
@@ -59,6 +66,8 @@ interface Requirement {
   verify: string[];
   implementation: string[];
   tests: string[];
+  evidence: string[];
+  invalidEvidence: boolean;
   invalidFormal: boolean;
   invalidVerify: boolean;
   links: FileLink[];
@@ -139,6 +148,12 @@ function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
     const formal = scan.references.filter((item) => matches(item));
     const verify = scan.verifies.filter((item) => matches(item));
     const content = requirementText(section);
+    const evidence = (section.bindings ?? []).filter(
+      (b) => b.kind === 'Dependency' || b.kind === 'Evidence',
+    );
+    const evidenceFiles = evidence.flatMap((b) =>
+      b.kind === 'Evidence' ? [b.file, b.report] : [b.file],
+    );
     const paths = formal.flatMap(({ check }) => {
       if (!check) return [];
       const files = [check.file];
@@ -160,10 +175,16 @@ function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
           .map(({ reason }) => JSON.stringify({ reason })),
       ].sort(),
       verify: verify.map(({ test, source }) => JSON.stringify(test ?? source.text)).sort(),
+      evidence: evidence.map((b) => JSON.stringify(b)).sort(),
+      invalidEvidence: !!section.bindingErrors?.length,
       invalidFormal: formal.some(({ error }) => !!error),
       invalidVerify: verify.some(({ error }) => !!error),
       links: [
         ...paths,
+        ...evidenceFiles.map((file) => ({
+          file: projectPath(file),
+          kind: 'evidence-file-changed' as const,
+        })),
         ...content.implementation.map((file) => ({
           file: projectPath(file),
           kind: 'implementation-file-changed' as const,
@@ -195,6 +216,8 @@ function compareRequirement(
   if (!before && after) add('requirement-added', after.file);
   if (!after && before) add('requirement-removed', before.file);
   if (before && after) {
+    if (JSON.stringify(before.evidence) !== JSON.stringify(after.evidence))
+      add('evidence-link-changed', after.file);
     if (before.text !== after.text) add('requirement-text-changed', after.file);
     if (JSON.stringify(before.formal) !== JSON.stringify(after.formal))
       add('formal-changed', after.file);
@@ -205,6 +228,7 @@ function compareRequirement(
     if (JSON.stringify(before.tests) !== JSON.stringify(after.tests))
       add('test-file-link-changed', after.file);
   }
+  if (after?.invalidEvidence) add('evidence-invalid', after.file, 'mismatch');
   if (after?.invalidFormal) add('formal-invalid', after.file, 'mismatch');
   if (after?.invalidVerify) add('verify-invalid', after.file, 'mismatch');
   if (after) {

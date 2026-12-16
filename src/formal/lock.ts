@@ -210,7 +210,7 @@ export function buildLock(root: string, scan: OpenSpecScan): Lock {
     review[id] = {
       intent: sha(JSON.stringify(sections.map((r) => squash(r.text)))),
       tests: tests.sort(),
-      bindings: bindings.sort(),
+      bindings: [...new Set(bindings)].sort(),
       bounds: bounds.sort(),
       models: [...models].sort(),
     };

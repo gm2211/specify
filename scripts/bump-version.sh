@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
-# bump-version.sh — Increment the patch version in package.json
-# Usage: scripts/bump-version.sh
-# Outputs the new version to stdout.
-
+# Keep the README install URL, workflow reference, and package metadata on the same patch.
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+node --input-type=module <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+const read = name => readFileSync(name, 'utf8');
+const pkg = JSON.parse(read('package.json'));
+const lock = JSON.parse(read('package-lock.json'));
+const current = pkg.version;
+const match = /^(\d+\.\d+\.)(\d+)$/.exec(current);
+if (!match) throw new Error('Expected a major.minor.patch version');
+const next = match[1] + (Number(match[2]) + 1);
+pkg.version = lock.version = lock.packages[''].version = next;
 
-PACKAGE_JSON="$(git rev-parse --show-toplevel)/package.json"
-
-# Read current version
-current=$(node -p "require('$PACKAGE_JSON').version")
-
-# Split into major.minor.patch
-IFS='.' read -r major minor patch <<< "$current"
-
-# Increment patch
-new_patch=$((patch + 1))
-new_version="${major}.${minor}.${new_patch}"
-
-# Write back using node to preserve formatting
-node -e "
-const fs = require('fs');
-const pkg = JSON.parse(fs.readFileSync('$PACKAGE_JSON', 'utf8'));
-pkg.version = '$new_version';
-fs.writeFileSync('$PACKAGE_JSON', JSON.stringify(pkg, null, 2) + '\n');
-"
-
-echo "$new_version"
+for (const name of ['README.md', 'docs/formal.md', '.github/workflows/formal.yml']) {
+  const text = read(name)
+    .replaceAll('/download/v' + current + '/specify-' + current + '.tgz', '/download/v' + next + '/specify-' + next + '.tgz')
+    .replaceAll('.yml@v' + current, '.yml@v' + next)
+    .replaceAll('default: v' + current + '\n', 'default: v' + next + '\n')
+    .replaceAll('specify-ref: v' + current + ' ', 'specify-ref: v' + next + ' ');
+  writeFileSync(name, text);
+}
+writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+writeFileSync('package-lock.json', JSON.stringify(lock, null, 2) + '\n');
+console.log(next);
+JS

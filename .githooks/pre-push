@@ -15,11 +15,31 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 # installs them.
 "$REPO_ROOT/specify" gate --hook pre-push --changed --skip-verify </dev/null
 
-# Read push info from stdin
+# Lint the exact tree Git will publish. Uncommitted fixes and local-only images
+# must not make a broken commit pass when hosted CI is unavailable.
+lint_pushed_readme() (
+  local snapshot
+  snapshot=$(mktemp -d)
+  trap 'rm -rf "$snapshot"' EXIT
+  # Never execute another branch's unchecked scripts during a multi-ref push.
+  if [[ "$1" != "$(git rev-parse HEAD)" ]]; then
+    echo 'pre-push: Push this branch from its own checkout to verify its README.' >&2
+    exit 1
+  fi
+  mkdir "$snapshot/tree"
+  ln -s "$REPO_ROOT/node_modules" "$snapshot/node_modules"
+  git archive "$1" | tar -x -C "$snapshot/tree"
+  (cd "$snapshot/tree" && node --test scripts/readme.test.mjs)
+)
+
 while read -r local_ref local_sha remote_ref remote_sha; do
   # Skip delete pushes
   if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
     continue
+  fi
+
+  if [[ "$remote_ref" == refs/heads/* ]]; then
+    lint_pushed_readme "$local_sha" </dev/null
   fi
 
   # If remote_sha is all zeros, this is a new branch — no remote version to compare
@@ -42,14 +62,24 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$local_version" = "$remote_version" ]; then
     echo "pre-push: Version unchanged ($local_version). Auto-bumping patch..."
 
-    # Bump the version
+    # Git may pass the literal HEAD for "git push origin HEAD".
+    if [[ "$local_ref" == HEAD ]]; then
+      local_ref=$(git rev-parse --symbolic-full-name HEAD)
+    fi
+    # Never stage somebody else's edits or amend a branch other than the one being pushed.
+    if [[ "$(git symbolic-ref -q HEAD)" != "$local_ref" || "$(git rev-parse HEAD)" != "$local_sha" ]] ||
+       ! git diff --quiet HEAD || ! git diff --cached --quiet; then
+      echo 'pre-push: Bump the release pins explicitly before pushing from a dirty or different branch.' >&2
+      exit 1
+    fi
     new_version=$("$REPO_ROOT/scripts/bump-version.sh")
+    npm --prefix "$REPO_ROOT" run lint:readme </dev/null
+    git add -- package.json package-lock.json README.md docs/formal.md .github/workflows/formal.yml
+    git commit --amend --no-edit </dev/null
 
-    # Stage and amend the last commit
-    git add "$REPO_ROOT/package.json"
-    git commit --amend --no-edit
-
-    echo "pre-push: Version bumped to $new_version. Amended last commit."
+    # Git selected the old SHA before invoking this hook. Never publish that stale commit.
+    echo "pre-push: Updated release pins to $new_version. Push again to send the amended commit." >&2
+    exit 1
   else
     echo "pre-push: Version already bumped ($remote_version -> $local_version). No action needed."
   fi

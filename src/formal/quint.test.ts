@@ -114,6 +114,20 @@ test('TLC temporal checks pass --temporal and an allocated translation endpoint 
   ]);
 });
 
+test('Quint never falls back to a shared server if endpoint allocation fails', async () => {
+  const outcome = await checkQuint(tlc, '/p/formal/snooze.qnt', {
+    executable: 'quint',
+    cwd: '/p',
+    timeoutMs: 1_000,
+    allocatePort: async () => {
+      throw new Error('no local ports');
+    },
+    run: async () => assert.fail('unexpected fallback to the default endpoint'),
+  });
+  assert.equal(outcome.status, 'error');
+  assert.match(outcome.message ?? '', /no local ports/);
+});
+
 test('Apalache verification is bounded and pinned to an allocated loopback endpoint', async () => {
   let args: string[] = [];
   const ref: QuintFormalCheck = {

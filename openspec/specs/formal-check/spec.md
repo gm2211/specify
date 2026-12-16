@@ -72,7 +72,6 @@ expect failure.
 - **WHEN** the project records the behavior of the built caller
 - **THEN** reviewed cases match and each targeted fault changes the expected observation
 
-- Implementation: src/formal/check.ts
 - Test-source: scripts/test-refinement.sh
 - Test-source: scripts/test-caller-mutations.sh
 - Evidence: refine formal/refinement.json reports/refinement.json
@@ -129,6 +128,7 @@ proof.
 - **THEN** Specify requests an allocated local endpoint to avoid contention on the default port
 
 - Verify: test TLC temporal checks
+- Verify: test Quint never falls back to a shared server
 
 #### Scenario: Step bound on TLC
 
@@ -162,13 +162,10 @@ check matched its expectation.
 - **WHEN** the project records the behavior of the built caller
 - **THEN** reviewed cases match and each targeted fault changes the expected observation
 
-- Implementation: src/formal/check.ts
 - Test-source: scripts/test-refinement.sh
 - Test-source: scripts/test-caller-mutations.sh
 - Evidence: refine formal/refinement.json reports/refinement.json
 - Evidence: mutate formal/mutations.json reports/mutations.json
-- Implementation: src/cli/commands/formal-check.ts
-- Implementation: src/cli/index.ts
 - Test-source: scripts/observe-exits.sh
 - Evidence: conform formal/exit-rules.json reports/exit.jsonl
 
@@ -253,7 +250,8 @@ and zero errors. The result covers checked contracts only.
 
 `Formal: ael .ael` SHALL check the project with AEL in strict mode. Results SHALL identify
 architecture evidence separately from mathematical proofs. In Specify, the verification core and
-project setup SHALL be independent of each other and the CLI.
+project setup SHALL be independent of each other and the CLI. Repository check scripts SHALL have
+their own component.
 
 - Formal: ael .ael
 - Verify: test formal-check/Architecture checks

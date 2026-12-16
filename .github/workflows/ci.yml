@@ -16,42 +16,23 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Rebuild the embedded Rust verdict and compare bytes
-        run: |
-          rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
-          scripts/build-verdict.sh --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
       - run: npm ci
-      - run: npm run quality
-      - name: Install pinned tools for TypeScript regression tests
-        run: bash scripts/install-lemmascript.sh
-      - name: Verify the self-review lemma
-        run: dafny verify formal/Verdict.dfy
-      - name: Test (JUnit report for the gate's Verify lines)
-        env:
-          SPECIFY_REAL_LEMMASCRIPT: '1'
-        run: >-
-          mkdir -p reports && npm test -- --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=junit --test-reporter-destination=reports/junit.xml
-      - name: Replay Quint traces against native Rust and reject the faulty consumer
+      - name: Install tools for the shared checks
         run: |
+          bash scripts/install-lemmascript.sh
           npm install --prefix "$RUNNER_TEMP/replay" --ignore-scripts --no-audit @informalsystems/quint@0.33.1
-          export PATH="$RUNNER_TEMP/replay/node_modules/.bin:$PATH"
-          rustup run 1.99.1 bash scripts/test-quint-connect.sh reports/quint-connect.tap
-      - name: Capture caller behavior, compare finite cases and challenge the packaged CLI
-        run: |
-          bash scripts/observe-exits.sh
-          bash scripts/test-refinement.sh
-          bash scripts/test-caller-mutations.sh reports/mutations.json
-          ./specify receipt > reports/receipt.json
+          echo "$RUNNER_TEMP/replay/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: npm run check:core
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-reports
           path: reports/
-      - name: Validate OpenSpec specs
-        env:
-          OPENSPEC_TELEMETRY: '0'
-        run: npx --yes @fission-ai/openspec@1.16.0 validate --specs --strict
   # Specify gates itself with real tools and fresh results on every run.
   gate-self:
     needs: check
