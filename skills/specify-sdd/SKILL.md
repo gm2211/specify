@@ -20,5 +20,7 @@ commands named specify.
    proposing a change. Use `drift` to review changed paths. For offline HTML walkthroughs, run
    `investigate --walkthrough --deep` and follow the brief.
 4. Use the installed CLI's `guide` for current syntax and topics. Start with one behavior, write the
-   requirement first, and link evidence from the production path. Run the project's tests and
-   `gate`. Report proof scope, tests, assumptions and gaps separately. Preserve existing checks.
+   requirement first, and link evidence from the production path. Run native tests locally, refresh
+   configured receipts and run `gate --base <ref> --no-cache` against the target before pushing.
+   Quick hooks skip reports. Report proof scope, tests, assumptions and gaps separately. Preserve
+   existing checks.

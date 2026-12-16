@@ -12,6 +12,7 @@
     "format:write": "cargo fmt && prettier . --write",
     "quality": "npm run lint && npm run format && node scripts/commands.mjs --check && npm run lint:readme",
     "lint:readme": "node --test scripts/readme.test.mjs",
+    "pack:local": "bash scripts/pack-local.sh",
     "check:core": "bash scripts/check-core.sh",
     "check": "npm run check:core && node scripts/check-gates.mjs",
     "sonar": "sonar-scanner",

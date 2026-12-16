@@ -26,6 +26,8 @@ For positive Quint properties include a negative case with `expect=fails`.
 Distinguish observed results from hypothetical counterexamples. Run native tests to refresh reports.
 Regenerate configured receipts with `${command} receipt` after fresh runs.
 
-Run `${command} gate` before finishing. Review link changes before refreshing the lock.
+Before pushing or finishing, run `${command} gate --base <ref> --no-cache` locally with the
+target branch or commit. Quick hooks skip test reports. Do not assume CI will run.
+ Review link changes before refreshing the lock.
 Report proof scope, model checks, implementation tests and remaining gaps separately.
 Use `${command} doctor` to check installation drift.

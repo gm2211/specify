@@ -366,7 +366,7 @@
     {
       "name": "gate",
       "description": "One verdict: formal checks, coverage policy, Verify test results and the drift lock",
-      "when": "Before merging a change or enforcing requirements in CI.",
+      "when": "Before pushing locally and when enforcing requirements in CI.",
       "prerequisites": "Current linked artifacts, configured tools, fresh native reports and the review base for comparison.",
       "examples": ["specify gate --policy strict --no-cache"],
       "evidence": "One policy verdict over selected checks, expected outcomes, tests, native evidence, receipt and lock.",
@@ -1209,7 +1209,7 @@
         "Incremental policy accepts unchanged baseline gaps. New or changed gaps block. For an unbound production file, use `specify impact --file src/queue.py` to trace the behavior. Add `- Implementation: src/queue.py` to the relevant requirement, close its coverage gaps and exercise the actual change.",
         "Missing or failing Verify results and failed formal checks still block a full incremental gate. Check report paths and exact test names, rerun native tests and fix failures. The baseline cannot excuse them.",
         "Run `specify baseline --refresh` after resolving debt. Inspect and commit the reduction. If refresh rejects growth, fix each new gap and retry. Preserve the previous baseline for comparison.",
-        "Run the native suite and a full gate in CI. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
+        "Before pushing, run native tests locally, refresh configured receipts and run specify gate --base <ref> --no-cache. Quick hooks skip reports. CI is optional. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
         "For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`, preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the pinned launcher and rerun verification."
       ],
       "commands": ["status", "drift", "baseline", "gate", "doctor", "upgrade"]

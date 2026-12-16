@@ -55,8 +55,9 @@ the decision table, image contrast, captions and code wrapping. Report any remai
 ## Build & Test
 
 After `npm ci`, run `npm run check` locally before pushing, even when cloud CI is unavailable. Use
-`SPECIFY_BASE` for a fetched target other than `origin/main`. Keep core checks in the shared script
-and formal jobs in the CI workflow.
+`SPECIFY_BASE` for a fetched target other than `origin/main`. Keep local gate targets in
+`scripts/check-gates.mjs` and match them in CI. Quick hooks skip reports. Run the full check on the
+revision being pushed and review both gate tables under `reports/`.
 
 For live LemmaScript regressions, put `lsc` and `dafny` on PATH and set `SPECIFY_REAL_LEMMASCRIPT=1`
 before `npm test`. Run `npm ci`, `npm run quality`, and `npm test`. Build with `npm run build`. Run
@@ -135,8 +136,9 @@ a negative case with `expect=fails`. Distinguish observed results from hypotheti
 Run native tests to refresh reports. Regenerate configured receipts with `./specify receipt` after
 fresh runs.
 
-Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
-scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to
-check installation drift.
+Before pushing or finishing, run `./specify gate --base <ref> --no-cache` locally with the target
+branch or commit. Quick hooks skip test reports. Do not assume CI will run. Review link changes
+before refreshing the lock. Report proof scope, model checks, implementation tests and remaining
+gaps separately. Use `./specify doctor` to check installation drift.
 
 <!-- specify:end:formal-workflow -->

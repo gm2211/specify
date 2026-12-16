@@ -449,7 +449,9 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             opt(o, "message", s(&o["status"]))
         );
         if opts["hook"].is_string() && o["status"] == "unavailable" {
-            warnings.push(format!("{label} (not run here; CI runs it)"))
+            warnings.push(format!(
+                "{label} (install the tool and run the full gate locally)"
+            ))
         } else {
             failures.push(label)
         }

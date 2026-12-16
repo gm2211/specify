@@ -1,26 +1,40 @@
-// Local counterpart to the reusable formal jobs. Use the checked-out CLI and fresh local reports.
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-const defaults = parse(readFileSync('.github/workflows/formal.yml', 'utf8')).on.workflow_call
-  .inputs;
-const { jobs } = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
-const base = process.env.SPECIFY_BASE || 'origin/main';
-execFileSync('git', ['rev-parse', '--verify', '--end-of-options', base + '^{commit}']);
-const gates = Object.values(jobs).filter((job) => job.uses === './.github/workflows/formal.yml');
-if (!gates.length) throw new Error('No CI gate jobs found');
-for (const job of gates) {
-  const inputs = Object.fromEntries(
-    Object.entries(defaults).map(([key, field]) => [key, job.with?.[key] ?? field.default]),
-  );
-  const root = inputs.root;
-  console.log('Checking ' + root + ' against ' + base);
-  const args = ['gate', '--root', root, '--base', base, '--format', 'text', '--no-cache'];
-  args.push('--timeout-ms', String(inputs['timeout-ms']));
-  if (inputs.policy) args.push('--policy', inputs.policy);
-  if (inputs.tools && inputs.tools !== 'auto' && !inputs.tools.includes(',')) {
-    args.push('--tool', inputs.tools);
+// Local targets are authoritative. The README tests compare hosted jobs with these settings.
+export const gates = {
+  'gate-self': { root: '.', policy: 'strict', tools: 'quint,lean,ael,verus,lemmascript' },
+  'formal-example': { root: 'examples/counter', policy: '', tools: 'auto' },
+};
+export const timeout = '600000';
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const base = process.env.SPECIFY_BASE || 'origin/main';
+  execFileSync('git', ['rev-parse', '--verify', '--end-of-options', base + '^{commit}']);
+  mkdirSync('reports', { recursive: true });
+  for (const [name, { root, policy }] of Object.entries(gates)) {
+    console.log('Checking ' + root + ' against ' + base);
+    const args = [
+      'gate',
+      '--root',
+      root,
+      '--base',
+      base,
+      '--format',
+      'markdown',
+      '--no-cache',
+      '--timeout-ms',
+      timeout,
+    ];
+    if (policy) args.push('--policy', policy);
+    const result = spawnSync('./specify', args, {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    if (result.error) throw result.error;
+    writeFileSync('reports/' + name + '.md', result.stdout);
+    process.stdout.write(result.stdout);
+    if (result.status !== 0) process.exitCode = result.status || 1;
   }
-  execFileSync('./specify', args, { stdio: 'inherit' });
 }

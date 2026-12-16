@@ -18,6 +18,12 @@ do it".
 
 - Formal: none (product decision)
 
+#### Scenario: Actions unavailable
+
+- **WHEN** hosted checks cannot run
+- **THEN** local commands remain available per the request of 2026-12-16, "all of specify must work
+  even without github actions (via local git hooks? and/or test commands + agent guidance)"
+
 #### Scenario: Removed surface
 
 - **WHEN** a user runs a 0.7 command such as `spec lint`, `view` or `mcp`

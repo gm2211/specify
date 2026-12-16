@@ -74,9 +74,9 @@ changing a property requires an OpenSpec change naming the requirement. That mak
 visible. It still needs human approval.
 
 **Enforce the contract at merge.** Agents can write broken code. Require the test suite and the full
-strict gate in CI on the same revision. Require independent review of the contract, code, checks,
-lock and CI, with no bypass for agents. Lock v2 also tracks prose, test selectors, Quint helpers and
-declared dependencies. Review their meaning when they change.
+strict gate locally on the same revision. Require independent review of the contract, code, checks,
+lock and verification commands, with no bypass for agents. Lock v2 also tracks prose, test
+selectors, Quint helpers and declared dependencies. Review their meaning when they change.
 
 ## Start in your repo
 
@@ -158,10 +158,13 @@ specify gate --policy strict --base origin/main --format text
 Use your fetched PR base in place of `origin/main`. During incremental adoption, omit
 `--policy strict` above and `policy: strict` below to use your project's configured policy.
 
-[Local hooks](docs/formal.md#hooks) skip test reports. In [CI](docs/formal.md#ci), have your `test`
-job upload fresh reports as the `test-reports` artifact. If you've configured
-[`specify receipt`](docs/receipt.md), run it in that job and include the receipt to detect stale
-results. Add this job alongside `test`.
+[Local hooks](docs/formal.md#hooks) skip test reports. Before pushing, run native tests, refresh any
+configured receipt and run the full gate above. A local branch or commit works as the base. GitHub
+Actions is optional.
+
+In [CI](docs/formal.md#ci), have your `test` job upload fresh reports as the `test-reports`
+artifact. If you've configured [`specify receipt`](docs/receipt.md), run it in that job and include
+the receipt to detect stale results. Add this job alongside `test`.
 
 ```yaml
 jobs:

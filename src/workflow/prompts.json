@@ -25,7 +25,7 @@
     "For a confirmed defect write a formal property independently of the fix. Check it against the old model or a meaningful mutation. Replay the counterexample in production code. Inspect input translation, return values and side effects.",
     "Use specify init --tools none where needed. Preview specify capture --input finding.json for a new invariant, then add --write for review. For existing requirements propose a MODIFIED delta retaining prior links.",
     "Validate with openspec validate <change> --strict. Rerun the native test after fixing, configure fresh TAP or JUnit in formal/specify.json, run specify status --change <change> and specify gate --policy strict. Report unrelated debt separately.",
-    "Review the English rule, formal statement, production correspondence and bounds separately. Archive accepted changes with OpenSpec, refresh specify lock and run specify drift --base <ref> and the gate in CI. Never weaken a check just to pass."
+    "Review the English rule, formal statement, production correspondence and bounds separately. Archive accepted changes with OpenSpec, refresh specify lock and run specify drift --base <ref> and the full gate locally after refreshing test reports and configured receipts. Never weaken a check just to pass."
   ],
   "instructions": [
     "Write one self-contained HTML file for the requested audience. Lead with what the system does and follow one concrete user action through its most consequential design decisions. Show competing constraints and why each choice matters. Cite the rationale or mark it as an inference.",
