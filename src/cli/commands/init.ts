@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { discover } from '../../formal/discovery.js';
 import { CONFIG_FILE } from '../../formal/config.js';
 import { agentsBody, installAgentsRegion } from '../../init/agents.js';
 import { installPrePushHook, installStopHook } from '../../init/hooks.js';
@@ -52,6 +53,11 @@ export function init(options: InitOptions, ctx: CliContext): number {
   }
 
   const hadSpecs = fs.existsSync(path.join(root, 'openspec'));
+  const inventory = hadSpecs ? undefined : discover(root);
+  const existing =
+    !inventory ||
+    inventory.truncated ||
+    inventory.files.some((file) => ['source', 'test', 'formal', 'spec'].includes(file.kind));
   let openspec: 'initialized' | 'existing' | 'skipped' = 'skipped';
   if (!options.skipOpenspec) {
     if (hadSpecs) {
@@ -73,7 +79,7 @@ export function init(options: InitOptions, ctx: CliContext): number {
 
   // New projects start strict; a project that already had specs opts in when it is ready.
   const config = path.join(root, CONFIG_FILE);
-  const policy = hadSpecs ? 'warn' : 'strict';
+  const policy = existing ? 'warn' : 'strict';
   if (!fs.existsSync(config)) {
     fs.writeFileSync(config, `${JSON.stringify({ policy, testReports: [] }, null, 2)}\n`);
   }

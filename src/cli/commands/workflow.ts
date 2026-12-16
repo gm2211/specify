@@ -1,0 +1,124 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { capture, template } from '../../formal/capture.js';
+import { discover, type Discovery } from '../../formal/discovery.js';
+import { impact, type Impact } from '../../formal/drift.js';
+import { investigate, status, steps } from '../../formal/investigation.js';
+import { writeOutput } from '../output.js';
+import type { CliContext } from '../types.js';
+
+function inventoryText(data: Discovery) {
+  return [
+    'Candidate observations only. Confirm intent before treating them as requirements.',
+    data.languages.map((l) => l.name + ' ' + l.files).join(', '),
+    ...data.files.map((f) => f.kind + ' ' + f.path),
+    ...data.deleted.map((file) => 'deleted ' + file),
+    ...data.candidates.map((c) => `${c.path}:${c.line} ${c.evidence} — ${c.falsification}`),
+    ...(data.truncated ? ['Partial inventory. Narrow --area or use --deep.'] : []),
+  ].join('\n');
+}
+
+function driftText(data: Impact) {
+  return [
+    data.reason ?? 'Review against ' + data.base,
+    ...data.requirements.flatMap((r) =>
+      r.changes.map((c) => [c.severity, r.requirementId, c.kind, c.path].join(' ')),
+    ),
+    ...data.unmappedFiles.map((f) => 'unmapped ' + f),
+  ].join('\n');
+}
+
+function statusText(state: ReturnType<typeof status>) {
+  return [
+    state.scope,
+    'Active changes: ' + (state.changes.join(', ') || 'none'),
+    ...state.requirements.flatMap((r) => [
+      r.requirementId,
+      ...r.tests.map((t) => '  ' + t.status + ' ' + (t.test ?? t.message)),
+      ...r.links.map((l) => l.source.text),
+      ...(r.waivers?.map((w) => w.source.text) ?? []),
+      ...r.gaps,
+    ]),
+    ...(state.requirements.length
+      ? []
+      : ['No matching requirements. Start with a concrete example and a counterexample.']),
+  ].join('\n');
+}
+
+export function workflow(name: string, options: Map<string, string>, ctx: CliContext) {
+  const root = path.resolve(options.get('--root') ?? '.');
+  const base = options.get('--base');
+  const scope = {
+    base,
+    area: options.get('--area'),
+    changed: options.has('--changed') || base !== undefined,
+    deep: options.has('--deep'),
+  };
+  const focus = {
+    requirement: options.get('--requirement'),
+    report: options.get('--test-report'),
+    change: options.get('--change'),
+  };
+  const show = (data: unknown, human: string) => {
+    writeOutput(
+      !ctx.fields && (ctx.outputFormat === 'text' || ctx.outputFormat === 'markdown')
+        ? human
+        : data,
+      ctx,
+    );
+    return 0;
+  };
+  if (name === 'guide')
+    return show(
+      { steps, template },
+      steps.join('\n\n') + '\n\nfinding.json\n' + JSON.stringify(template, null, 2),
+    );
+  if (!fs.statSync(root).isDirectory()) throw new Error('Expected a project directory');
+  if (name === 'capture') {
+    const input = options.get('--input');
+    if (!input) throw new Error('Specify --input finding.json');
+    if (!fs.lstatSync(path.resolve(root, input)).isFile())
+      throw new Error('Expected a regular JSON finding file');
+    const result = capture(
+      root,
+      JSON.parse(fs.readFileSync(path.resolve(root, input), 'utf8')),
+      options.has('--write'),
+    );
+    return show(
+      result,
+      [
+        result.written ? 'Wrote ' + result.spec : 'Preview only',
+        result.proposal,
+        result.delta,
+        result.review,
+      ].join('\n'),
+    );
+  }
+  if (name === 'discover') {
+    const data = discover(root, scope);
+    return show(data, inventoryText(data));
+  }
+  if (name === 'drift') {
+    const data = impact(root, base);
+    return show(data, driftText(data));
+  }
+  const state = status(root, focus);
+  if (name === 'status') return show(state, statusText(state));
+  const inventory = discover(root, scope);
+  const result = investigate(
+    state,
+    inventory,
+    impact(root, inventory.scope.comparisonCommit, focus.change),
+    focus,
+  );
+  return show(
+    result,
+    [
+      ...result.requirements.map((r) => r.requirementId + ' — ' + r.action),
+      statusText(result),
+      driftText(result.drift),
+      inventoryText(result.inventory),
+      ...steps,
+    ].join('\n'),
+  );
+}

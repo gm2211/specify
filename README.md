@@ -13,7 +13,7 @@ Using it requires Node, with no Rust build in consuming projects.
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.12.2/specify-0.12.2.tgz
 specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
 specify gate    # checks, coverage policy, Verify test results and the drift lock
 ```
@@ -24,12 +24,20 @@ branch, and puts the result table in the job summary:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.2
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.11.3`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.12.2`. Bumping the tag
 is how a project picks up a new Specify.
+
+## Find a behavioral bug with any agent
+
+Ask the agent to run `specify guide` and `specify investigate --deep`. Both work before setup.
+Narrow a large repo with `--area src/orders` or review a branch with `--base origin/main`. The
+inventory lists unconfirmed leads. Have the agent trace one promise to the production caller,
+reproduce a failure and check a nearby passing case. Review the English rule, model and native test
+together. [Walkthrough and evidence limits](docs/investigation.md).
 
 ## What a link looks like
 

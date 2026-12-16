@@ -14,6 +14,12 @@ Specify links formal models to OpenSpec requirements and runs them. Requirements
 Rust contract and architecture evidence separate. A passing check covers only its stated scope. Your
 job is to make the model faithful, make the property non-vacuous, and tie the model to the code.
 
+For bug investigations run `specify guide`, then `specify investigate --deep`, optionally with
+`--area` or `--base`. Treat observations as hypotheses. Trace the production caller, reproduce a
+counterexample and a passing control, then preview `specify capture --input finding.json`. Confirm
+the English rule and formal assumptions independently. Use `specify status --change <id>` for
+reported tests and `specify drift` to review changes after acceptance.
+
 ## 1. Decide whether a requirement needs a model
 
 Model a requirement when bugs would come from interleavings or long histories: state machines,
