@@ -1,5 +1,6 @@
 use super::*;
 use serde_json::Map;
+use std::collections::{BTreeMap, BTreeSet};
 type Fields = Map<String, Value>;
 fn object<'a>(v: &'a Value, at: &str) -> R<&'a Fields> {
     v.as_object()
@@ -8,14 +9,16 @@ fn object<'a>(v: &'a Value, at: &str) -> R<&'a Fields> {
 fn parse(text: &str, at: &str) -> R<Value> {
     serde_json::from_str(text).map_err(|_| format!("Invalid JSON at {at}"))
 }
-fn subject(v: &Value, keys: &[&str], at: &str) -> R<()> {
+fn subject(v: &Value, keys: &[&str], at: &str, allow_unlinked: bool) -> R<()> {
     for key in object(v, at)?.keys() {
         if !matches!(key.as_str(), "requirement" | "operation") && !keys.contains(&key.as_str()) {
             return Err(format!("Unexpected key {key} at {at}"));
         }
     }
-    for key in ["requirement", "operation", "trace"] {
-        if (key != "trace" || v.get(key).is_some()) && s(&v[key]).trim().is_empty() {
+    for key in ["requirement", "operation", "trace", "source"] {
+        let optional =
+            matches!(key, "trace" | "source") || (allow_unlinked && key == "requirement");
+        if (!optional || v.get(key).is_some()) && s(&v[key]).trim().is_empty() {
             return Err(format!("Expected nonempty text at {at}.{key}"));
         }
     }
@@ -44,14 +47,16 @@ fn fields(v: &Value, at: &str, pattern: &Regex, prefix: &str) -> R<Fields> {
     Ok(out)
 }
 struct Event {
-    requirement: String,
+    requirement: Option<String>,
+    source: Option<String>,
+    observed_at: Option<u64>,
     operation: String,
     line: usize,
     trace: String,
     given: Fields,
     observed: Fields,
 }
-fn events(root: &Path, file: &str, o: &Value) -> R<Vec<Event>> {
+fn events(root: &Path, file: &str, o: &Value, allow_unlinked: bool) -> R<Vec<Event>> {
     let mut rows = vec![];
     let pattern = Regex::new(r"^[a-zA-Z_][a-zA-Z0-9_-]*$").unwrap();
     for (i, text) in String::from_utf8_lossy(&read(root, file)?)
@@ -64,7 +69,32 @@ fn events(root: &Path, file: &str, o: &Value) -> R<Vec<Event>> {
         let line = i + 1;
         let at = format!("{file}:{line}");
         let v = parse(text, &at)?;
-        subject(&v, &["trace", "input", "output", "before", "after"], &at)?;
+        subject(
+            &v,
+            &[
+                "trace",
+                "input",
+                "output",
+                "before",
+                "after",
+                "source",
+                "observedAt",
+            ],
+            &at,
+            allow_unlinked,
+        )?;
+        let observed_at = v
+            .get("observedAt")
+            .map(|x| {
+                x.as_u64()
+                    .filter(|&n| n <= 9_007_199_254_740_991)
+                    .ok_or_else(|| {
+                        format!(
+                            "Expected nonnegative Unix seconds as a safe integer at {at}.observedAt"
+                        )
+                    })
+            })
+            .transpose()?;
         let mut given = fields(&v["input"], &at, &pattern, "input.")?;
         let mut observed = fields(&v["output"], &at, &pattern, "output.")?;
         if ["before", "after", "trace"]
@@ -83,7 +113,9 @@ fn events(root: &Path, file: &str, o: &Value) -> R<Vec<Event>> {
         }
         if o["requirement"].is_null() || o["requirement"] == v["requirement"] {
             rows.push(Event {
-                requirement: s(&v["requirement"]).into(),
+                requirement: v["requirement"].as_str().map(String::from),
+                source: v["source"].as_str().map(String::from),
+                observed_at,
                 operation: s(&v["operation"]).into(),
                 line,
                 trace: s(&v["trace"]).into(),
@@ -93,6 +125,43 @@ fn events(root: &Path, file: &str, o: &Value) -> R<Vec<Event>> {
         }
     }
     Ok(rows)
+}
+fn sample(rows: &[Event]) -> Value {
+    let mut groups = BTreeMap::new();
+    let mut sources = BTreeSet::new();
+    let times = rows.iter().filter_map(|r| r.observed_at);
+    let timestamped = times.clone().count();
+    let mut blind_spots = vec![
+        "Only supplied events are visible. Sampling and instrumentation coverage are unknown.",
+    ];
+    if timestamped < rows.len() {
+        blind_spots
+            .push("Some events lack timestamps. Check freshness before drawing conclusions.");
+    }
+    if rows.iter().any(|r| r.source.is_none()) {
+        blind_spots.push("Some events lack a source label.");
+    }
+    for r in rows {
+        *groups
+            .entry((&r.requirement, &r.operation))
+            .or_insert(0usize) += 1;
+        if let Some(source) = &r.source {
+            sources.insert(source);
+        }
+    }
+    let groups = groups.into_iter().map(|((requirement, operation), count)| {
+        json!({"requirement":requirement, "operation":operation, "count":count})
+    }).collect::<Vec<_>>();
+    json!({
+        "count": rows.len(),
+        "unlinked": rows.iter().filter(|r| r.requirement.is_none()).count(),
+        "groups": groups,
+        "sources": sources,
+        "timestamped": timestamped,
+        "windowStart": times.clone().min(),
+        "windowEnd": times.max(),
+        "blindSpots": blind_spots,
+    })
 }
 fn continuity(rows: &[Event]) -> Vec<Value> {
     let mut prev = HashMap::new();
@@ -198,8 +267,9 @@ fn conform(root: &Path, file: &str, rows: &[Event], o: &Value) -> R<Value> {
     let mut witnesses = vec![0; claims.len()];
     let mut requirements = vec![];
     for r in rows {
-        if !requirements.contains(&&r.requirement[..]) {
-            requirements.push(&r.requirement)
+        let req = r.requirement.as_deref().ok_or("Missing requirement")?;
+        if !requirements.contains(&req) {
+            requirements.push(req)
         }
     }
     if rows.is_empty() {
@@ -208,7 +278,7 @@ fn conform(root: &Path, file: &str, rows: &[Event], o: &Value) -> R<Value> {
     for (index, v) in claims.iter().enumerate() {
         let rule = index + 1;
         let at = format!("{file} rule {rule}");
-        subject(v, &["when", "expect", "forbid", "same"], &at)?;
+        subject(v, &["when", "expect", "forbid", "same"], &at, false)?;
         let part = |k: &str, p: &Regex| {
             fields(v.get(k).unwrap_or(&json!({})), &format!("{at}.{k}"), p, "")
         };
@@ -231,7 +301,7 @@ fn conform(root: &Path, file: &str, rows: &[Event], o: &Value) -> R<Value> {
             requirements.push(req)
         }
         for r in rows {
-            if r.requirement != req || r.operation != op {
+            if r.requirement.as_deref() != Some(req) || r.operation != op {
                 continue;
             }
             let mut fail = |message: String| {
@@ -276,13 +346,33 @@ fn conform(root: &Path, file: &str, rows: &[Event], o: &Value) -> R<Value> {
     }
     for r in rows {
         if !covered.contains(&r.line) {
-            failures.push(json!({"line":r.line,"message":format!("No applicable rule for {} / {}",r.requirement,r.operation)}))
+            failures.push(json!({"line":r.line,"message":format!("No applicable rule for {} / {}",r.requirement.as_deref().unwrap_or_default(),r.operation)}))
         }
     }
     Ok(
         json!({"scope":"observed-traces-only","valid":failures.is_empty(),"checked":rows.len(),"requirements":requirements,"witnesses":witnesses,"failures":failures}),
     )
 }
+fn discovery(rows: &[Event]) -> Value {
+    json!({"scope":"advisory","checked":rows.len(),"candidates":infer(rows),"discontinuities":continuity(rows)})
+}
+
+pub(crate) fn assess_sample(root: &Path, o: &Value) -> R<(Value, i32)> {
+    let rules = o.get("rules").filter(|v| !v.is_null());
+    let rows = events(root, s(&o["observations"]), o, rules.is_none())?;
+    if rows.is_empty() && rules.is_none() {
+        return Err("No observations selected".into());
+    }
+    let mut report = discovery(&rows);
+    report["observed"] = sample(&rows);
+    report["conformance"] = match rules {
+        Some(file) => conform(root, s(file), &rows, o)?,
+        None => Value::Null,
+    };
+    let code = i32::from(report["conformance"]["valid"] == false);
+    Ok((report, code))
+}
+
 pub(super) fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     let file = s(&o["observations"]);
     let rules = s(&o["rules"]);
@@ -292,24 +382,25 @@ pub(super) fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     if file.is_empty() {
         return Err("discover needs --observations".into());
     }
-    let rows = events(root, file, o)?;
+    let rows = events(root, file, o, cmd == "discover")?;
     let n = rows.len();
     let mut lines = vec![];
-    let v = if cmd == "discover" {
+    let mut v = if cmd == "discover" {
         if n == 0 {
             return Err("No observations selected".into());
         }
-        let candidates = infer(&rows);
-        let gaps = continuity(&rows);
+        let report = discovery(&rows);
+        let candidates = arr(&report["candidates"]);
+        let gaps = arr(&report["discontinuities"]);
         lines.push(format!("Advisory candidates from {n} observations. Review against independent intent before adoption."));
-        for c in &candidates {
+        for c in candidates {
             let mut rule = c.clone();
             for k in ["total", "support"] {
                 rule.as_object_mut().unwrap().shift_remove(k);
             }
             lines.push(format!("{}/{} events · {rule}", c["support"], c["total"]))
         }
-        for g in &gaps {
+        for g in gaps {
             lines.push(format!(
                 "Discontinuity on line {} — {}",
                 g["line"],
@@ -319,7 +410,7 @@ pub(super) fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
         if candidates.is_empty() {
             lines.push("No supported relationships discovered.".into())
         }
-        json!({"scope":"advisory","checked":n,"candidates":candidates,"discontinuities":gaps})
+        report
     } else {
         let v = conform(root, rules, &rows, o)?;
         lines.push(format!(
@@ -341,6 +432,27 @@ pub(super) fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
         }
         v
     };
+    let observed = sample(&rows);
+    if human(o) {
+        lines.push(format!(
+            "Unlinked: {} · sources: {} · timestamps: {}/{n} · Unix seconds: {} to {}",
+            observed["unlinked"],
+            observed["sources"],
+            observed["timestamped"],
+            observed["windowStart"],
+            observed["windowEnd"]
+        ));
+        for g in arr(&observed["groups"]) {
+            lines.push(format!(
+                "{} / {} · {} events",
+                g["requirement"].as_str().unwrap_or("(unlinked)"),
+                g["operation"],
+                g["count"]
+            ));
+        }
+        lines.extend(arr(&observed["blindSpots"]).iter().map(|x| s(x).to_owned()));
+    }
+    v["observed"] = observed;
     let code = i32::from(v["valid"] == false);
     Ok((if human(o) { json!(lines.join("\n")) } else { v }, code))
 }

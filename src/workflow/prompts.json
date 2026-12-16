@@ -19,12 +19,14 @@
   "steps": [
     "For an HTML walkthrough, run specify investigate --walkthrough --deep. Use the brief to explain the design, trace a behavior, surface evidence gaps and write one offline HTML file for the reader.",
     "Run specify discover before setup. Inspect existing specs, CI and tests. For empty projects start with a decision and two contrasting examples. Preserve existing verification.",
+    "Run specify assess. Look for undocumented invariants and callers outside existing proofs. Inspect authorized read-only logs, metrics, traces and incidents. Use specify assess --observations events.jsonl on sanitized caller events. Without a spec omit requirement IDs. For linked samples add --rules rules.json with independently reviewed rules. Record sample size, window, freshness and blind spots. If missing, propose instrumentation.",
     "Choose one observable behavior. Compare user intent, docs, history and tests against the production caller. Treat mined assertions as hypotheses. Record contradictions and ask about unresolved intent.",
     "Write the SHALL rule, assumptions, normal case, boundary and falsifier first. For stateful paths generate sequences including retries and failures. For pure decisions enumerate small domains or check a metamorphic relation.",
     "Minimize a violating input. Run a native test through the real caller on the original revision and a passing control. Record command, revision, expected and observed result. Separate code bugs, stale specs, weak checks and unresolved hypotheses.",
     "For a confirmed defect write a formal property independently of the fix. Check it against the old model or a meaningful mutation. Replay the counterexample in production code. Inspect input translation, return values and side effects.",
     "Use specify init --tools none where needed. Preview specify capture --input finding.json for a new invariant, then add --write for review. For existing requirements propose a MODIFIED delta retaining prior links.",
     "Validate with openspec validate <change> --strict. Rerun the native test after fixing, configure fresh TAP or JUnit in formal/specify.json, run specify status --change <change> and specify gate --policy strict. Report unrelated debt separately.",
+    "Report intended, inferred, observed and verified behavior separately. Show what the investigation added to specification coverage or verification, or identify the decision or evidence still missing.",
     "Review the English rule, formal statement, production correspondence and bounds separately. Archive accepted changes with OpenSpec, refresh specify lock and run specify drift --base <ref> and the full gate locally after refreshing test reports and configured receipts. Never weaken a check just to pass."
   ],
   "instructions": [

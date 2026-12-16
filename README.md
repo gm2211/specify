@@ -80,12 +80,12 @@ selectors, Quint helpers and declared dependencies. Review their meaning when th
 
 ## Start in your repo
 
-Ask your agent to “start using gm2211/Specify here. Map existing checks and choose one behavior to
-adopt first.” Share the [portable skill](skills/specify-sdd/SKILL.md) with an agent that needs setup
-instructions.
+Ask your agent to “Use gm2211/Specify here.” The [portable skill](skills/specify-sdd/SKILL.md)
+guides it to find undocumented behavior, challenge one important property through a production
+caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.7/specify-0.13.7.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.8/specify-0.13.8.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -124,6 +124,12 @@ Narrow the search with `specify investigate --area src/orders`. Use
 `specify status` to find gaps and `specify drift --base origin/main` to see what changed.
 
 ### Check a production caller
+
+Compare sanitized logs, metrics or traces with current requirements. Run
+`specify assess --observations events.jsonl` to find unlinked behavior and missing cases. Without a
+spec, omit requirement IDs and review inferred properties. For linked events, add
+`--rules rules.json` to check the sample against independent expectations.
+[See the telemetry example](docs/observations.md).
 
 A verified helper can return the right index while its caller ignores it. Record what the caller
 returns. Use `specify discover --observations events.jsonl` to suggest rules, then
@@ -179,7 +185,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.7
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.8
     with:
       policy: strict
       test-reports-artifact: test-reports

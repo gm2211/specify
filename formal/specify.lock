@@ -22,6 +22,9 @@
         }
       ]
     },
+    "adoption/Proactive assessment": {
+      "waived": "read-only inventory and finite report composition"
+    },
     "adoption/Read-only discovery": {
       "waived": "filesystem and history heuristics"
     },
@@ -102,7 +105,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:488d615752540436"
+          "definition": "tree:f3669c8c3bc2c8f0"
         }
       ]
     },
@@ -302,6 +305,9 @@
     "observations/Observed conformance": {
       "waived": "finite evidence check"
     },
+    "observations/Telemetry scope": {
+      "waived": "finite sample aggregation"
+    },
     "product-direction/Agent feedback": {
       "waived": "product direction"
     },
@@ -335,6 +341,9 @@
     "product-direction/OpenSpec formal companion": {
       "waived": "product decision"
     },
+    "product-direction/Proactive adoption": {
+      "waived": "agent guidance and reporting"
+    },
     "product-direction/Proof review and conformance": {
       "waived": "product decision"
     },
@@ -359,7 +368,7 @@
   },
   "review": {
     "adoption/Agent evaluations": {
-      "intent": "f73c8f7f432d9923",
+      "intent": "c115ef21fdba53ac",
       "tests": [
         "guide topics work without a project and reject misspellings",
         "report: reports/junit.xml",
@@ -432,6 +441,28 @@
         "Caller src/checks.rs",
         "Caller src/workflow/debt.rs",
         "Implementation src/formal/policy.rs",
+        "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Proactive assessment": {
+      "intent": "dffd14516978e7e9",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::proactive_assessment"
+      ],
+      "bindings": [
+        "Implementation src/actions/agents.md.in",
+        "Implementation src/actions/install.rs",
+        "Implementation src/commands.json",
+        "Implementation src/workflow.rs",
+        "Implementation src/workflow/assessment.rs",
+        "Implementation src/workflow/inventory.rs",
+        "Implementation src/workflow/prompts.json",
+        "Implementation src/workflow/reports.rs",
         "Test-source src/workflow/tests.rs",
         "receipt: reports/receipt.json"
       ],
@@ -816,7 +847,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "8ba9cd2f9f24998d",
+      "intent": "30a44ff5d5abcc41",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1445,6 +1476,22 @@
       "bounds": [],
       "models": []
     },
+    "observations/Telemetry scope": {
+      "intent": "8b9e47f5d4e07172",
+      "tests": [
+        "actions::tests::telemetry_scope",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/actions.rs",
+        "Implementation src/actions/observations.rs",
+        "Test-source src/actions/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Agent feedback": {
       "intent": "db469d0e310fc567",
       "tests": [
@@ -1578,7 +1625,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock a70d181e99a17f2f12dec80f6cc0566cbe871f33a412f2cc2b85d08287899022",
+        "Dependency Cargo.lock 802f9826870df76a1de82e7223b80dee79a6d596551f957fc351691653159247",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1595,6 +1642,19 @@
         "init/Portable bootstrap",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Proactive adoption": {
+      "intent": "58353fb2ede90b23",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::proactive_assessment"
       ],
       "bindings": [
         "receipt: reports/receipt.json"

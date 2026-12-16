@@ -11,6 +11,7 @@ use std::{
     os::unix::fs::{MetadataExt, PermissionsExt},
     process::{Command, Stdio},
 };
+pub(crate) const ASSESS_NEXT: &str = "Run specify assess --format text. Investigate one important gap through a production caller and report what improved or remains unknown.";
 const CONFIG: &str = "formal/specify.json";
 const RECORD: &str = "formal/specify.install.json";
 const WORKFLOW: &str = ".github/workflows/specify.yml";
@@ -563,6 +564,18 @@ fn execute(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     }
     if !upgrading && !arr(&v["changes"]).is_empty() {
         next.push("Review installation drift with upgrade --dry-run.")
+    }
+    if upgrading {
+        next.push(ASSESS_NEXT);
+        if let Some(old) = v["from"].as_str()
+            && old
+                .split('.')
+                .filter_map(|n| n.parse::<u64>().ok())
+                .collect::<Vec<_>>()
+                < vec![0, 13, 8]
+        {
+            v["newCapabilities"] = json!([{"since":"0.13.8","command":"assess","purpose":"Compare specification coverage with sanitized logs and metrics, including unlinked operations."}]);
+        }
     }
     let ok = upgrading || next.is_empty();
     if !apply && !arr(&v["localSetup"]).is_empty() {

@@ -56,6 +56,7 @@ fn start(root: &Path, o: &Value) -> Res<(Value, i32)> {
             "next": "specify status"
         })
     };
+    result["next"] = json!(crate::install::ASSESS_NEXT);
     Ok((result, code))
 }
 fn links(c: &Value) -> Vec<(&str, &str)> {
@@ -936,6 +937,9 @@ fn report(cmd: &str, root: &Path, o: &Value, human: bool) -> Res {
         "backlog": backlog,
         "candidates": inv["candidates"],
         "limits": "Inferred imports and names are leads. Confirm intent, review callers and rerun native tests and the gate. Reports do not attest a commit."});
+    if cmd == "assess" {
+        return assessment::build(root, o, &report, &inv, &current);
+    }
     if cmd == "impact" {
         if selected.is_none() && sha.is_some() && report["initialized"] == true {
             let result = impact(root, base, &edits, &scans, o)?;
@@ -1238,6 +1242,18 @@ pub fn run(cmd: &str, root: &Path, o: &Value) -> Res<(Value, i32)> {
     let human = o["fields"].is_null() && matches!(s(&o["format"]), "text" | "markdown");
     let output = match cmd {
         "start" => return start(root, o),
+        "assess" => {
+            let data = report(cmd, root, o, false)?;
+            let code = i32::from(data["verified"]["conformance"]["valid"] == false);
+            return Ok((
+                if human {
+                    assessment::render(&data)
+                } else {
+                    data
+                },
+                code,
+            ));
+        }
         "baseline" => baseline(root, o["refresh"] == true)?,
         "audit" => finding::audit(root, o, human)?,
         "capture" => finding::capture(root, o, human)?,
