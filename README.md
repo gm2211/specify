@@ -74,13 +74,13 @@ visible. It still needs human approval.
 
 **Enforce the contract at merge.** Agents can write broken code. Require the test suite and the full
 strict gate in CI on the same revision. Require independent review of the contract, code, checks,
-lock and CI, with no bypass for agents. Review prose, test selectors and helper code especially
-closely. Those can change without touching the lock.
+lock and CI, with no bypass for agents. Lock v2 also tracks prose, test selectors, Quint helpers and
+declared dependencies. Review their meaning when they change.
 
 ## Start in your repo
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.12.3/specify-0.12.3.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.0/specify-0.13.0.tgz
 specify init
 ```
 
@@ -104,6 +104,18 @@ Before setup, `specify discover` inventories the repo. Narrow the search with
 [preview a proposal](docs/investigation.md), `specify status` to find gaps and
 `specify drift --base origin/main` to see what changed.
 
+### Check a production caller
+
+A verified helper can return the right index while its caller ignores it. Record what the caller
+returns. Use `specify discover --observations events.jsonl` to suggest rules, then
+[check reviewed rules](docs/observations.md) with `specify conform`. Compare
+[finite cases](docs/refinement.md) with `specify refine` and test
+[deliberate faults](docs/mutation.md) with `specify mutate`.
+
+Run `specify impact --base origin/main` to find affected requirements and tests.
+[Bind the caller and reports](docs/impact.md) in OpenSpec and use
+[`specify receipt`](docs/receipt.md) to detect stale results.
+
 ### Enforce the agreed behavior
 
 Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a formal
@@ -124,7 +136,7 @@ artifact, then add this job alongside it.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.12.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.0
     with:
       policy: strict
       test-reports-artifact: test-reports

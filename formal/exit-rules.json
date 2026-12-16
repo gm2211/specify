@@ -1,0 +1,100 @@
+[
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "holds"
+    },
+    "expect": {
+      "output.valid": true,
+      "output.exit": 0
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "expected-counterexample"
+    },
+    "expect": {
+      "output.valid": true,
+      "output.exit": 0
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "unexpected-counterexample"
+    },
+    "expect": {
+      "output.valid": false,
+      "output.exit": 1
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "unexpected-holds"
+    },
+    "expect": {
+      "output.valid": false,
+      "output.exit": 1
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "mixed"
+    },
+    "expect": {
+      "output.valid": false,
+      "output.exit": 1
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "unavailable"
+    },
+    "expect": {
+      "output.valid": false,
+      "output.exit": 1
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  },
+  {
+    "requirement": "formal-check/Report and exit status",
+    "operation": "formal check",
+    "when": {
+      "input.scenario": "empty"
+    },
+    "expect": {
+      "output.valid": false,
+      "output.exit": 1
+    },
+    "same": {
+      "output.results": "input.checks"
+    }
+  }
+]

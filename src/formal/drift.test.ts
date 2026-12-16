@@ -247,3 +247,31 @@ test('ignores fenced directives and flags invalid, symlinked, and escaping paths
     ],
   );
 });
+
+test('tracks evidence links, plans, reports and dependencies through edits and removals', (t) => {
+  const root = project(t);
+  const links = ['- Dependency: assertions.csv', '- Evidence: conform rules.json events.jsonl'];
+  const spec = (lines: string[]) => write(root, SPEC, [REQUIREMENT, ...lines].join('\n'));
+  spec([...links, links[0]]);
+  const files = ['assertions.csv', 'rules.json', 'events.jsonl'];
+  for (const file of files) write(root, file, 'original');
+  commit(root);
+  spec(links);
+  assert.deepEqual(impact(root).affectedIds, [], 'duplicate links have no effect');
+  for (const file of files) write(root, file, 'modified');
+  const changes = () =>
+    impact(root).requirements.find((r) => r.requirementId === TITLE)?.changes ?? [];
+  assert.deepEqual(
+    changes()
+      .map((c) => c.path)
+      .sort(),
+    files.sort(),
+  );
+  for (const file of files) write(root, file, 'original');
+  for (const link of links) {
+    spec([link]);
+    assert.ok(changes().some((c) => c.kind === 'evidence-link-changed'));
+    spec([link + ' extra']);
+    assert.ok(changes().some((c) => c.kind === 'evidence-invalid' && c.severity === 'mismatch'));
+  }
+});
