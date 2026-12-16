@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::process::{Command, Stdio};
 pub(super) const BASELINE: &str = "formal/specify.baseline.json";
 
-pub(super) fn git(root: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn git(root: &Path, args: &[&str]) -> Option<String> {
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args([

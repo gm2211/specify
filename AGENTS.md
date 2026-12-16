@@ -130,6 +130,11 @@ Use `./specify guide --workflow design` to review contrasting examples, decision
 questions. Save Markdown drafts with `./specify design --area <area> --change <name> --save`.
 Propose them for review before accepting an agreed revision with its decision source.
 
+Run `./specify start "task description"` before editing. Reconcile each affected behavior with
+`./specify review --base origin/main` using the fetched target. Generate a draft with `--template`
+and complete formal/review.json with specific reasons and passing test selectors. Investigate new
+symbols even in linked files. Treat unresolved rows as open work. Never edit intent to clear review.
+
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
 Use `./specify impact --base origin/main` with the project's target branch to find affected
 requirements. Link production callers with `Implementation:`, native harnesses with `Test-source:`,

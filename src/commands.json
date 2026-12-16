@@ -117,12 +117,12 @@
     },
     {
       "name": "audit",
-      "description": "Prepare an offline advisory review of requirements, claims and code",
+      "description": "Prepare an offline advisory review of requirements, claims and code or summarize Git history",
       "when": "The translation from prose to a proof or test needs an independent challenge.",
-      "prerequisites": "A requirement. Select a project file for a code review or a Dafny lemma for a ClaimCheck mapping.",
-      "examples": ["specify audit --requirement queue/Delivery"],
+      "prerequisites": "For history use --last or --commits in a Git checkout. Otherwise select a requirement for proof review.",
+      "examples": ["specify audit --requirement queue/Delivery", "specify audit --last 100"],
       "evidence": "A review prompt and, with suitable inputs, a mapping for external review.",
-      "limits": "Advisory only. The handoff runs no external reviewer and supplies no gate evidence.",
+      "limits": "Advisory only. The handoff runs no external reviewer and supplies no gate evidence. History measures changed artifacts and candidates, never semantic compliance.",
       "failure": "Check the requirement ID, file and lemma. Reproduce findings with native tests.",
       "parameters": [
         {
@@ -158,6 +158,30 @@
         {
           "name": "--lemma",
           "description": "Dafny lemma for ClaimCheck",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--spec",
+          "description": "Legacy .spec directory relative to the project root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--base",
+          "description": "Fetched Git target or commit",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--last",
+          "description": "Audit N first-parent commits, including the starting revision",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--commits",
+          "description": "Project file of merge commit IDs, one per line, in review order",
           "required": false,
           "type": "string"
         }
@@ -1119,6 +1143,84 @@
           "type": "string"
         }
       ]
+    },
+    {
+      "name": "start",
+      "description": "Find requirements, callers, constraints and tests for a task",
+      "when": "Before implementation.",
+      "examples": ["specify start \"retry a failed delivery\""],
+      "prerequisites": "OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git base.",
+      "evidence": "Requirement locations and declared checks.",
+      "limits": "Candidate matches need human review. No application tests are run.",
+      "failure": "Check the catalog, base revision and reported gaps.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--spec",
+          "description": "Legacy .spec directory relative to the project root",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "review",
+      "description": "Reconcile changed production files with requirements and test results",
+      "when": "Before pushing and in CI.",
+      "examples": ["specify review --base origin/main"],
+      "prerequisites": "OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git base.",
+      "evidence": "Digest-bound decisions and native report matches.",
+      "limits": "Candidate matches need human review. No application tests are run.",
+      "failure": "Check the catalog, base revision and reported gaps.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--spec",
+          "description": "Legacy .spec directory relative to the project root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--base",
+          "description": "Fetched Git target or commit",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--template",
+          "description": "Emit a blank decision record for the current comparison",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--decisions",
+          "description": "Project-relative review JSON (default formal/review.json)",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--test-report",
+          "description": "Comma-separated native test reports",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--reviewer",
+          "description": "Absolute executable for advisory independent review",
+          "required": false,
+          "type": "string"
+        }
+      ]
     }
   ],
   "global_options": ["--format", "--output-format", "--fields", "--json", "--quiet", "-q"],
@@ -1221,6 +1323,7 @@
       "topic": "implement",
       "purpose": "Change the requirement and its production implementation together",
       "steps": [
+        "Run specify start \"task description\" to find candidate requirements and callers.",
         "Run `specify impact` and trace the affected path from public entry point through the decision to its observable effects. Check callers, alternative implementations and data conversions.",
         "For new behavior, write a testable OpenSpec requirement and scenarios first. For changed intent, open a change proposal naming the affected requirement. Include edge cases, exclusions and expected failures. Validate the specs with OpenSpec.",
         "Inspect current requirements with `specify design --area queue --details`. Use `specify guide --workflow design` to iterate on Markdown drafts, review the behavior diff and record the decision for the exact proposed revision.",
@@ -1229,9 +1332,19 @@
         "For a newly discovered rule, save the output of `specify guide --format json --fields template` as `finding.json`. Replace the example with the original revision, reproduction, control case and expected and observed results. Preview `specify capture --input finding.json`. Review the draft before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For existing requirements, use a MODIFIED delta and preserve prior evidence.",
         "Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling waiver still requires a named passing test. Keep each link on its own list item. Use project-relative paths.",
         "Prefer contracts on the actual implementation. For a model, document the state and action mapping and replay traces through the production API. Test propagation of the result through callers, including a deliberately wrong return value.",
-        "Implement the smallest change, rerun the regression and inspect the final diff for untracked behavior changes. Update the lock after reviewing link and property changes."
+        "Implement the smallest change, rerun the regression and inspect the final diff for untracked behavior changes. Update the lock after reviewing link and property changes.",
+        "Reconcile each production change with specify review --base origin/main before the full gate. Use audit --last 100 for historical trends."
       ],
-      "commands": ["design", "impact", "capture", "formal check", "trace export", "lock"]
+      "commands": [
+        "design",
+        "impact",
+        "capture",
+        "formal check",
+        "trace export",
+        "lock",
+        "start",
+        "review"
+      ]
     },
     {
       "topic": "verify",

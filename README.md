@@ -185,6 +185,13 @@ jobs:
       test-reports-artifact: test-reports
 ```
 
+### Review behavior changes
+
+Run `specify start "retry a failed delivery"` before editing. Use
+`specify review --base origin/main` to account for each changed production path and affected
+requirement. Run `specify audit --last 100` for historical trends. See
+[change review](docs/change-review.md) for required checks, legacy YAML and independent review.
+
 ### Keep coverage and guidance current
 
 - Use `specify status` to choose the next gap. After closing one, review and commit the reduction

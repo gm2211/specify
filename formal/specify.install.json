@@ -4,7 +4,7 @@
   "agents": "AGENTS.md",
   "tools": ["claude", "codex"],
   "ci": false,
-  "skillSha256": "9d3fa72b0bd1e7cdadb148f6770f993e27b2bed7a70df0e9d282ac8e679cded7",
+  "skillSha256": "2f94e5bfa562703cd8a8d628cb8249376f6ca7d7afd56ff6a7d0d1884a268522",
   "launcherSha256": "cf48d7ff651a3c136f7060ad5bc11a91a7ae68680b4da0c23d6063b05c924dec",
   "workflowSha256": "5d50f79d760feb77ea88b194949edd1ba3e93af431fb468d7af46dfeb6e6f7ba"
 }

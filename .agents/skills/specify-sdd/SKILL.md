@@ -11,8 +11,11 @@ Use the project's `./formal/specify` from its root. In the Specify source reposi
 SHA256SUMS, extract it and run `node package/dist/src/cli/index.js` with Node 22+. Avoid unrelated
 commands named specify.
 
-1. Read repository instructions. Run `capabilities`, then `discover`. Inspect the detected tests,
-   contracts, models and gaps. Treat inferred properties as candidates until reviewed.
+1. Read repository instructions. Before editing, run `start "task description"`. Before pushing, run
+   `review --base origin/main` against the fetched target. Reconcile every row with the contract and
+   named passing tests. Request an independent review for ambiguous behavior. Run `capabilities`,
+   then `discover`. Inspect the detected tests, contracts, models and gaps. Treat inferred
+   properties as candidates until reviewed.
 2. For new adoption follow `guide` and run `init`. For existing installations run `doctor` and
    `status`. Review `upgrade --dry-run` before applying an upgrade with the intended release.
 3. For a suspected bug run `investigate --deep`. Confirm intent, reproduce the failure through its

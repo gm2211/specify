@@ -401,6 +401,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             .collect::<Vec<_>>()
     };
     let mut failures = list("errors");
+    failures.extend(crate::review::enforce(root, base, &cfg, opts)?);
     let mut warnings = list("warnings");
     macro_rules! problem {
         ($msg:expr) => {
