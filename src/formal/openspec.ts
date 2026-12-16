@@ -19,7 +19,27 @@ export interface FormalReference {
   error?: string;
 }
 
+export interface Binding {
+  kind: 'Implementation' | 'Dependency' | 'Test-source' | 'Caller' | 'Decision';
+  file: string;
+}
+
+function parseBinding(item: string, source: FormalSource): Binding | undefined {
+  const match = /^(Implementation|Dependency|Test-source|Caller|Decision):(.*)$/.exec(item);
+  if (!match) return;
+  const file = unquote(match[2].trim());
+  if (
+    !file ||
+    /[\\:\x00-\x1f]/.test(file) ||
+    file.split('/').some((x) => !x || x === '.' || x === '..')
+  ) {
+    throw new Error(`${source.file}:${source.line}: invalid ${match[1]} path`);
+  }
+  return { kind: match[1] as Binding['kind'], file };
+}
+
 export interface OpenSpecRequirement {
+  bindings?: Binding[];
   requirementId: string;
   source: FormalSource;
   /** Prose and scenarios without the requirement heading or evidence links. */
@@ -189,6 +209,13 @@ export function scanSpecMarkdown(text: string, capability: string, file: string)
     }
     const item = line.trim().replace(/^[-*+]\s+/, '');
     const current = section?.requirementId;
+    const binding = parseBinding(item, source);
+    if (binding && !removedSection) {
+      if (!section) throw new Error(`${file}:${source.line}: binding outside a requirement`);
+      section.bindings ??= [];
+      section.bindings.push(binding);
+      continue;
+    }
     const verify = VERIFY.exec(item);
     if (verify) {
       verifies.push({

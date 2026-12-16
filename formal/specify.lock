@@ -1,6 +1,36 @@
 {
   "version": 1,
   "requirements": {
+    "adoption/Agent evaluations": {
+      "waived": "fixture and agent evaluation"
+    },
+    "adoption/Greenfield": {
+      "waived": "setup and migration"
+    },
+    "adoption/Guidance stays current": {
+      "waived": "CLI documentation tests"
+    },
+    "adoption/Impact": {
+      "waived": "Git diff and report integration"
+    },
+    "adoption/Incremental coverage": {
+      "links": [
+        {
+          "link": "lemmascript src/formal/debt-policy.ts",
+          "expect": "holds",
+          "definition": "file:086e244c54418376"
+        }
+      ]
+    },
+    "adoption/Read-only discovery": {
+      "waived": "filesystem and history heuristics"
+    },
+    "adoption/Setup maintenance": {
+      "waived": "installation and release integration"
+    },
+    "adoption/Source budget": {
+      "waived": "Git and filesystem comparisons"
+    },
     "agent-audit/Advisory handoff": {
       "waived": "advisory agent workflow"
     },
@@ -220,6 +250,9 @@
     },
     "init/Set up OpenSpec": {
       "waived": "file setup behavior, covered by unit tests"
+    },
+    "product-direction/Continuous discovery and incremental adoption": {
+      "waived": "product direction"
     },
     "product-direction/Encode properties formally": {
       "waived": "product decision"

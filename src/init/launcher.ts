@@ -1,0 +1,40 @@
+/** Standalone launcher. Repositories don't need a package manager or a Node manifest. */
+export function launcher(version: string): string {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a stable Specify version');
+  return `#!/bin/sh
+# Managed by Specify. Refresh with the new release's upgrade command.
+set -eu
+umask 077
+version=${version}
+cache="\${XDG_CACHE_HOME:-$HOME/.cache}/gm2211/specify"
+entry=package/dist/src/cli/index.js
+if [ ! -f "$cache/$version/$entry" ]; then
+  mkdir -p "$cache"
+  temp=$(mktemp -d "$cache/.download.XXXXXXXX")
+  trap 'rm -rf "$temp"' EXIT
+  url="https://github.com/gm2211/specify/releases/download/v$version"
+  archive="specify-$version.tgz"
+  curl -fsSL --proto '=https' "$url/$archive" -o "$temp/$archive"
+  curl -fsSL --proto '=https' "$url/SHA256SUMS" -o "$temp/SHA256SUMS"
+  expected=$(awk -v name="$archive" '$2 == name {print $1}' "$temp/SHA256SUMS")
+  if command -v sha256sum >/dev/null; then
+    sum=$(sha256sum "$temp/$archive")
+  else
+    sum=$(shasum -a 256 "$temp/$archive")
+  fi
+  if [ -z "$expected" ] || [ "\${sum%% *}" != "$expected" ]; then
+    echo "Specify release checksum mismatch" >&2
+    exit 1
+  fi
+  tar -xzf "$temp/$archive" -C "$temp"
+  test "$(node "$temp/$entry" --version)" = "$version"
+  mkdir -p "$cache/$version"
+  if [ ! -f "$cache/$version/$entry" ]; then
+    mv "$temp/package" "$cache/$version/"
+  fi
+  rm -rf "$temp"
+  trap - EXIT
+fi
+exec node "$cache/$version/$entry" "$@"
+`;
+}

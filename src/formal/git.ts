@@ -10,7 +10,7 @@ function git(root: string, args: string[]): string | undefined {
 }
 
 function lines(output: string | undefined): string[] {
-  return (output ?? '').split('\n').filter(Boolean);
+  return (output ?? '').split('\0').filter(Boolean);
 }
 
 /**
@@ -18,21 +18,50 @@ function lines(output: string | undefined): string[] {
  * root. `undefined` when the root is not in a git work tree.
  */
 export function changedFiles(root: string, base?: string): Set<string> | undefined {
+  const ref = revision(root, base);
+  if (base !== undefined && !ref) throw new Error(`Unknown git base: ${base}`);
   if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') return undefined;
-  const files = new Set<string>([
-    ...lines(git(root, ['diff', '--name-only', '--relative', 'HEAD'])),
-    ...lines(git(root, ['ls-files', '--others', '--exclude-standard'])),
+  if (!ref) return new Set(workingFiles(root));
+  const tracked = git(root, [
+    'diff',
+    '--name-only',
+    '-z',
+    '--no-renames',
+    '--relative',
+    ref,
+    '--',
+    '.',
   ]);
-  if (base) {
-    const range = git(root, ['diff', '--name-only', '--relative', `${base}...HEAD`]);
-    for (const file of lines(range ?? git(root, ['diff', '--name-only', '--relative', base]))) {
-      files.add(file);
-    }
-  }
-  return files;
+  const extra = git(root, ['ls-files', '-z', '--others', '--exclude-standard', '--', '.']);
+  if (tracked === undefined || extra === undefined) throw new Error('Cannot enumerate Git changes');
+  return new Set([...lines(tracked), ...lines(extra)]);
 }
 
 /** Contents of a root-relative file at a git ref, or `undefined` when it does not exist there. */
 export function fileAtRef(root: string, ref: string, file: string): string | undefined {
-  return git(root, ['show', `${ref}:./${file}`]);
+  const name = `${ref}:./${file}`;
+  const content = git(root, ['show', name]);
+  if (content === undefined && git(root, ['cat-file', '-e', name]) !== undefined)
+    throw new Error(`Cannot read ${file} at ${ref}`);
+  return content;
+}
+
+export function revision(root: string, ref = 'HEAD'): string | undefined {
+  if (!/^[\w./@^~][\w./@^~-]*$/.test(ref)) return undefined;
+  return git(root, ['rev-parse', '--verify', `${ref}^{commit}`])?.trim();
+}
+
+export function workingFiles(root: string): string[] | undefined {
+  if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') return;
+  const output = git(root, [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    '.',
+  ]);
+  if (output === undefined) throw new Error('Could not enumerate project files');
+  return [...new Set(lines(output))].sort();
 }

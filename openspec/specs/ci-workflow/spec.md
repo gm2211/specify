@@ -113,6 +113,8 @@ tagged `v<version>` with the packed `specify-<version>.tgz` and its `SHA256SUMS`
 install a pinned version globally.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
+- Implementation: src/version.ts
+- Dependency: .github/workflows/release.yml
 
 #### Scenario: Version bump merged
 

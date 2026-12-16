@@ -15,6 +15,7 @@ The gate SHALL report a finding for every requirement that has neither a `Formal
 SHALL be an invalid line.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/policy.ts
 
 #### Scenario: Unlinked requirement under the strict policy
 
@@ -40,9 +41,10 @@ same requirement links the same property with `expect=fails`.
 
 ### Requirement: Policy strictness
 
-The gate SHALL read `strict` or `warn` from `formal/specify.json` (default `warn`), overridable with
-`--policy`. Policy findings, failing `Verify:` results and lock problems SHALL fail under `strict`
-and warn under `warn`. Failed checks and invalid lines SHALL fail under either policy.
+The gate SHALL read `strict`, `incremental` or `warn` from `formal/specify.json` (default `warn`),
+overridable with `--policy`. Incremental applies strict rules except for unchanged baseline
+findings. Policy, Verify and lock issues warn under `warn`. Failed checks and invalid lines SHALL
+fail under every policy.
 
 - Formal: lemmascript src/formal/policy-strictness.ts
 - Verify: test Policy strictness puts invalid Verify links
@@ -57,6 +59,10 @@ and warn under `warn`. Failed checks and invalid lines SHALL fail under either p
 
 - **WHEN** requirements exist but none has a link or a waiver
 - **THEN** the gate fails under either policy
+
+- Implementation: src/formal/policy-strictness.ts
+- Implementation: src/formal/config.ts
+- Caller: src/formal/gate.ts
 
 ### Requirement: Verify links read test reports
 
@@ -77,6 +83,8 @@ Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of th
 - **WHEN** no configured report file exists
 - **THEN** every `Verify:` link is reported as `no-report`
 
+- Implementation: src/formal/verify.ts
+
 ### Requirement: Drift lock
 
 `specify lock` SHALL record each main requirement's waiver or links, expectations and hashes in
@@ -85,6 +93,7 @@ whole Lean files (the approved file for comparisons), linked Rust and TypeScript
 recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/lock.ts
 
 #### Scenario: Edit after a blank line
 
@@ -123,6 +132,7 @@ For Quint and Lean without a challenge, the gate SHALL reuse a passing check's s
 SHALL disable caching, and `--no-cache` SHALL bypass it.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/cache.ts
 
 #### Scenario: Unchanged model
 
@@ -153,6 +163,8 @@ directory under `openspec/changes` except `archive`) and apply the policy to eac
 without a `--change` option.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/gate.ts
+- Caller: src/cli/commands/gate.ts
 
 #### Scenario: Pending proposal
 
@@ -189,6 +201,8 @@ finish.
 - **WHEN** an agent tries to stop while a changed model's check fails
 - **THEN** the Stop hook exits 2 and the agent receives the report
 
+- Implementation: src/cli/commands/gate.ts
+
 ### Requirement: Counterexamples are shown
 
 When a property expected to hold fails, the text report SHALL include the counterexample states the
@@ -208,6 +222,7 @@ hold into `formal/traces/<module>/`, sampled with a fixed seed and without times
 conformance tests can replay them against the implementation and the files can be committed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/trace.ts
 
 #### Scenario: Reproducible traces
 
@@ -228,6 +243,10 @@ identified separately from model checks.
 - **WHEN** a user runs `specify gate --format text`
 - **THEN** each requirement appears once with model, before-model and test columns
 
+- Implementation: src/formal/report.ts
+- Implementation: src/cli/output.ts
+- Implementation: src/cli/field-selector.ts
+
 ### Requirement: Rust trace replay
 
 Specify's CI SHALL replay seeded Quint verdict traces against the executable Rust verdict via Quint
@@ -235,6 +254,7 @@ Connect and check that discarding a result breaks conformance.
 
 - Formal: none (trace sampling checks the Rust implementation)
 - Verify: test gate/Rust trace replay
+- Implementation: verification/quint-connect/verdict.rs
 
 #### Scenario: Incorrect consumer
 

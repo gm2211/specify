@@ -13,22 +13,32 @@ Using it requires Node, with no Rust build in consuming projects.
 ## Set up a project
 
 ```bash
-npm install --global https://github.com/gm2211/specify/releases/download/v0.11.3/specify-0.11.3.tgz
-specify init    # openspec init, formal/, gate policy, AGENTS.md, Claude Code skill and hooks
-specify gate    # checks, coverage policy, Verify test results and the drift lock
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.0/specify-0.13.0.tgz
+specify discover             # read-only, works before setup
+specify init                 # preserve existing configuration and native checks
+./formal/specify guide       # workflows matched to the installed version
+./formal/specify status      # choose one behavior from the backlog
+./formal/specify gate        # after refreshing native test reports
 ```
 
-Then add CI, which installs the linked tools with pinned checksums, runs the gate against the base
-branch, and puts the result table in the job summary:
+Ask an agent to “start using gm2211/Specify in this repository.” Share the
+[portable skill](skills/specify-sdd/SKILL.md) if it has no prior context. The skill and `AGENTS.md`
+point to CLI guidance. [Incremental adoption](docs/adoption.md) covers the first requirement,
+changed code, existing tests and proof boundaries. See the
+[generated command reference](docs/commands.md) for all commands.
+
+Use `init --ci` for starter GitHub workflows, or connect your existing test job to CI, which
+installs the linked tools with pinned checksums, runs the gate against the base branch, and puts the
+result table in the job summary:
 
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.11.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.0
 ```
 
 The npm package named `specify` is unrelated; install from the GitHub release as above, or in a Node
-project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.11.3`. Bumping the tag
+project as a dev dependency: `npm install --save-dev github:gm2211/specify#v0.13.0`. Bumping the tag
 is how a project picks up a new Specify.
 
 ## What a link looks like
@@ -69,7 +79,9 @@ Gate open: 2/2 checks as expected, 1 waived, policy strict.
 
 ## What the gate enforces
 
-Under the `strict` policy (the default for new projects; existing projects start with `warn`):
+New projects start with `strict`. Existing code starts with `incremental`, which keeps unchanged
+coverage gaps visible and requires bindings for new or changed source files. Existing configuration
+is preserved. Both policies enforce the following rules on new requirements.
 
 - **Coverage**: every requirement has a `Formal:` link or a `Formal: none (reason)` waiver.
 - **Non-vacuity**: every Quint property that must hold is also linked with `expect=fails` on a
@@ -96,8 +108,8 @@ Under the `strict` policy (the default for new projects; existing projects start
 - **Architecture** via `- Formal: ael .ael` for a project with source bindings in AEL.
 - **OpenSpec changes**: the gate checks every active change's delta specs before archive.
 - **Counterexamples**: a failing property prints the states that lead to the violation.
-- **A Claude Code skill** (`specify-formal-properties`) that `specify init` installs, covering when
-  to model a requirement, Quint vs Lean, fairness, before models and conformance tests.
+- **Agent guidance** for Claude Code, Codex and agents reading `AGENTS.md`. Use `doctor` to detect
+  stale managed files and review `upgrade --dry-run` before applying changes.
 
 A passing gate covers the linked checks and reports. It cannot establish that a formalization
 faithfully captures the English requirement or that every code path satisfies it. See

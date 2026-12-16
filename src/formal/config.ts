@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** `strict` fails the gate on policy findings; `warn` only reports them. */
-export type Policy = 'strict' | 'warn';
+/** Incremental enforces strict checks except for unchanged recorded gaps. */
+export type Policy = 'strict' | 'incremental' | 'warn';
 
 export interface SpecifyConfig {
   policy: Policy;
@@ -25,11 +25,18 @@ export function loadConfig(root: string): SpecifyConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new Error(`${CONFIG_FILE} must be a JSON object`);
   }
-  const { policy = 'warn', testReports = [], ...unknown } = raw as Record<string, unknown>;
+  const {
+    schemaVersion = 1,
+    policy = 'warn',
+    testReports = [],
+    ...unknown
+  } = raw as Record<string, unknown>;
+  if (schemaVersion !== 1)
+    throw new Error(`Unsupported ${CONFIG_FILE} schema. Review migration before upgrading.`);
   const extra = Object.keys(unknown);
   if (extra.length) throw new Error(`${CONFIG_FILE} has unknown keys: ${extra.join(', ')}`);
-  if (policy !== 'strict' && policy !== 'warn') {
-    throw new Error(`${CONFIG_FILE}: policy must be "strict" or "warn"`);
+  if (policy !== 'strict' && policy !== 'warn' && policy !== 'incremental') {
+    throw new Error(`${CONFIG_FILE}: policy must be "strict", "incremental" or "warn"`);
   }
   if (!Array.isArray(testReports) || testReports.some((entry) => typeof entry !== 'string')) {
     throw new Error(`${CONFIG_FILE}: testReports must be a list of file paths`);

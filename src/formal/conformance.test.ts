@@ -151,3 +151,14 @@ test('the repository exercises every supported verifier in its own main specs', 
   );
   assert.ok(checks.some((c) => c?.tool === 'verus' && c.mutation));
 });
+
+test('formal-check/Expected outcomes exhausts statuses and every verdict through three results', () => {
+  for (const status of ['holds', 'fails', 'error', 'timeout', 'unavailable'] as const)
+    for (const expect of ['holds', 'fails'] as const)
+      assert.equal(matchesExpectation(status, expect), status === expect);
+  for (let length = 0; length <= 3; length++)
+    for (let bits = 0; bits < 2 ** length; bits++) {
+      const results = Array.from({ length }, (_, index) => !!(bits & (1 << index)));
+      assert.equal(isValidRun(results), length > 0 && bits === 2 ** length - 1);
+    }
+});

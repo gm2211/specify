@@ -1,6 +1,6 @@
 {
   "name": "specify",
-  "version": "0.11.3",
+  "version": "0.13.0",
   "description": "OpenSpec verification gate for Quint, Lean, Verus, LemmaScript, AEL and test reports",
   "type": "module",
   "bin": {
@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier . --check",
     "format:write": "prettier . --write",
-    "quality": "npm run typecheck && npm run lint && npm run format",
+    "quality": "npm run typecheck && npm run lint && npm run format && node --import tsx src/cli/guidance-docs.ts --check",
     "sonar": "sonar-scanner",
     "test": "npm run build && find dist/src -name '*.test.js' -not -path '*/node_modules/*' | sort | xargs node --test",
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc",

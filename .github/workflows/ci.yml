@@ -23,6 +23,19 @@ jobs:
           scripts/build-verdict.sh --check
       - run: npm ci
       - run: npm run quality
+      - name: Check installation, guidance and adoption on Specify
+        run: |
+          ./specify doctor
+          ./specify upgrade --dry-run
+          ./specify capabilities --quiet
+          ./specify guide discover --quiet
+          ./specify discover --format text
+          ./specify status --format text
+          ./specify impact --file src/formal/debt-policy.ts --format text
+          ./specify drift --format text
+          ./specify baseline --refresh --quiet
+          git diff --exit-code -- formal/specify.baseline.json
+          bash scripts/eval-adoption.sh
       - name: Install pinned tools for TypeScript regression tests
         run: bash scripts/install-lemmascript.sh
       - name: Verify the self-review lemma

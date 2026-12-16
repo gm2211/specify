@@ -1,4 +1,87 @@
-import type { CommandDefinition, ParameterDefinition } from './types.js';
+import type { FormalCheck } from '../formal/types.js';
+import type { CommandDefinition, Guidance, ParameterDefinition } from './types.js';
+
+export const globalValues = new Set(['--format', '--output-format', '--fields']);
+export const globalFlags = new Set(['--json', '--quiet', '-q']);
+
+/** Every link the parser can produce needs instructions. */
+export const BACKENDS = {
+  quint: {
+    description: 'Explore a state machine for safety or progress violations',
+    when: 'Ordering, retries or concurrency can break a requirement.',
+    prerequisites:
+      'Quint, a model with finite constants and the selected checker. State fairness assumptions for liveness.',
+    examples: [
+      '- Formal: quint formal/Queue.qnt noLoss',
+      '- Formal: quint formal/Queue_before.qnt noLoss expect=fails',
+    ],
+    evidence:
+      'TLC explores reachable states for those constants. Apalache bounds the steps. Simulation samples traces.',
+    limits:
+      'Each result covers the model. Replay traces against the production entry point to check the mapping.',
+    failure:
+      'Minimize the counterexample and reproduce it in a native test. Ensure the before model violates the same property.',
+  },
+  lean: {
+    description: 'Prove a theorem about an explicit mathematical statement',
+    when: 'A claim needs induction or holds over an unbounded domain.',
+    prerequisites:
+      'Lean with built imports. For independent comparison, use Lake Comparator and a reviewed challenge and witness.',
+    examples: [
+      '- Formal: lean formal/Queue.lean Queue.noLoss',
+      '- Formal: lean formal/Queue.lean Queue.noLoss challenge=formal/Approved.lean witness=Queue.example',
+    ],
+    evidence: 'The named theorem, its statement and axioms, or comparison against the challenge.',
+    limits:
+      'Review assumptions, definitions and the correspondence with executable code. Use trusted inputs.',
+    failure:
+      'Check the statement, imports, axiom report and witness. Resolve mismatches before changing the challenge.',
+  },
+  lemmascript: {
+    description: 'Check contracts on executable TypeScript with Dafny',
+    when: 'A production decision fits the supported TypeScript subset.',
+    prerequisites: 'LemmaScript (lsc), Dafny and a standalone module with contracts.',
+    examples: ['- Formal: lemmascript src/policy.ts'],
+    evidence: 'Verification of the supported module translation and its contracts.',
+    limits: 'Callers, runtime data and the translation remain trust boundaries.',
+    failure:
+      'Separate unsupported syntax from failed obligations. Test input validation and return values at the caller.',
+  },
+  verus: {
+    description: 'Check contracts on Rust code with Verus',
+    when: 'A Rust library implements the decision that needs a proof.',
+    prerequisites:
+      'Verus and a standalone library. For a negative control, supply a unique replacement recipe.',
+    examples: [
+      '- Formal: verus src/policy.rs',
+      '- Formal: verus src/policy.rs mutation=formal/guard.json',
+    ],
+    evidence:
+      'Verification of linked Rust contracts. Mutation checks first verify the original and then require rejection of the edit.',
+    limits:
+      'Trusted code, build integration and use of the result by callers need separate checks.',
+    failure:
+      'Inspect the failed obligation. If the mutation survives, check its relevance and strengthen the contract.',
+  },
+  ael: {
+    description: 'Enforce architectural decisions across modules',
+    when: 'A requirement restricts dependencies or component boundaries.',
+    prerequisites: 'AEL with a configured .ael project and bindings to the relevant files.',
+    examples: ['- Formal: ael .ael'],
+    evidence: 'A strict check of the declared architectural constraints.',
+    limits: 'Unbound files, dynamic behavior and function semantics remain outside this check.',
+    failure:
+      'Inspect the reported dependency and binding coverage. Test a forbidden edge before trusting the rule.',
+  },
+} satisfies Record<FormalCheck['tool'], Guidance>;
+
+export function assertTool(
+  value: string | undefined,
+): asserts value is FormalCheck['tool'] | undefined {
+  if (value !== undefined && !Object.hasOwn(BACKENDS, value)) {
+    throw new Error('--tool must be one of ' + Object.keys(BACKENDS).join(', '));
+  }
+}
 
 const string = (name: string, description: string, required = false): ParameterDefinition => ({
   name,
@@ -22,26 +105,62 @@ const lakeBin = string('--lake-bin', 'Lake Comparator executable (default lake o
 const lemmascriptBin = string('--lemmascript-bin', 'LemmaScript executable (default lsc on PATH)');
 const leanBin = string('--lean-bin', 'Lean executable (default lean on PATH)');
 
+const tool = string('--tool', 'Filter by tool (' + Object.keys(BACKENDS).join(', ') + ')');
+const checkOptions = [tool, timeout, quintBin, leanBin, lakeBin, lemmascriptBin, verusBin, aelBin];
+
+const gateOptions = [
+  root,
+  string('--policy', 'strict, incremental or warn (default: formal/specify.json, else warn)'),
+  flag('--changed', 'Skip unchanged Quint and ordinary Lean links'),
+  string('--base', 'Git ref the drift lock and --changed compare against (default HEAD)'),
+  flag('--skip-verify', 'Do not require test results for Verify lines'),
+  flag('--no-cache', 'Re-run every check instead of reusing cached passing results'),
+  string(
+    '--jobs',
+    'Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)',
+  ),
+  string('--test-report', 'Comma-separated JUnit XML or TAP files (default: config)'),
+  string('--hook', 'stop or pre-push: report on stderr; a missing tool does not block'),
+  ...checkOptions,
+];
+const requirement = string('--requirement', 'OpenSpec capability/requirement');
+const file = string('--file', 'Project-relative source file');
+const inspectOptions = [root, string('--base', 'Git ref for change comparison'), requirement];
+
 /** Public surface: the gate and formal checks for OpenSpec requirements, plus project setup. */
 export const COMMANDS: CommandDefinition[] = [
   {
     name: 'init',
     description: 'Set up OpenSpec, formal/, the gate policy, agent instructions and hooks',
+    when: 'After discovery, when the repository needs its first setup.',
+    prerequisites: 'A writable root. Install OpenSpec or allow npx to run it for a new project.',
+    examples: ['specify init'],
+    evidence: 'Reports setup paths and hook installation.',
+    limits: 'Writes project files. Existing specs still need coverage review.',
+    failure: 'Check OpenSpec availability, file permissions and existing hooks before retrying.',
     parameters: [
       root,
       string('--agents', 'Agent instruction file (default AGENTS.md under the root)'),
-      string('--tools', 'Tools passed to `openspec init --tools` (default claude)'),
+      string('--tools', 'Tools passed to `openspec init --tools` (default claude,codex)'),
       string('--openspec-bin', 'OpenSpec executable (default openspec on PATH, else npx)'),
       flag('--skip-openspec', 'Do not run openspec init'),
+      flag('--ci', 'Install the pinned GitHub Actions workflow'),
     ],
   },
   {
     name: 'audit',
     description: 'Prepare an offline advisory review of requirements, claims and code',
+    when: 'The translation from prose to a proof or test needs an independent challenge.',
+    prerequisites:
+      'A requirement. Select a project file for a code review or a Dafny lemma for a ClaimCheck mapping.',
+    examples: ['specify audit --requirement queue/Delivery'],
+    evidence: 'A review prompt and, with suitable inputs, a mapping for external review.',
+    limits: 'Advisory only. The handoff runs no external reviewer and supplies no gate evidence.',
+    failure: 'Check the requirement ID, file and lemma. Reproduce findings with native tests.',
     parameters: [
       root,
-      string('--requirement', 'OpenSpec capability/requirement'),
-      string('--file', 'Project-relative source file'),
+      requirement,
+      file,
       string('--lane', 'Meta code-proof lane (breeze or flight)'),
       string('--semantics', 'Breeze semantics (wp or sc)'),
       string('--lemma', 'Dafny lemma for ClaimCheck'),
@@ -49,56 +168,59 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'formal check',
-    description:
-      'Run the Quint, Lean, Verus, LemmaScript and AEL checks linked from OpenSpec requirements',
+    description: 'Run the formal checks linked from OpenSpec requirements',
+    when: 'Developing one property or evaluating an OpenSpec change before merging it.',
+    prerequisites: 'A Formal link under a requirement and its selected toolchain.',
+    examples: ['specify formal check --tool lean'],
+    evidence: 'Linked outcomes, expectations, evidence scopes and uncovered requirements.',
+    limits: 'A filtered run omits other tools. Run the gate for policy, reports and drift.',
+    failure:
+      'Distinguish tool errors from violations. Inspect the failing obligation or counterexample.',
     parameters: [
       root,
-      string('--tool', 'Filter by tool (quint, lean, lemmascript, verus or ael)'),
       string('--change', 'Include an OpenSpec change: its delta specs override the main specs'),
-      timeout,
-      quintBin,
-      leanBin,
-      lakeBin,
-      lemmascriptBin,
-      verusBin,
-      aelBin,
+      ...checkOptions,
     ],
   },
   {
     name: 'gate',
     description:
       'One verdict: formal checks, coverage policy, Verify test results and the drift lock',
-    parameters: [
-      root,
-      string('--policy', 'strict or warn (default: formal/specify.json, else warn)'),
-      flag('--changed', 'Skip unchanged Quint and ordinary Lean links'),
-      string('--base', 'Git ref the drift lock and --changed compare against (default HEAD)'),
-      flag('--skip-verify', 'Do not require test results for Verify lines'),
-      flag('--no-cache', 'Re-run every check instead of reusing cached passing results'),
-      string(
-        '--jobs',
-        'Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)',
-      ),
-      string('--test-report', 'Comma-separated JUnit XML or TAP files (default: config)'),
-      string('--hook', 'stop or pre-push: report on stderr; a missing tool does not block'),
-      string('--tool', 'Filter by tool (quint, lean, lemmascript, verus or ael)'),
-      timeout,
-      quintBin,
-      leanBin,
-      lakeBin,
-      lemmascriptBin,
-      verusBin,
-      aelBin,
-    ],
+    when: 'Before merging a change or enforcing requirements in CI.',
+    prerequisites:
+      'Current linked artifacts, configured tools, fresh native reports and the review base for comparison.',
+    examples: ['specify gate --policy strict --no-cache'],
+    evidence:
+      'One policy verdict over the selected checks, expected outcomes, test results and lock.',
+    limits:
+      'Partial checks and hook tolerances can omit evidence. A pass applies only to the covered claims.',
+    failure:
+      'Repair the cause or propose a reviewed requirement change. Preserve negative controls and required checks.',
+    parameters: gateOptions,
   },
   {
     name: 'lock',
     description: 'Write formal/specify.lock: each link, its expectation and property text hash',
+    when: 'A reviewed link, expectation or linked property has changed.',
+    prerequisites:
+      'Review the diff and name affected requirements in the OpenSpec change proposal.',
+    examples: ['specify lock'],
+    evidence: 'A new formal/specify.lock snapshot for comparison and commit.',
+    limits: 'A snapshot records inputs. It cannot demonstrate correctness or approve a change.',
+    failure:
+      'Check link syntax and paths. Resolve unexpected deletions before committing the lock.',
     parameters: [root],
   },
   {
     name: 'trace export',
     description: 'Write ITF traces of the Quint models for conformance tests to replay',
+    when: 'Adding a model or updating the implementation replay after model changes.',
+    prerequisites: 'Quint and at least one linked model expected to hold.',
+    examples: ['specify trace export --traces 3 --seed 1'],
+    evidence: 'Sampled ITF traces written to disk for replay.',
+    limits: 'Export alone exercises no production code and samples only some behaviors.',
+    failure:
+      'Check the model entry point, initial states and tool diagnostics. Keep a failing trace as a regression.',
     parameters: [
       root,
       string('--out', 'Output directory (default formal/traces)'),
@@ -107,5 +229,128 @@ export const COMMANDS: CommandDefinition[] = [
       string('--seed', 'Random seed (default 1)'),
       quintBin,
     ],
+  },
+  {
+    name: 'discover',
+    description: 'Inventory the repository before choosing what to specify',
+    when: 'Starting in a new or unfamiliar repository, including an empty one.',
+    prerequisites: 'Read access to the project root. No prior Specify setup required.',
+    examples: ['specify discover'],
+    evidence: 'Repository signals and suggestions for the first area to investigate.',
+    limits: 'Observed files are leads. They cannot establish intent or prove that checks pass.',
+    failure:
+      'Confirm the project root and inspect unrecognized build, spec and test conventions manually.',
+    parameters: [root],
+  },
+  {
+    name: 'status',
+    description: 'Inspect current coverage and remaining gaps',
+    when: 'Resuming work or choosing the next requirement to adopt.',
+    prerequisites: 'Project files and an optional requirement ID to narrow the review.',
+    examples: ['specify status'],
+    evidence: 'An overview of existing links and gaps.',
+    limits: 'Inventory alone cannot tell whether a test exercises the intended behavior.',
+    failure: 'Verify the selected requirement and review malformed or absent links.',
+    parameters: inspectOptions,
+  },
+  {
+    name: 'impact',
+    description: 'Find requirements to review for a change',
+    when: 'Planning edits and again after reviewing the final diff.',
+    prerequisites: 'A change comparison or a project-relative file to investigate.',
+    examples: ['specify impact --file src/queue.py'],
+    evidence: 'Potentially affected requirements from recorded associations.',
+    limits: 'Indirect callers and unlinked sources may be missed.',
+    failure:
+      'Check the base ref and path. Trace indirect effects through callers and tests manually.',
+    parameters: [...inspectOptions, file],
+  },
+  {
+    name: 'drift',
+    description: 'Look for discrepancies between requirements and implementation evidence',
+    when: 'After changes to code, requirements, checks or their mappings.',
+    prerequisites: 'Current project files and a suitable review base.',
+    examples: ['specify drift'],
+    evidence: 'Drift signals for review.',
+    limits: 'A clean comparison cannot establish semantic equivalence.',
+    failure:
+      'Identify the intended behavior, reproduce the discrepancy and fix code or propose a spec change.',
+    parameters: inspectOptions,
+  },
+  {
+    name: 'guide',
+    description: 'Get the workflow that matches this CLI version',
+    when: 'Starting work or choosing how to investigate, implement or verify a requirement.',
+    prerequisites: 'Only the Specify CLI.',
+    examples: ['specify guide discover'],
+    evidence: 'Instructions and examples for the selected task.',
+    limits: 'Guidance does not inspect or modify the repository.',
+    failure: 'Run the guide without a topic to list available topics.',
+    parameters: [string('topic', 'Optional workflow topic')],
+  },
+  {
+    name: 'capabilities',
+    description: 'List supported commands, parameters, guide topics and formal tools',
+    when: 'An agent needs to discover the installed interface or diagnose outdated instructions.',
+    prerequisites: 'Only the Specify CLI.',
+    examples: ['specify capabilities --format json'],
+    evidence: 'The command and backend registry shipped with this version.',
+    limits: 'Support in the CLI does not imply the tools are installed in the project.',
+    failure: 'Check the resolved executable and version, then inspect project setup with doctor.',
+    parameters: [],
+  },
+  {
+    name: 'doctor',
+    description: 'Inspect the project’s Specify installation',
+    when: 'After setup, before upgrading or when agent instructions look outdated.',
+    prerequisites: 'Read access to the project root.',
+    examples: ['specify doctor'],
+    evidence: 'Diagnostics for managed instructions, skills, hooks, version pin and CI.',
+    limits: 'Healthy setup says nothing about requirement coverage or correctness.',
+    failure:
+      'Use the new release CLI directly to preview an upgrade. Review changed files before applying it.',
+    parameters: [root],
+  },
+  {
+    name: 'upgrade',
+    description: 'Refresh managed project guidance',
+    when: 'The installed CLI has changed or managed instructions are stale.',
+    prerequisites: 'An initialized project. Review local edits and any breaking changes first.',
+    examples: ['specify upgrade --dry-run'],
+    evidence: 'A preview or result of updating managed files.',
+    limits:
+      'Downgrades and unknown schemas are refused. Check custom instructions, hooks and CI separately.',
+    failure:
+      'Resolve customization conflicts and review the migration before allowing a breaking update.',
+    parameters: [
+      root,
+      flag('--dry-run', 'Preview changes without writing'),
+      flag('--allow-breaking', 'Allow a breaking migration'),
+    ],
+  },
+  {
+    name: 'baseline',
+    description: 'Record existing gaps for incremental enforcement',
+    when: 'Adopting Specify in a repository with known historical coverage gaps.',
+    prerequisites: 'Review current gaps and decide which can be tracked temporarily.',
+    examples: ['specify baseline'],
+    evidence: 'A snapshot of existing debt in formal/specify.baseline.json for future comparisons.',
+    limits:
+      'Recorded gaps remain unverified. Refresh only removes resolved debt and rejects growth.',
+    failure: 'Inspect the diff and resolve new gaps before explicitly refreshing reviewed debt.',
+    parameters: [root, flag('--refresh', 'Remove resolved debt from an existing baseline')],
+  },
+  {
+    name: 'verify',
+    description: 'Run the gate using the project’s verification policy',
+    when: 'Checking a completed change after refreshing native reports.',
+    prerequisites: 'The same tools, linked inputs and reports as gate.',
+    examples: ['specify verify --no-cache'],
+    evidence: 'The gate verdict and its supporting results.',
+    limits:
+      'This alias for gate reads existing test reports. Run the native test suite separately.',
+    failure:
+      'Identify the failing requirement and fix the implementation, evidence or tooling before retrying.',
+    parameters: gateOptions,
   },
 ];

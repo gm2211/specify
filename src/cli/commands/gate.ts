@@ -3,6 +3,7 @@ import { runGate, writeLock } from '../../formal/gate.js';
 import { formatGate } from '../../formal/report.js';
 import { exportTraces } from '../../formal/trace.js';
 import { ExitCode } from '../exit-codes.js';
+import { assertTool } from '../commands-manifest.js';
 import { writeOutput } from '../output.js';
 import type { CliContext } from '../types.js';
 
@@ -46,18 +47,14 @@ function stopHookAlreadyActive(): boolean {
 }
 
 export async function gate(options: GateCliOptions, ctx: CliContext): Promise<number> {
+  assertTool(options.tool);
   if (
-    options.tool !== undefined &&
-    options.tool !== 'quint' &&
-    options.tool !== 'lean' &&
-    options.tool !== 'lemmascript' &&
-    options.tool !== 'verus' &&
-    options.tool !== 'ael'
+    options.policy !== undefined &&
+    options.policy !== 'strict' &&
+    options.policy !== 'warn' &&
+    options.policy !== 'incremental'
   ) {
-    throw new Error('--tool must be quint, lean, lemmascript, verus or ael');
-  }
-  if (options.policy !== undefined && options.policy !== 'strict' && options.policy !== 'warn') {
-    throw new Error('--policy must be strict or warn');
+    throw new Error('--policy must be strict, incremental or warn');
   }
   if (options.hook !== undefined && options.hook !== 'stop' && options.hook !== 'pre-push') {
     throw new Error('--hook must be stop or pre-push');

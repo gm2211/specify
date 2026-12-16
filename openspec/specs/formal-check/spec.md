@@ -15,6 +15,8 @@ The checker SHALL read `Formal:` lines written under `### Requirement:` headings
 paths relative to the project root.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/openspec.ts
+- Implementation: src/formal/types.ts
 
 #### Scenario: Waiver
 
@@ -85,6 +87,11 @@ expect failure.
 - **WHEN** a link with `expect=fails` finds no violation
 - **THEN** that check fails and the report says the before model no longer shows the bug
 
+- Implementation: src/formal/verdict.rs
+- Implementation: src/formal/check.ts
+- Dependency: src/formal/verdict.generated.ts
+- Caller: src/cli/commands/formal-check.ts
+
 ### Requirement: Invariant and temporal Quint properties
 
 Quint links SHALL check either an invariant (default, `--invariant`) or a temporal property
@@ -112,12 +119,15 @@ proof.
 - **WHEN** a TLC link sets `max-steps`
 - **THEN** the line is rejected as invalid
 
+- Implementation: src/formal/quint.ts
+
 ### Requirement: Lean theorems
 
 Lean links SHALL compile the named file and inspect the public theorem and its transitive axioms;
 `sorry` and custom axioms fail, while `propext`, `Classical.choice` and `Quot.sound` are allowed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/lean.ts
 
 #### Scenario: Proof with sorry
 
@@ -152,6 +162,11 @@ check matched its expectation.
 - **WHEN** `--tool quint` is passed
 - **THEN** only Quint links run
 
+- Implementation: src/cli/commands/formal-check.ts
+- Implementation: src/cli/index.ts
+- Implementation: src/cli/exit-codes.ts
+- Test-source: src/cli/index.test.ts
+
 ### Requirement: Caller-owned tools
 
 The checker SHALL invoke caller-provided `quint`, `lean`, `lake`, `verus`, `lsc` and `ael`
@@ -159,6 +174,7 @@ executables without downloading them. Only Lean Comparator requests sandboxing b
 project dependencies stay caller-managed.
 
 - Formal: none (input/output behavior, covered by unit tests)
+- Implementation: src/formal/process.ts
 
 #### Scenario: Tool missing
 
@@ -186,6 +202,8 @@ out-of-line modules, file includes and explicit trust exclusions. Require at lea
 and zero errors. The result covers checked contracts only.
 
 - Formal: none (tool integration covered by runner tests and the verdict proof)
+- Implementation: src/formal/verus.ts
+- Implementation: src/formal/rust-source.ts
 
 #### Scenario: Unlocked Rust dependencies
 
@@ -210,6 +228,8 @@ project setup SHALL be independent of each other and the CLI.
 
 - Formal: ael .ael
 - Verify: test formal-check/Architecture checks
+- Implementation: src/formal/ael.ts
+- Decision: .ael/system.k
 
 #### Scenario: Missing architecture
 
@@ -224,6 +244,7 @@ axiom MUST fail the check.
 
 - Formal: none (runner behavior covered by regression tests)
 - Verify: test formal-check/Approved theorem comparison
+- Implementation: src/formal/comparator.ts
 
 #### Scenario: Unchanged theorem text
 
@@ -249,6 +270,7 @@ LemmaScript links SHALL check standalone TypeScript function contracts with Dafn
 declarations, selective verification, missing proof obligations and verification errors.
 
 - Formal: none (adapter behavior covered by tests)
+- Implementation: src/formal/lemmascript.ts
 
 #### Scenario: Partial selection
 

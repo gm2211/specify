@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "policy": "strict",
   "testReports": ["reports/junit.xml", "reports/quint-connect.tap"]
 }

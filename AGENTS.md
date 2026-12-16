@@ -55,6 +55,17 @@ report. With Quint, Lean, Lake, Verus, LemmaScript, Dafny and AEL on PATH,
 `mkdir -p reports && npm test -- --test-reporter=junit --test-reporter-destination=reports/junit.xml`),
 and `./specify formal check --root examples/counter --tool quint` runs the example end to end.
 
+## Adoption and guidance
+
+Run `./specify discover`, `./specify status`, `./specify impact --base origin/main` and
+`./specify drift` to review changes. Add `Implementation:` bindings for new production paths. Retire
+resolved historical debt with `./specify baseline --refresh`. Never expand the baseline. Keep
+command metadata, guide workflows and examples together. Regenerate the command reference with
+`node --import tsx src/cli/guidance-docs.ts --write`. After a version change run
+`./specify upgrade`, check `./specify doctor` and commit the reviewed installation changes. Run
+`bash scripts/eval-adoption.sh` and the fresh-agent trials in `docs/agent-evals.md` before a major
+release.
+
 ## Architecture and scope
 
 Specify is a spec-driven development gate for [OpenSpec](https://github.com/Fission-AI/OpenSpec).
@@ -91,40 +102,14 @@ CI runs the gate on the repository root and on `examples/counter`.
 
 ## Formal properties (Specify)
 
-OpenSpec (`openspec/`) holds the requirements. Specify runs the checks linked to them and gates the
-work on the result.
+Use `./specify capabilities` and `./specify guide` for current commands and examples. Run
+`./specify discover` to inventory existing evidence and `./specify status` to choose one gap. Review
+inferred properties with the owner. Update OpenSpec requirements before changing behavior. Link
+implementation tests with `Verify: test`, include a negative Quint case with `expect=fails`, and
+explain any `Formal: none` waiver. Run the project's tests to refresh its reports.
 
-- Link a model under the `### Requirement:` it encodes, one list item per check (formatters join
-  plain lines):
-  - `- Formal: quint formal/<model>.qnt <property> [invariant|temporal] [expect=holds|fails] [backend=tlc|apalache] [main=<module>]`
-  - `- Formal: lean formal/<File>.lean <Namespace.theorem>`
-  - `- Formal: lean formal/P.lean P.valid challenge=formal/Approved.lean witness=P.example` compares
-    standalone proofs and a witness with a reviewed challenge.
-  - `- Formal: lemmascript src/policy.ts` checks standalone TypeScript contracts via Dafny.
-  - `- Formal: verus src/lib.rs mutation=formal/guard.json` checks a single replacement after
-    verifying the original.
-  - `- Formal: verus <source.rs>` checks a standalone Rust library with Verus contracts.
-  - `- Formal: ael .ael` checks project architecture with AEL in strict mode.
-  - `- Formal: none (<reason>)` waives a requirement that should not be modeled, such as pure
-    input/output behavior.
-- Paths are relative to the project root. Keep models and proofs in `formal/`.
-- For every Quint property that must hold, link the same property on a "before" model or mutation
-  with `expect=fails`, so a property that can never fail is caught.
-- Write liveness as a temporal property with fairness (`weakFair`). TLC is the default backend and
-  explores every reachable state within the model's constants; `backend=apalache` is bounded by
-  `max-steps`.
-- Tie each model to the code: write a conformance test that replays the traces from
-  `./specify trace export` against the implementation, and name it under the requirement with
-  `- Verify: test <test name>`. Specify reads the test reports listed in `formal/specify.json`; it
-  does not run tests.
-- Run `./specify gate` before finishing. Under the `strict` policy it fails when a check differs
-  from its expectation, a requirement has neither a link nor a waiver, a Quint property has no
-  `expect=fails` link, a `Verify:` test is missing or red, or `formal/specify.lock` is out of date.
-- After changing links or properties, run `./specify lock` and commit `formal/specify.lock`.
-  Removing a link, flipping `expect` or editing a linked property needs an OpenSpec change proposal
-  that names the requirement; never do it just to make a check pass.
-- Use `specify audit` for independent claim review or a Meta code-proof handoff. Replay findings in
-  native tests. Keep advisory output separate from gate evidence.
-- Use any application language. Report model results, checked Rust and TypeScript contracts, static
-boundaries and tests separately. None certifies the application as a whole.
+Run `./specify gate` before finishing. Review link changes before refreshing the lock. Report proof
+scope, model checks, implementation tests and remaining gaps separately. Use `./specify doctor` to
+check installation drift.
+
 <!-- specify:end:formal-workflow -->

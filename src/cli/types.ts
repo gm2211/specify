@@ -8,12 +8,20 @@ export interface CommandMode {
   condition?: string;
 }
 
-export interface CommandDefinition {
-  name: string;
+export interface Guidance {
   description: string;
+  when: string;
+  prerequisites: string;
+  examples: [string, ...string[]];
+  evidence: string;
+  limits: string;
+  failure: string;
+}
+
+export interface CommandDefinition extends Guidance {
+  name: string;
   parameters: ParameterDefinition[];
   modes?: CommandMode[];
-  examples?: string[];
 }
 
 export interface ParameterDefinition {

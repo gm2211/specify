@@ -1,3 +1,5 @@
+import { assessBaseline, isLocalFile } from './baseline.js';
+import { requirementChanges } from './adoption.js';
 import { verifyFailureBlocksGate } from './policy-strictness.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -90,11 +92,12 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const root = path.resolve(options.root);
   const config = loadConfig(root);
   const policy = options.policy ?? config.policy;
-  const strict = policy === 'strict';
+  const strict = policy !== 'warn';
   const scan = scanOpenSpec(root);
   const changed = changedFiles(root, options.base);
 
   // Main specs, then the delta specs of every active change.
+  const bindings = [...scan.requirements];
   const pending: Array<{ ref: FormalReference; change?: string }> = scan.references.map((ref) => ({
     ref,
   }));
@@ -104,11 +107,18 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     const overlay = scanOpenSpec(root, change);
     const fromChange = <T extends { source: { file: string } }>(items: T[]): T[] =>
       items.filter((item) => item.source.file.startsWith(FROM_CHANGE));
+    bindings.push(...fromChange(overlay.requirements));
     pending.push(...fromChange(overlay.references).map((ref) => ({ ref, change })));
     verifyLinks.push(...fromChange(overlay.verifies));
     const known = new Set(findings.map((finding) => `${finding.rule}\n${finding.requirementId}`));
     for (const finding of evaluatePolicy(overlay)) {
-      if (!known.has(`${finding.rule}\n${finding.requirementId}`)) {
+      if (
+        (policy === 'incremental' &&
+          fromChange(overlay.requirements).some(
+            (r) => r.requirementId === finding.requirementId,
+          )) ||
+        !known.has(`${finding.rule}\n${finding.requirementId}`)
+      ) {
         findings.push({ ...finding, change });
       }
     }
@@ -178,11 +188,33 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
     }
   }
 
-  const failures: string[] = [];
-  const warnings: string[] = [];
+  const baseline = assessBaseline(
+    root,
+    scan,
+    options.base ?? 'HEAD',
+    policy === 'incremental',
+    bindings.slice(scan.requirements.length),
+  );
+  const failures: string[] = [...baseline.errors];
+  const warnings: string[] = [...baseline.warnings];
   const policyProblem = (message: string): void => {
     (strict ? failures : warnings).push(message);
   };
+  for (const req of bindings) {
+    for (const binding of req.bindings ?? []) {
+      if (!isLocalFile(root, binding.file))
+        policyProblem(`${req.requirementId}: missing ${binding.kind} ${binding.file}`);
+    }
+  }
+  if (strict) {
+    const covered = coveredByChanges(root, changed);
+    for (const delta of requirementChanges(root, scan, changed, options.base ?? 'HEAD')) {
+      if (delta.weakened && !covered.has(delta.id))
+        failures.push(
+          `${delta.id}: requirement or evidence removed or replaced without an OpenSpec change proposal`,
+        );
+    }
+  }
   for (const result of results) {
     if (result.ok) continue;
     const label = `${result.requirementId}: ${result.outcome.message ?? result.outcome.status}`;
@@ -192,7 +224,9 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   }
   for (const finding of findings) {
     const scope = finding.change ? ` (change ${finding.change})` : '';
-    policyProblem(`${finding.requirementId}${scope}: ${finding.message}`);
+    const message = `${finding.requirementId}${scope}: ${finding.message}`;
+    if (baseline.grandfathered(finding)) warnings.push('Baseline gap: ' + message);
+    else policyProblem(message);
   }
   for (const entry of verify) {
     if (entry.ok) continue;
@@ -217,6 +251,7 @@ export async function runGate(options: GateOptions): Promise<GateSummary> {
   const requirements = new Set(scan.requirementIds).size;
   if (
     requirements &&
+    policy !== 'incremental' &&
     !results.length &&
     !scan.waivers.length &&
     !(pending.length - byTool.length)
