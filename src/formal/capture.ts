@@ -86,6 +86,15 @@ function validateDelta(root: string, data: typeof template, delta: string) {
     checks.length + scan.waivers.length !== data.formal.length
   )
     throw new Error('Malformed evidence links');
+  const expectations = new Map<string, string>();
+  for (const check of checks) {
+    if (check.tool !== 'quint') continue;
+    const { expect, ...execution } = check;
+    const key = JSON.stringify({ ...execution, file: path.posix.normalize(execution.file) });
+    if (expectations.has(key) && expectations.get(key) !== expect)
+      throw new Error('Opposite expectations require distinct Quint checks');
+    expectations.set(key, expect);
+  }
   const problem = evaluatePolicy(scan)[0];
   if (problem) throw new Error(problem.message);
   if (!checks.some((check) => check.expect === 'holds') && scan.waivers.length !== 1)
@@ -99,9 +108,12 @@ function validateDelta(root: string, data: typeof template, delta: string) {
   return scan.requirementIds[0];
 }
 
-function directory(parent: string, name: string) {
+function directory(parent: string, name: string, write: boolean) {
   const target = path.join(parent, name);
-  if (!fs.existsSync(target)) fs.mkdirSync(target);
+  if (!fs.existsSync(target)) {
+    if (!write) return target;
+    fs.mkdirSync(target);
+  }
   if (!fs.lstatSync(target).isDirectory())
     throw new Error('Expected a project directory at ' + target);
   return target;
@@ -152,17 +164,20 @@ Review ${data.implementation.join(', ')} and ${data.tests.join(', ')} together. 
 `;
   const base = 'openspec/changes/' + data.change;
   const spec = base + '/specs/' + data.capability + '/spec.md';
-  if (write) {
-    const openspec = directory(root, 'openspec');
-    directory(openspec, 'specs');
-    const changes = directory(openspec, 'changes');
+  const openspec = directory(root, 'openspec', write);
+  const specs = directory(openspec, 'specs', write);
+  const changes = directory(openspec, 'changes', write);
+  const folder = path.join(changes, data.change);
+  if (fs.existsSync(folder)) throw new Error('Change already exists: ' + data.change);
+  if (fs.existsSync(specs)) {
     for (const change of [undefined, ...listActiveChanges(root)]) {
       if (scanOpenSpec(root, change).requirementIds.includes(requirementId))
         throw new Error(
           'Already specified. Propose a MODIFIED requirement preserving existing evidence.',
         );
     }
-    const folder = path.join(changes, data.change);
+  }
+  if (write) {
     fs.mkdirSync(folder);
     try {
       fs.mkdirSync(path.dirname(path.join(root, spec)), { recursive: true });

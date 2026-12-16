@@ -104,7 +104,13 @@ export function workflow(name: string, options: Map<string, string>, ctx: CliCon
   }
   const state = status(root, focus);
   if (name === 'status') return show(state, statusText(state));
-  const result = investigate(state, discover(root, scope), impact(root, base), focus);
+  const inventory = discover(root, scope);
+  const result = investigate(
+    state,
+    inventory,
+    impact(root, inventory.scope.comparisonCommit, focus.change),
+    focus,
+  );
   return show(
     result,
     [

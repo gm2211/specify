@@ -64,6 +64,11 @@ untested hypotheses.
 - Implementation: src/formal/drift.ts
 - Test-source: src/formal/drift.test.ts
 
+#### Scenario: Branch review
+
+- **WHEN** investigation selects a base and an active proposal
+- **THEN** both inventory and drift use the common ancestor and drift includes the proposal's links
+
 #### Scenario: Production edit
 
 - **WHEN** only a linked caller changes

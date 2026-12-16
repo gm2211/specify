@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileAtRef, git, gitPathDiff } from './git.js';
-import { findSpecFiles, scanSpecMarkdown } from './openspec.js';
+import { scanOpenSpec, scanSpecMarkdown, type OpenSpecScan } from './openspec.js';
 
 export type ImpactKind =
   | 'requirement-added'
@@ -130,10 +130,9 @@ export function evidencePaths(text: string): { implementation: string[]; tests: 
   };
 }
 
-function scanFile(file: string, text: string, destination: Map<string, Requirement>): void {
-  const capability = path.posix.dirname(file.slice(SPECS.length + 1));
-  const scan = scanSpecMarkdown(text, capability, file);
+function collect(scan: OpenSpecScan, destination: Map<string, Requirement>) {
   for (const section of scan.requirements) {
+    const file = section.source.file;
     const matches = (item: { requirementId: string }): boolean =>
       item.requirementId === section.requirementId;
     const formal = scan.references.filter((item) => matches(item));
@@ -224,7 +223,7 @@ function compareRequirement(
 }
 
 /** Compare the current OpenSpec requirements and their declared evidence with a Git commit. */
-export function impact(root: string, base = 'HEAD'): Impact {
+export function impact(root: string, base = 'HEAD', change?: string): Impact {
   const unknown = (reason: string): Impact => ({
     status: 'unknown',
     base,
@@ -256,25 +255,20 @@ export function impact(root: string, base = 'HEAD'): Impact {
   const specStatus = linkedPath(root, SPECS, true);
   if (specStatus === 'invalid')
     return unknown('The OpenSpec specs path is not a project directory.');
-  const currentFiles = specStatus === 'present' ? findSpecFiles(path.join(root, SPECS)) : [];
+  const current = specStatus === 'present' ? scanOpenSpec(root, change) : undefined;
   const baseFiles = gitPaths(baseTree).flatMap((record) => {
     const file = /^100[0-7]{3} blob [\da-f]+\t([\s\S]+)$/.exec(record)?.[1];
     return file && (file === `${SPECS}/spec.md` || file.endsWith('/spec.md')) ? [file] : [];
   });
-  if (!baseFiles.length && !currentFiles.length)
+  if (!baseFiles.length && !current?.requirementIds.length)
     return unknown('No OpenSpec main specs were found.');
   for (const file of baseFiles) {
     const text = fileAtRef(root, commit, file);
     if (text === undefined) return unknown('Git could not read the base OpenSpec specs.');
-    scanFile(file, text, before);
+    const capability = path.posix.dirname(file.slice(SPECS.length + 1));
+    collect(scanSpecMarkdown(text, capability, file), before);
   }
-  for (const file of currentFiles) {
-    scanFile(
-      path.relative(root, file).split(path.sep).join('/'),
-      fs.readFileSync(file, 'utf8'),
-      after,
-    );
-  }
+  if (current) collect(current, after);
 
   const changed = new Set([...gitPaths(tracked), ...gitPaths(untracked)]);
   const mapped = new Set<string>();

@@ -16,6 +16,10 @@ existing project start with documented promises, incidents, tests and CI. Reuse 
 tool lacks an adapter, keep running it in its own CI and describe its scope in the proposal. Use a
 language-independent model or an explicit `none (reason)` waiver where appropriate.
 
+With `--base`, discovery and investigation compare the final working tree to the shared Git
+ancestor. Investigation also includes the selected `--change` overlay in drift review. Standalone
+`drift` compares directly against its specified commit.
+
 Discovery samples recognized text files. A truncated inventory or no leads says nothing about bug
 absence. Focus on one file if necessary. A test name is a lead. Check its assertions and follow the
 production call through its observable result. Disagreeing sources need intent review. Never turn

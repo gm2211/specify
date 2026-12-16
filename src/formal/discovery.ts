@@ -27,7 +27,13 @@ export interface DiscoveryCandidate {
 
 export interface Discovery {
   root: string;
-  scope: { area?: string; changed: boolean; base?: string; deep: boolean };
+  scope: {
+    area?: string;
+    changed: boolean;
+    base?: string;
+    comparisonCommit?: string;
+    deep: boolean;
+  };
   files: DiscoveryFile[];
   languages: { name: string; files: number }[];
   deleted: string[];
@@ -197,16 +203,12 @@ const MANIFESTS = new Set([
 ]);
 const MAX_PATH = 512;
 
-function changedPaths(root: string, base: string | undefined): string[] {
+function changedPaths(root: string, base: string | undefined) {
   if (git(root, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true') {
     throw new Error('Changed discovery requires a Git worktree.');
   }
   const head = git(root, ['rev-parse', '--verify', 'HEAD'])?.trim();
-  const listing = [
-    head ? gitPathDiff(root, [head], true) : gitPathDiff(root, ['--cached'], false),
-    git(root, ['ls-files', '-z', '--others', '--exclude-standard']),
-  ];
-  if (!head) listing.push(gitPathDiff(root, [], true));
+  let comparisonCommit = head;
   if (base !== undefined) {
     const commit = git(root, [
       'rev-parse',
@@ -217,8 +219,15 @@ function changedPaths(root: string, base: string | undefined): string[] {
     if (!commit) throw new Error('Discovery base must resolve to a Git commit.');
     const mergeBase = head && git(root, ['merge-base', commit, head])?.trim();
     if (!mergeBase) throw new Error('Discovery base and HEAD must have a common ancestor.');
-    listing.push(gitPathDiff(root, [mergeBase, head], false));
+    comparisonCommit = mergeBase;
   }
+  const listing = [
+    comparisonCommit
+      ? gitPathDiff(root, [comparisonCommit], true)
+      : gitPathDiff(root, ['--cached'], false),
+    git(root, ['ls-files', '-z', '--others', '--exclude-standard']),
+  ];
+  if (!head) listing.push(gitPathDiff(root, [], true));
   const changed = new Set<string>();
   for (const output of listing) {
     if (output === undefined)
@@ -227,7 +236,7 @@ function changedPaths(root: string, base: string | undefined): string[] {
       if (filename) changed.add(filename);
     }
   }
-  return [...changed].sort();
+  return { paths: [...changed].sort(), comparisonCommit };
 }
 
 function isExcluded(segments: string[]): boolean {
@@ -504,7 +513,8 @@ export function discover(inputRoot: string, options: DiscoveryOptions = {}): Dis
   if (!fs.statSync(root).isDirectory()) throw new Error('Discovery root must be a directory.');
   const area = relativeArea(root, options.area);
   const changed = options.changed === true || options.base !== undefined;
-  const paths = changed ? changedPaths(root, options.base) : undefined;
+  const comparison = changed ? changedPaths(root, options.base) : undefined;
+  const paths = comparison?.paths;
   const inArea = (file: string) => !area || file === area || file.startsWith(`${area}/`);
   const areaType = entryType(root, area);
   if (areaType === 'excluded' || (areaType === 'missing' && !paths?.some((file) => inArea(file)))) {
@@ -574,7 +584,13 @@ export function discover(inputRoot: string, options: DiscoveryOptions = {}): Dis
   const result = candidatesFor(root, files, deep);
   return {
     root,
-    scope: { area: area || undefined, base: options.base, changed, deep },
+    scope: {
+      area: area || undefined,
+      base: options.base,
+      comparisonCommit: comparison?.comparisonCommit,
+      changed,
+      deep,
+    },
     files,
     languages,
     deleted,

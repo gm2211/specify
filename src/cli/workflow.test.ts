@@ -218,6 +218,7 @@ test('agent-workflow/Reject capture path escapes and collisions', (t) => {
   const { spec } = report<CapturePreview>(args);
   const saved = fs.readFileSync(path.join(root, spec), 'utf8');
   reject(args, /already specified|exists/i);
+  reject(args.slice(0, -1), /already specified|exists/i);
   write(root, filename, JSON.stringify({ ...finding, name: 'A different rule' }));
   reject(args, /already|exists/i);
   write(root, filename, JSON.stringify({ ...finding, change: 'duplicate-rule' }));
@@ -300,8 +301,32 @@ test('agent-workflow/Capture a candidate with a falsifiable formal model', (t) =
   const args = ['capture', '--root', root, '--input', 'finding.json', '--write'];
   write(root, 'finding.json', JSON.stringify({ ...template, formal: template.formal.slice(0, 1) }));
   reject(args, /expect=fails/);
+  write(
+    root,
+    'finding.json',
+    JSON.stringify({
+      ...template,
+      formal: [template.formal[0], template.formal[0] + ' expect=fails'],
+    }),
+  );
+  reject(args, /distinct Quint/);
   write(root, 'finding.json', JSON.stringify(template));
+  commit(root);
   const captured = report<CapturePreview>(args);
+  fs.unlinkSync(path.join(root, 'formal/Retry.qnt'));
+  const { drift } = report<{ drift: Impact }>([
+    'investigate',
+    '--root',
+    root,
+    '--change',
+    captured.change,
+    '--changed',
+  ]);
+  assert.ok(
+    drift.requirements
+      .find((r) => r.requirementId === captured.requirementId)
+      ?.changes.some((c) => c.kind === 'linked-path-missing' && c.path === 'formal/Retry.qnt'),
+  );
   const status = report<{
     requirements: Array<{ requirementId: string; links: Array<{ check: { expect: string } }> }>;
   }>([
@@ -317,4 +342,37 @@ test('agent-workflow/Capture a candidate with a falsifiable formal model', (t) =
     status.requirements[0].links.map((link) => link.check.expect),
     ['holds', 'fails'],
   );
+});
+
+test('agent-workflow/Investigate Git drift for changed requirements from a shared ancestor', (t) => {
+  const root = fixture(t);
+  deliveryProject(root);
+  commit(root);
+  function git(...args: string[]) {
+    const proc = spawnSync('git', ['-C', root, '-c', 'core.hooksPath=/dev/null', ...args], {
+      encoding: 'utf8',
+    });
+    assert.equal(proc.status, 0, proc.stderr);
+    return proc.stdout.trim();
+  }
+  const ancestor = git('rev-parse', 'HEAD');
+  write(root, 'delivery/send.go', '// upstream only');
+  commit(root);
+  const upstream = git('rev-parse', 'HEAD');
+  git('switch', '--detach', ancestor);
+  write(root, 'branch.go', '// branch only');
+  commit(root);
+  const result = report<{ drift: Impact; inventory: Discovery }>([
+    'investigate',
+    '--root',
+    root,
+    '--base',
+    upstream,
+  ]);
+  assert.deepEqual(
+    result.inventory.files.map((file) => file.path),
+    ['branch.go'],
+  );
+  assert.deepEqual(result.drift.affectedIds, []);
+  assert.deepEqual(result.drift.unmappedFiles, ['branch.go']);
 });
