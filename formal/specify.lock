@@ -70,6 +70,9 @@
     "ci-workflow/Opt-in pull request comment": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
+    "ci-workflow/Pull request spec preview": {
+      "waived": "Markdown rendering and GitHub permissions are integration behavior"
+    },
     "ci-workflow/Release tarballs": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -99,7 +102,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:a91f8ac46980e1f9"
+          "definition": "tree:488d615752540436"
         }
       ]
     },
@@ -340,6 +343,9 @@
     },
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
+    },
+    "product-direction/Reviewable feature specs": {
+      "waived": "reviewer comprehension requires human review"
     },
     "product-direction/Same setup across projects": {
       "waived": "product decision"
@@ -647,7 +653,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency scripts/rust-tests.json e70d6e1c4797dcac95adb814bcc22591713c3961afcf66112ae3832314eca1c2",
+        "Dependency scripts/rust-tests.json 45e73add84af09aeae33869d67c8afc56680a652c63f5ac4a156c6c2c1e37436",
         "Implementation examples/snooze/demo.mjs",
         "Implementation examples/snooze/worker.mjs",
         "Implementation scripts/bump-version.sh",
@@ -670,6 +676,27 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ci-workflow/Pull request spec preview": {
+      "intent": "00227e4d6acbeb31",
+      "tests": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation .github/workflows/ci.yml",
+        "Implementation .github/workflows/formal.yml",
+        "Implementation .github/workflows/gate-comment.yml",
+        "Implementation skills/specify-sdd/SKILL.md",
+        "Implementation src/actions/agents.md.in",
+        "Implementation src/workflow/pr_spec.rs",
+        "Test-source tests/cli.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -789,7 +816,7 @@
       "models": []
     },
     "formal-check/Architecture checks": {
-      "intent": "0447819fdb61a590",
+      "intent": "8ba9cd2f9f24998d",
       "tests": [
         "formal-check/Architecture checks",
         "report: reports/junit.xml",
@@ -1551,7 +1578,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock e63e86fe1450a7ebc024f1d93cea3358138b16d52c39b044227b43f972e71631",
+        "Dependency Cargo.lock a70d181e99a17f2f12dec80f6cc0566cbe871f33a412f2cc2b85d08287899022",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1608,6 +1635,19 @@
       "tests": [
         "ci-workflow/Results in the job summary",
         "gate_reports_counterexample",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Reviewable feature specs": {
+      "intent": "e360f81228c18fb7",
+      "tests": [
+        "ci-workflow/Pull request spec preview",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],

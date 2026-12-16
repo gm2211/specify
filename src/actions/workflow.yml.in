@@ -9,3 +9,9 @@ jobs:
     uses: gm2211/specify/.github/workflows/formal.yml@v${version}
     with:
       specify-ref: v${version}
+  comment:
+    needs: formal
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v${version}

@@ -459,21 +459,44 @@ test('ci-workflow/Opt-in pull request comment', (t) => {
   const [download, post] = comments.jobs.comment.steps;
   assert.equal(download.with.name, '${{ inputs.artifact }}');
   assert.equal(download.with.path, '${{ runner.temp }}/gate-table');
-  assert.equal(formalStep('Upload gate table').with.path, '${{ runner.temp }}/formal.md');
+  assert.deepEqual(formalStep('Upload gate table').with.path.trim().split('\n'), [
+    '${{ runner.temp }}/formal.md',
+    '${{ runner.temp }}/pr-spec.md',
+  ]);
+  const preview = formalStep('Summarize proposed requirements');
+  assert.equal(preview['working-directory'], '${{ inputs.root }}');
+  assert.equal(sandbox.run(preview.run, {}, recordGate).status, 0);
+  assert.equal(sandbox.get('pr-spec.md'), 'pr-spec\n--base\nHEAD^1\n--format\nmarkdown\n');
+  assert.equal(sandbox.get('summary'), sandbox.get('pr-spec.md'));
   assert.equal(formalStep('Upload gate table').with.name, '${{ inputs.gate-table-artifact }}');
   mkdirSync(sandbox.file('gate-table'));
   sandbox.put('gate-table/formal.md', '| Gate table |\n');
+  sandbox.put('gate-table/pr-spec.md', '## Spec changes\n');
   const gh =
     'gh() { if [[ "$2" == --paginate ]]; then printf "%s" "$EXISTING"; ' +
+    'elif [[ "$2" == */pulls/42 ]]; then printf abc1234; ' +
     'else printf "%s %s\\n" "$3" "$4" > "$RUNNER_TEMP/request"; fi; }';
   for (const [existing, expected] of [
     ['', 'POST repos/owner/repo/issues/42/comments'],
     ['19', 'PATCH repos/owner/repo/issues/comments/19'],
   ]) {
-    const result = sandbox.run(post.run, { EXISTING: existing, REPO: 'owner/repo', PR: '42' }, gh);
+    const result = sandbox.run(
+      post.run,
+      {
+        HEAD_SHA: 'abc1234',
+        RUN_URL: 'https://example.org/run',
+        EXISTING: existing,
+        REPO: 'owner/repo',
+        PR: '42',
+      },
+      gh,
+    );
     assert.equal(result.status, 0, result.stderr);
     assert.equal(sandbox.get('request').trim(), expected);
-    assert.match(sandbox.get('comment.md'), /^<!-- specify-gate -->[\s\S]*\| Gate table \|/);
+    assert.match(
+      sandbox.get('comment.md'),
+      /^<!-- specify-gate -->[\s\S]*## Spec changes[\s\S]*<details>[\s\S]*\| Gate table \|/,
+    );
   }
 });
 
