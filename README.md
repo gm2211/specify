@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.11/specify-0.13.11.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.12/specify-0.13.12.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -191,7 +191,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.11
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.12
     with:
       policy: strict
       test-reports-artifact: test-reports

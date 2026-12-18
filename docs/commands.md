@@ -379,6 +379,8 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 - `--no-cache` — Re-run every check instead of reusing cached passing results
 - `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)
+- `--decisions` — Change review record: project-relative, or absolute for one kept outside the tree
+  (default formal/review.json)
 - `--hook` — stop or pre-push: report on stderr; a missing tool does not block
 - `--tool` — Filter by tool (quint, lean, lemmascript, verus, ael)
 - `--timeout-ms` — Deadline per check, 1–600000 milliseconds (default 60000)
@@ -711,6 +713,7 @@ Reconcile changed production files with requirements and test results
 - **Prerequisites** OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git
   base.
 - **Examples** `specify review --base origin/main`
+  `specify review --base origin/main --reviewer /opt/review/adapter --decide --decisions /tmp/review.json`
 - **Evidence** Digest-bound decisions and native report matches.
 - **Limits** Candidate matches need human review. No application tests are run.
 - **On failure** Check the catalog, base revision and reported gaps.
@@ -718,9 +721,13 @@ Reconcile changed production files with requirements and test results
 - `--spec` — Legacy .spec directory relative to the project root
 - `--base` — Fetched Git target or commit
 - `--template` — Emit a blank decision record for the current comparison
-- `--decisions` — Project-relative review JSON (default formal/review.json)
+- `--decisions` — Review record: project-relative, or absolute for one kept outside the tree
+  (default formal/review.json)
 - `--test-report` — Comma-separated native test reports
-- `--reviewer` — Absolute executable for advisory independent review
+- `--reviewer` — Absolute executable for independent review: advisory findings, or decisions with
+  --decide
+- `--decide` — Have --reviewer author every decision and write the validated record to --decisions
+- `--timeout-ms` — Reviewer deadline, 1–600000 milliseconds (default 120000)
 
 ## Formal tools
 
