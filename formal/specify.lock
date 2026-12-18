@@ -61,6 +61,9 @@
     "change-review/Plan and audit changes": {
       "waived": "Git history and spec format interoperability"
     },
+    "change-review/Review as factory evidence": {
+      "waived": "Git snapshots, native reports and reviewer integration"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -355,6 +358,9 @@
     },
     "product-direction/Experimental verification rollout": {
       "waived": "rollout boundary exercised through both command entry points"
+    },
+    "product-direction/Factory change review": {
+      "waived": "product decision"
     },
     "product-direction/Language-independent self-verification": {
       "waived": "product decision enforced by the self-gate workflow"
@@ -687,6 +693,22 @@
         "Implementation src/commands.json",
         "Implementation src/review/catalog.rs",
         "Implementation src/review/history.rs",
+        "Test-source src/review/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "change-review/Review as factory evidence": {
+      "intent": "67caa0248c4b24ee",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::reviewer_authors_a_record_outside_the_tree",
+        "review::tests::unrelated_merges_keep_a_review_fresh"
+      ],
+      "bindings": [
+        "Implementation src/review.rs",
         "Test-source src/review/tests.rs",
         "receipt: reports/receipt.json"
       ],
@@ -1769,6 +1791,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Factory change review": {
+      "intent": "8c8072e3df1735c1",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::reviewer_authors_a_record_outside_the_tree"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Language-independent self-verification": {
       "intent": "e0528d60782ca696",
       "tests": [
@@ -1793,7 +1828,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 8575d88ffbd01e39d9cbceeb4a4e8ccf933bbd1d497185745388b2ad3db03068",
+        "Dependency Cargo.lock c0c194b21d2c2882bc3a618bd8ee41d13cf6616aa60103d3bd0b617b3a2a3518",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

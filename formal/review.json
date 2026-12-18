@@ -1,16 +1,122 @@
 {
-  "base": "5405778a866cfce4fd5c63237da64e01e9d06313",
-  "digest": "d61f32e33d7804728bbfc366649a57e33cb3ce9985adb731f900ea4a9f4fcaab",
+  "base": "337d7775f0ad1f35f9db521208b66ba1c0bd596a",
+  "digest": "55beef88b44b11c1da0de4698896a5308dcafbfff23c787ffbe12e1bb1ac11e1",
   "rows": [
     {
-      "path": "openspec/specs/ci-workflow/spec.md",
-      "requirement": "ci-workflow/Release retry",
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Only the default release pin moves to 0.13.12, so base selection for review is untouched, as the workflow regression shows.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The pin bump leaves the preview job and its inputs alone. The preview regression still renders the managed section.",
+      "test": "ci-workflow/Pull request spec preview"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "Only the package version changes to 0.13.12. The tarball regression covers naming and contents.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "The new gate and review options are declared with descriptions, and the guide test still rejects stale options and topics.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Assessment metadata is untouched by the added review and gate options. The assessment regression passes.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "The feedback command entry is unchanged. Its issue regression passes.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "Start and audit keep their options. Only review gains --decide and --timeout-ms, and history planning still passes.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "Shadow replay options are unchanged by the gate --decisions option. The pilot replay passes.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/review.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "refactor",
+      "reason": "Committed records are still rejected when stale, unrelated or unsupported by a passing test. Validation now receives the loaded record, and the reconcile regression is unchanged.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/review.rs",
+      "requirement": "change-review/Review as factory evidence",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "review::tests::reviewer_authors_a_record_outside_the_tree",
+        "review::tests::unrelated_merges_keep_a_review_fresh"
+      ],
+      "decision": "new",
+      "reason": "The digest drops the base commit and binds both sides of each file and affected requirement, so an unrelated target commit keeps a record while related ones stale it.",
+      "test": "review::tests::unrelated_merges_keep_a_review_fresh"
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Factory change review",
       "state": "new",
       "contractOnly": true,
-      "selectors": ["ci-workflow/Release retry"],
+      "selectors": ["review::tests::reviewer_authors_a_record_outside_the_tree"],
       "decision": "new",
-      "reason": "New requirement: the Release retry workflow re-runs a failed release only when a job was cancelled, up to the third attempt. The linked regression stubs gh for both the cancelled and real-failure cases.",
-      "test": "ci-workflow/Release retry"
+      "reason": "Records the request for factory review. A reviewer authors a validated record outside the tree and the gate accepts it.",
+      "test": "review::tests::reviewer_authors_a_record_outside_the_tree"
     }
   ]
 }

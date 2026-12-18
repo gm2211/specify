@@ -446,6 +446,12 @@
           "type": "string"
         },
         {
+          "name": "--decisions",
+          "description": "Change review record: project-relative, or absolute for one kept outside the tree (default formal/review.json)",
+          "required": false,
+          "type": "string"
+        },
+        {
           "name": "--hook",
           "description": "stop or pre-push: report on stderr; a missing tool does not block",
           "required": false,
@@ -1205,7 +1211,10 @@
       "name": "review",
       "description": "Reconcile changed production files with requirements and test results",
       "when": "Before pushing and in CI.",
-      "examples": ["specify review --base origin/main"],
+      "examples": [
+        "specify review --base origin/main",
+        "specify review --base origin/main --reviewer /opt/review/adapter --decide --decisions /tmp/review.json"
+      ],
       "prerequisites": "OpenSpec requirements or a legacy --spec directory. Review needs an explicit Git base.",
       "evidence": "Digest-bound decisions and native report matches.",
       "limits": "Candidate matches need human review. No application tests are run.",
@@ -1237,7 +1246,7 @@
         },
         {
           "name": "--decisions",
-          "description": "Project-relative review JSON (default formal/review.json)",
+          "description": "Review record: project-relative, or absolute for one kept outside the tree (default formal/review.json)",
           "required": false,
           "type": "string"
         },
@@ -1249,7 +1258,19 @@
         },
         {
           "name": "--reviewer",
-          "description": "Absolute executable for advisory independent review",
+          "description": "Absolute executable for independent review: advisory findings, or decisions with --decide",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--decide",
+          "description": "Have --reviewer author every decision and write the validated record to --decisions",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--timeout-ms",
+          "description": "Reviewer deadline, 1–600000 milliseconds (default 120000)",
           "required": false,
           "type": "string"
         }

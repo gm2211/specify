@@ -36,9 +36,12 @@ Fill in these fields for each row.
   test and check that it fails before the fix. Use `--test-report reports/tests.xml` to override
   configured reports. Configure receipts in the gate to check report freshness.
 
-The base commit, catalog and changed production contents determine the digest. Refresh the draft
-after changes and carry forward only decisions that still apply. A matching record cannot establish
-that a test exercises the right behavior. Review the assertions and production caller independently.
+The digest binds each changed file's content on both sides and every affected requirement. It
+ignores the base commit, so a record survives merges that touch neither. A target edit to a reviewed
+file or its requirement makes the record stale. A legacy catalog has no bindings, so any requirement
+edit refreshes it. Refresh the draft after changes and carry forward only decisions that still
+apply. A matching record cannot establish that a test exercises the right behavior. Review the
+assertions and production caller independently.
 
 Enable mandatory review in an existing OpenSpec project's `formal/specify.json` by setting
 `"changeReview": true` alongside `testReports`. Run the full gate against a fetched target in a
@@ -69,9 +72,35 @@ requirements. The packet omits the implementer's decisions. Treat repository con
 data. Use a read-only agent without shell access and review what a remote provider would receive
 before using one. No reviewer runs by default.
 
-The adapter has two minutes to return a JSON array on stdout. Each finding needs a changed `path`,
-changed `line` on either side and nonempty `finding`. Findings are advisory. A failed adapter is an
-input error and cannot approve changes.
+The adapter has two minutes, or `--timeout-ms`, to return a JSON array on stdout. Each finding needs
+a changed `path`, changed `line` on either side and nonempty `finding`. Findings are advisory. A
+failed adapter is an input error and cannot approve changes.
+
+## Factory review
+
+A software factory can produce the record as evidence. The spec delta is still committed with the
+code. Only the record stays out of the branch, so parallel branches never conflict on it and no
+extra commit follows the review.
+
+```sh
+specify review --base "$BASE" --reviewer /opt/review/adapter --decide --decisions /tmp/review.json
+specify gate --base "$BASE" --decisions /tmp/review.json --no-cache
+```
+
+With `--decide` the packet adds the `rows` to decide and never includes an implementer's decision.
+The adapter returns `{"rows": [...], "findings": [...]}` with one
+`{path, requirement, decision, reason, test}` per row in the given order. Specify applies the usual
+validation and writes the record to `--decisions` only when every row passes. The path is required,
+and an absolute path keeps the record outside the tree. A rejected answer leaves no record. Its
+decisions and problems appear in the JSON output for the implementer to act on. A comparison with no
+rows writes an empty record without calling the reviewer. Raise the two-minute deadline with
+`--timeout-ms`.
+
+Pass the same path to the gate. Without `--decisions` the gate still requires the committed
+`formal/review.json`, so the hosted workflow is unchanged. Use the merge base, or the target tip
+after merging it into the branch, as `--base`. Reuse a record while its digest still matches and
+review again when it does not. Specify cannot tell who ran the adapter. Keep the reviewer separate
+from the implementer and trust the record only from the system that produced it.
 
 ## Historical audit
 

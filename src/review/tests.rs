@@ -187,3 +187,155 @@ echo '[{{"path":"job.rs","line":{line},"finding":"Check retry handling"}}]'
     adapter(9);
     assert!(review(root, &opts).is_err());
 }
+
+fn git_run(root: &Path, args: &[&str]) {
+    let identity = [
+        "-c",
+        "user.name=Tester",
+        "-c",
+        "user.email=test@example.org",
+    ];
+    assert!(
+        Command::new("git")
+            .current_dir(root)
+            .args(identity)
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .status()
+            .unwrap()
+            .success()
+    );
+}
+fn digest(root: &Path) -> V {
+    review(root, &json!({"base":"HEAD","template":true}))
+        .unwrap()
+        .0["digest"]
+        .take()
+}
+
+#[test]
+fn unrelated_merges_keep_a_review_fresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let spec = "openspec/specs/jobs/spec.md";
+    put(root, spec, DOC);
+    put(root, "job.rs", "fn dispatch() {}\n");
+    put(root, "other.rs", "fn other() {}\n");
+    commit(root);
+    put(root, "job.rs", "fn dispatch() { retry(); }\n");
+    let reviewed = digest(root);
+
+    // The target gains an unrelated file edit and a requirement above the reviewed one.
+    put(root, "other.rs", "fn other() { log(); }\n");
+    let audit = "### Requirement: Audit\nRecord each run.\n- Verify: test audit\n#### Scenario: Run\n- **WHEN** run\n- **THEN** record it\n\n";
+    put(
+        root,
+        spec,
+        &format!("{audit}{}", DOC.replace("summary", "counter")),
+    );
+    git_run(
+        root,
+        &["commit", "-qm", "unrelated", "--", "other.rs", spec],
+    );
+    assert_eq!(digest(root), reviewed, "unrelated merge");
+
+    // The target changes the reviewed file, so the reviewed patch no longer exists.
+    put(root, "job.rs", "fn dispatch() { log(); }\n");
+    git_run(root, &["commit", "-qm", "related", "--", "job.rs"]);
+    put(root, "job.rs", "fn dispatch() { retry(); }\n");
+    assert_ne!(digest(root), reviewed, "target edit to a reviewed file");
+    let moved = digest(root);
+
+    // The target rewrites the contract the reviewed file answers to.
+    let text = fs::read_to_string(root.join(spec)).unwrap();
+    put(root, spec, &text.replace("run once", "run at most once"));
+    git_run(root, &["commit", "-qm", "contract", "--", spec]);
+    assert_ne!(digest(root), moved, "target edit to a reviewed contract");
+}
+
+#[test]
+fn reviewer_authors_a_record_outside_the_tree() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    put(root, "openspec/specs/jobs/spec.md", DOC);
+    put(
+        root,
+        "formal/specify.json",
+        r#"{"changeReview":true,"testReports":["tests.tap"]}"#,
+    );
+    put(root, "job.rs", "fn run() {}\n");
+    commit(root);
+    put(root, "job.rs", "fn run() { dispatch(); }\n");
+    put(
+        root,
+        "tests.tap",
+        "TAP version 13\n1..1\nok 1 - runs_once\n",
+    );
+    let (blank, _) = review(root, &json!({"base":"HEAD","template":true})).unwrap();
+    let id = blank["rows"][0]["requirement"].as_str().unwrap().to_owned();
+    let reviewer = outside.path().join("adapter");
+    let adapter = |decision: &str| {
+        fs::write(
+            &reviewer,
+            format!(
+                r#"#!/bin/sh
+grep -q '"rows"' "$1" || exit 1
+grep -q 'pending' "$1" && exit 1
+echo '{{"rows":[{{"path":"job.rs","requirement":"{id}","decision":"{decision}","reason":"Run still dispatches once","test":"runs_once"}}],"findings":[{{"path":"job.rs","line":1,"finding":"Check retries"}}]}}'
+"#
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&reviewer, fs::Permissions::from_mode(0o700)).unwrap();
+    };
+    let record = outside.path().join("review.json");
+    let opts =
+        |file: &Path| json!({"base":"HEAD","reviewer":reviewer,"decide":true,"decisions":file});
+
+    // A claim the spec does not support is rejected and leaves no record.
+    adapter("changed");
+    let (report, code) = review(root, &opts(&record)).unwrap();
+    assert_eq!(code, 1);
+    assert_eq!(report["decisions"][0]["decision"], "changed");
+    assert!(!record.exists());
+
+    adapter("fix");
+    let (report, code) = review(root, &opts(&record)).unwrap();
+    assert_eq!(code, 0, "{report}");
+    assert_eq!(report["advisory"][0]["finding"], "Check retries");
+    let saved: V = serde_json::from_str(&fs::read_to_string(&record).unwrap()).unwrap();
+    assert_eq!(saved["source"], "reviewer");
+    assert_eq!(saved["digest"], blank["digest"]);
+    assert!(!root.join("formal/review.json").exists());
+
+    // The gate accepts the caller's record and still requires one by default.
+    let cfg = crate::common::config(root).unwrap();
+    let gate = |o: V| enforce(root, "HEAD", &cfg, &o).unwrap();
+    assert!(gate(json!({"base":"HEAD","decisions":record})).is_empty());
+    assert!(!gate(json!({"base":"HEAD"})).is_empty());
+    put(root, "job.rs", "fn run() { dispatch_twice(); }\n");
+    assert!(
+        !gate(json!({"base":"HEAD","decisions":record})).is_empty(),
+        "stale"
+    );
+
+    assert!(
+        review(
+            root,
+            &json!({"base":"HEAD","reviewer":reviewer,"decide":true})
+        )
+        .is_err()
+    );
+    assert!(
+        review(
+            root,
+            &json!({"base":"HEAD","decide":true,"decisions":record})
+        )
+        .is_err()
+    );
+    let escape =
+        json!({"base":"HEAD","reviewer":reviewer,"decide":true,"decisions":"../review.json"});
+    assert!(review(root, &escape).is_err());
+}
