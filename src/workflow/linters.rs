@@ -1,0 +1,471 @@
+//! Linter setup per language. Specify does not run linters or read their output: agents read the
+//! output. This module only finds production languages whose linter is missing or never run.
+use super::*;
+
+struct Rule {
+    languages: &'static [&'static str],
+    tool: &'static str,
+    configs: &'static [&'static str],
+    /// Text that marks a linter in a manifest or build file.
+    declared: &'static str,
+    /// Text that marks the linter running in CI, a hook or a script they call.
+    runs: &'static str,
+    setup: &'static str,
+}
+const RULES: &[Rule] = &[
+    Rule {
+        languages: &["JavaScript", "TypeScript", "Vue", "Svelte"],
+        tool: "ESLint, Biome or Oxlint",
+        configs: &[
+            "eslint.config.js",
+            "eslint.config.mjs",
+            "eslint.config.cjs",
+            "eslint.config.ts",
+            "eslint.config.mts",
+            ".eslintrc",
+            ".eslintrc.js",
+            ".eslintrc.cjs",
+            ".eslintrc.json",
+            ".eslintrc.yml",
+            ".eslintrc.yaml",
+            "biome.json",
+            "biome.jsonc",
+            ".oxlintrc.json",
+        ],
+        declared: r#""eslintConfig"|"eslint"\s*:|"@biomejs/biome"\s*:|"oxlint"\s*:|"lint"\s*:\s*\{"#,
+        runs: r"\b(?:eslint|oxlint|biome\s+(?:check|lint|ci)|deno\s+lint)\b",
+        setup: "Run `npm init @eslint/config@latest`, then `npx eslint .`.",
+    },
+    Rule {
+        languages: &["Python"],
+        tool: "Ruff, Pylint or Flake8",
+        configs: &[
+            "ruff.toml",
+            ".ruff.toml",
+            ".flake8",
+            ".pylintrc",
+            "pylintrc",
+        ],
+        declared: r"\[tool\.(?:ruff|pylint|flake8)|\[flake8\]|\[pylint",
+        runs: r"\b(?:ruff|pylint|flake8)\b",
+        setup: "Add `[tool.ruff]` to pyproject.toml and run `ruff check`.",
+    },
+    Rule {
+        languages: &["Rust"],
+        tool: "Clippy",
+        configs: &["clippy.toml", ".clippy.toml"],
+        declared: r"\[(?:workspace\.)?lints\.clippy\]",
+        runs: r"\bclippy\b",
+        setup: "Run `cargo clippy --all-targets -- -D warnings`.",
+    },
+    Rule {
+        languages: &["Go"],
+        tool: "golangci-lint, staticcheck or go vet",
+        configs: &[
+            ".golangci.yml",
+            ".golangci.yaml",
+            ".golangci.toml",
+            ".golangci.json",
+            "staticcheck.conf",
+        ],
+        declared: r"$^",
+        runs: r"\b(?:golangci-lint|staticcheck|go\s+vet)\b",
+        setup: "Add `.golangci.yml` and run `golangci-lint run`.",
+    },
+    Rule {
+        languages: &["Java", "Groovy"],
+        tool: "Checkstyle, PMD, SpotBugs or Error Prone",
+        configs: &[
+            "checkstyle.xml",
+            "config/checkstyle/checkstyle.xml",
+            "pmd.xml",
+            "ruleset.xml",
+        ],
+        declared: r"(?i)checkstyle|\bpmd\b|spotbugs|errorprone|error_prone",
+        runs: r"(?i)\b(?:checkstyle\w*|pmd\w*|spotbugs\w*)\b",
+        setup: "Add the Checkstyle or PMD plugin to Gradle or Maven and run it in `check`.",
+    },
+    Rule {
+        languages: &["Kotlin"],
+        tool: "detekt or ktlint",
+        configs: &["detekt.yml", "config/detekt/detekt.yml"],
+        declared: r"(?i)detekt|ktlint",
+        runs: r"(?i)\b(?:detekt\w*|ktlint\w*)\b",
+        setup: "Add the detekt Gradle plugin and run `./gradlew detekt`.",
+    },
+    Rule {
+        languages: &["Scala"],
+        tool: "Scalafix or WartRemover",
+        configs: &[".scalafix.conf"],
+        declared: r"(?i)scalafix|wartremover",
+        runs: r"(?i)\bscalafix\w*\b",
+        setup: "Add sbt-scalafix with `.scalafix.conf` and run `sbt scalafixAll --check`.",
+    },
+    Rule {
+        languages: &["C#", "F#", "Visual Basic"],
+        tool: ".NET analyzers",
+        configs: &[],
+        declared: r"<AnalysisLevel>|<EnforceCodeStyleInBuild>\s*true|dotnet_diagnostic\.",
+        runs: r"\bdotnet\s+format\b|-warnaserror|TreatWarningsAsErrors",
+        setup: "Set `<AnalysisLevel>latest-recommended</AnalysisLevel>` and \
+                `<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>` in Directory.Build.props.",
+    },
+    Rule {
+        languages: &["Swift"],
+        tool: "SwiftLint",
+        configs: &[".swiftlint.yml", ".swiftlint.yaml"],
+        declared: r"SwiftLint",
+        runs: r"(?i)\bswiftlint\b",
+        setup: "Add `.swiftlint.yml` and run `swiftlint --strict`.",
+    },
+    Rule {
+        languages: &["Ruby"],
+        tool: "RuboCop or Standard",
+        configs: &[".rubocop.yml", ".standard.yml"],
+        declared: r#"(?i)gem\s+["'](?:rubocop|standard)"#,
+        runs: r"\b(?:rubocop|standardrb)\b",
+        setup: "Add `rubocop` to the Gemfile with `.rubocop.yml` and run `bundle exec rubocop`.",
+    },
+    Rule {
+        languages: &["PHP"],
+        tool: "PHPStan, Psalm or PHP_CodeSniffer",
+        configs: &[
+            "phpstan.neon",
+            "phpstan.neon.dist",
+            "phpstan.dist.neon",
+            "psalm.xml",
+            "psalm.xml.dist",
+            "phpcs.xml",
+            "phpcs.xml.dist",
+            ".phpcs.xml",
+        ],
+        declared: r#""(?:phpstan/phpstan|vimeo/psalm|squizlabs/php_codesniffer)""#,
+        runs: r"\b(?:phpstan|psalm|phpcs)\b",
+        setup: "Add `phpstan/phpstan` with `phpstan.neon` and run `vendor/bin/phpstan analyse`.",
+    },
+    Rule {
+        languages: &["C", "C++", "Objective-C", "Objective-C++"],
+        tool: "clang-tidy or cppcheck",
+        configs: &[".clang-tidy"],
+        declared: r"CMAKE_CXX_CLANG_TIDY|CMAKE_C_CLANG_TIDY",
+        runs: r"\b(?:clang-tidy|run-clang-tidy|cppcheck)\b",
+        setup: "Add `.clang-tidy` and run `run-clang-tidy -p build`.",
+    },
+    Rule {
+        languages: &["Shell"],
+        tool: "ShellCheck",
+        configs: &[".shellcheckrc"],
+        declared: r"$^",
+        runs: r"(?i)\bshellcheck\b",
+        setup: "Run `shellcheck` on every script.",
+    },
+    Rule {
+        languages: &["Elixir"],
+        tool: "Credo",
+        configs: &[".credo.exs"],
+        declared: r":credo\b",
+        runs: r"\bcredo\b",
+        setup: "Add `{:credo, only: [:dev, :test]}` to mix.exs and run `mix credo --strict`.",
+    },
+    Rule {
+        languages: &["Dart"],
+        tool: "the Dart analyzer",
+        configs: &["analysis_options.yaml"],
+        declared: r"\b(?:flutter_)?lints\s*:",
+        runs: r"\b(?:dart|flutter)\s+analyze\b",
+        setup: "Add `analysis_options.yaml` and run `dart analyze --fatal-infos`.",
+    },
+    Rule {
+        languages: &["Haskell"],
+        tool: "HLint",
+        configs: &[".hlint.yaml"],
+        declared: r"$^",
+        runs: r"\bhlint\b",
+        setup: "Run `hlint .`.",
+    },
+    Rule {
+        languages: &["Lua"],
+        tool: "luacheck or selene",
+        configs: &[".luacheckrc", "selene.toml"],
+        declared: r"$^",
+        runs: r"\b(?:luacheck|selene)\b",
+        setup: "Add `.luacheckrc` and run `luacheck .`.",
+    },
+    Rule {
+        languages: &["SQL"],
+        tool: "SQLFluff",
+        configs: &[".sqlfluff"],
+        declared: r"\[tool\.sqlfluff",
+        runs: r"\bsqlfluff\b",
+        setup: "Add `.sqlfluff` with a dialect and run `sqlfluff lint`.",
+    },
+    Rule {
+        languages: &["Solidity"],
+        tool: "Solhint or Slither",
+        configs: &[".solhint.json"],
+        declared: r#""solhint"\s*:"#,
+        runs: r"\b(?:solhint|slither)\b",
+        setup: "Add `.solhint.json` and run `npx solhint 'contracts/**/*.sol'`.",
+    },
+    Rule {
+        languages: &["Perl"],
+        tool: "Perl::Critic",
+        configs: &[".perlcriticrc"],
+        declared: r"Perl::Critic",
+        runs: r"\bperlcritic\b",
+        setup: "Add `.perlcriticrc` and run `perlcritic .`.",
+    },
+    Rule {
+        languages: &["R"],
+        tool: "lintr",
+        configs: &[".lintr"],
+        declared: r"\blintr\b",
+        runs: r"\blintr\b",
+        setup: "Add `.lintr` and run `Rscript -e 'lintr::lint_dir()'`.",
+    },
+    Rule {
+        languages: &["PowerShell"],
+        tool: "PSScriptAnalyzer",
+        configs: &["PSScriptAnalyzerSettings.psd1"],
+        declared: r"$^",
+        runs: r"\bInvoke-ScriptAnalyzer\b",
+        setup: "Run `Invoke-ScriptAnalyzer -Recurse -Path .`.",
+    },
+    Rule {
+        languages: &["Clojure"],
+        tool: "clj-kondo",
+        configs: &[".clj-kondo/config.edn"],
+        declared: r"clj-kondo",
+        runs: r"\bclj-kondo\b",
+        setup: "Run `clj-kondo --lint src`.",
+    },
+    Rule {
+        languages: &["Erlang"],
+        tool: "Elvis",
+        configs: &["elvis.config"],
+        declared: r"rebar3_lint|elvis",
+        runs: r"\b(?:elvis|rebar3\s+lint)\b",
+        setup: "Add `rebar3_lint` with `elvis.config` and run `rebar3 lint`.",
+    },
+    Rule {
+        languages: &["Elm"],
+        tool: "elm-review",
+        configs: &["review/src/ReviewConfig.elm"],
+        declared: r"$^",
+        runs: r"\belm-review\b",
+        setup: "Run `npx elm-review init`, then `npx elm-review`.",
+    },
+    Rule {
+        languages: &["Nix"],
+        tool: "statix or deadnix",
+        configs: &["statix.toml"],
+        declared: r"$^",
+        runs: r"\b(?:statix|deadnix)\b",
+        setup: "Run `statix check` and `deadnix --fail`.",
+    },
+];
+/// Any language without a dedicated rule.
+const FALLBACK: Rule = Rule {
+    languages: &[],
+    tool: "Semgrep or the language's standard linter",
+    configs: &[".semgrep.yml", ".semgrep.yaml", "semgrep.yml"],
+    declared: r"$^",
+    runs: r"\bsemgrep\b",
+    setup: "Run `semgrep scan --config auto --error` or adopt the language's standard linter.",
+};
+const HOOKS: &[&str] = &[
+    "lefthook.yml",
+    ".lefthook.yml",
+    "lefthook.yaml",
+    ".pre-commit-config.yaml",
+    ".pre-commit-config.yml",
+    ".husky/pre-commit",
+    ".husky/pre-push",
+    ".githooks/pre-commit",
+    ".githooks/pre-push",
+    ".git/hooks/pre-commit",
+    ".git/hooks/pre-push",
+];
+const BUILD: &[&str] = &[
+    "setup.cfg",
+    "tox.ini",
+    "Directory.Build.props",
+    ".editorconfig",
+    "CMakeLists.txt",
+    "pubspec.yaml",
+    "DESCRIPTION",
+];
+
+fn text(root: &Path, f: &str) -> Option<String> {
+    if f.split('/').any(|p| p == ".." || p.is_empty()) {
+        return None;
+    }
+    let p = root.join(f);
+    let meta = fs::metadata(&p).ok()?;
+    if !meta.is_file() || meta.len() > 1 << 20 {
+        return None;
+    }
+    fs::read_to_string(p).ok()
+}
+fn join(dir: &str, f: &str) -> String {
+    if dir == "." {
+        f.to_owned()
+    } else {
+        format!("{dir}/{f}")
+    }
+}
+
+/// Text reachable from CI and hooks: the files themselves, package scripts they call by name,
+/// make or just files, and project scripts they execute, followed transitively.
+fn enforced_text(root: &Path, dirs: &[String], ci: &[&str]) -> (String, Vec<String>) {
+    let mut scripts: Vec<(String, String)> = vec![];
+    for d in dirs {
+        if let Some(v) = text(root, &join(d, "package.json"))
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        {
+            for (k, body) in v["scripts"].as_object().into_iter().flatten() {
+                scripts.push((k.clone(), s(body).to_owned()))
+            }
+        }
+    }
+    let mut queue: Vec<String> = ci.iter().map(|f| f.to_string()).collect();
+    queue.extend(HOOKS.iter().map(|f| f.to_string()));
+    let mut seen = HashSet::new();
+    let mut sources = vec![];
+    let mut out = String::new();
+    let run = re!(r"\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+|run-script\s+)?([\w:.-]+)");
+    let file = re!(
+        r"(?:^|[\s'(=])(?:\./)?((?:[\w.-]+/)+[\w.-]+\.(?:sh|bash|mjs|cjs|js|py|ps1)|[\w.-]+\.sh)\b"
+    );
+    while let Some(item) = queue.pop() {
+        if !seen.insert(item.clone()) || seen.len() > 200 {
+            continue;
+        }
+        let body = if let Some(name) = item.strip_prefix("script:") {
+            scripts
+                .iter()
+                .filter(|(k, _)| k == name)
+                .map(|(_, b)| b.clone())
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else if let Some(t) = text(root, &item) {
+            sources.push(item.clone());
+            t
+        } else {
+            continue;
+        };
+        for c in run.captures_iter(&body) {
+            // `npm test` names the script without `run`.
+            queue.push(format!("script:{}", &c[1]));
+        }
+        for c in file.captures_iter(&body) {
+            queue.push(c[1].to_owned())
+        }
+        if re!(r"\bmake\b").is_match(&body) {
+            queue.extend(dirs.iter().map(|d| join(d, "Makefile")))
+        }
+        if re!(r"\bjust\b").is_match(&body) {
+            queue.extend(dirs.iter().map(|d| join(d, "justfile")))
+        }
+        out.push_str(&body);
+        out.push('\n');
+    }
+    (out, sources)
+}
+
+/// One row per production language: whether a linter is configured and whether CI or a hook
+/// runs it, with a setup step when it does not.
+pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for f in vals(&inv["sources"]) {
+        let lang = language(&ext(name(f)).to_lowercase());
+        if !lang.is_empty() {
+            *counts.entry(lang).or_default() += 1
+        }
+    }
+    if counts.is_empty() {
+        return json!([]);
+    }
+    let mut dirs = vec![".".to_owned()];
+    dirs.extend(
+        arr(&inv["subsystems"])
+            .iter()
+            .map(|s| s["path"].as_str().unwrap_or(".").to_owned())
+            .filter(|p| p != "."),
+    );
+    let ci = vals(&inv["ci"]);
+    let (enforced, _) = enforced_text(root, &dirs, &ci);
+    let mut declared_files: Vec<String> = vals(&inv["manifests"])
+        .iter()
+        .map(|f| f.to_string())
+        .collect();
+    for d in &dirs {
+        declared_files.extend(BUILD.iter().map(|f| join(d, f)))
+    }
+    declared_files.sort();
+    declared_files.dedup();
+    let declared_text: Vec<(String, String)> = declared_files
+        .iter()
+        .filter_map(|f| Some((f.clone(), text(root, f)?)))
+        .collect();
+    let mut rows = vec![];
+    for (lang, files) in counts {
+        let rule = RULES
+            .iter()
+            .find(|r| r.languages.contains(&lang))
+            .unwrap_or(&FALLBACK);
+        let mut evidence: Vec<String> = vec![];
+        for d in &dirs {
+            for c in rule.configs {
+                let f = join(d, c);
+                if root.join(&f).is_file() {
+                    evidence.push(f)
+                }
+            }
+        }
+        let declared = Regex::new(rule.declared).unwrap();
+        for (f, t) in &declared_text {
+            if declared.is_match(t) && !evidence.contains(f) {
+                evidence.push(f.clone())
+            }
+        }
+        let runs = Regex::new(rule.runs).unwrap().is_match(&enforced);
+        let status = if runs {
+            "enforced"
+        } else if !evidence.is_empty() {
+            "configured"
+        } else {
+            "missing"
+        };
+        rows.push(json!({
+            "language": lang,
+            "files": files,
+            "tool": rule.tool,
+            "status": status,
+            "evidence": evidence,
+            "setup": rule.setup,
+        }));
+    }
+    json!(rows)
+}
+
+/// A gap message for each language whose linter is missing or never run.
+pub(crate) fn linter_gaps(rows: &Value) -> Vec<String> {
+    arr(rows)
+        .iter()
+        .filter_map(|r| {
+            let (lang, n, tool) = (s(&r["language"]), &r["files"], s(&r["tool"]));
+            match s(&r["status"]) {
+                "missing" => Some(format!(
+                    "No linter set up for {lang} ({n} source files). Add {tool}: {} Run it in CI and a hook so agents read its output.",
+                    s(&r["setup"])
+                )),
+                "configured" => Some(format!(
+                    "{lang} has linter configuration ({}) but no CI job or hook runs it. Run {tool} in CI and a hook so agents read its output.",
+                    vals(&r["evidence"]).join(", ")
+                )),
+                _ => None,
+            }
+        })
+        .collect()
+}

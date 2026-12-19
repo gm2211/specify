@@ -1,6 +1,6 @@
 {
-  "base": "337d7775f0ad1f35f9db521208b66ba1c0bd596a",
-  "digest": "55beef88b44b11c1da0de4698896a5308dcafbfff23c787ffbe12e1bb1ac11e1",
+  "base": "16113c4b29c43411d0ec9190b9092a4e342cc0e5",
+  "digest": "55f5062020723d99d0812db81d593e95502c06f37eb0043e8107e0d6ad510da3",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.12, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.13, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -23,7 +23,7 @@
       ],
       "decision": "unaffected",
       "reason": "The pin bump leaves the preview job and its inputs alone. The preview regression still renders the managed section.",
-      "test": "ci-workflow/Pull request spec preview"
+      "test": "ci-workflow/Local pull request description"
     },
     {
       "path": "Cargo.toml",
@@ -32,8 +32,74 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version changes to 0.13.12. The tarball regression covers naming and contents.",
+      "reason": "Only the package version changes to 0.13.13. The tarball regression covers naming and contents.",
       "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The skill gains one sentence on setting up linters in step 3. Planning and audit steps are unchanged, as the history test shows.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The added linter sentence sits in the assessment step. The pr-spec step and its wording are unchanged.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "The managed instructions add a linter paragraph before the architecture paragraph. The assessment guidance that follows is unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The new linter paragraph does not touch the start, review and template instructions, which the history test still reads.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The pr-spec paragraph of the managed instructions is unchanged. Only a linter paragraph is added earlier.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "Init still writes one managed region from the template; it now includes the linter paragraph and upgrade refreshed AGENTS.md to match.",
+      "test": "init/Managed agent instructions"
     },
     {
       "path": "src/commands.json",
@@ -42,7 +108,7 @@
       "deleted": false,
       "selectors": ["the guide rejects stale options, commands and topics"],
       "decision": "unaffected",
-      "reason": "The new gate and review options are declared with descriptions, and the guide test still rejects stale options and topics.",
+      "reason": "The general guide topic and adopt workflow gain one linter step that names only existing commands, which the guide check accepts.",
       "test": "the guide rejects stale options, commands and topics"
     },
     {
@@ -52,7 +118,7 @@
       "deleted": false,
       "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
-      "reason": "Assessment metadata is untouched by the added review and gate options. The assessment regression passes.",
+      "reason": "The added guide step points agents at the Linters line of assess. The assess command entry itself is unchanged.",
       "test": "workflow::tests::proactive_assessment"
     },
     {
@@ -62,7 +128,7 @@
       "deleted": false,
       "selectors": ["feedback_issue"],
       "decision": "unaffected",
-      "reason": "The feedback command entry is unchanged. Its issue regression passes.",
+      "reason": "The feedback command entry is untouched. Only guide steps are added.",
       "test": "feedback_issue"
     },
     {
@@ -72,7 +138,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "Start and audit keep their options. Only review gains --decide and --timeout-ms, and history planning still passes.",
+      "reason": "The start, review and audit entries are untouched. Only guide steps are added.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -82,41 +148,119 @@
       "deleted": false,
       "selectors": ["shadow pilot replays frozen observations"],
       "decision": "unaffected",
-      "reason": "Shadow replay options are unchanged by the gate --decisions option. The pilot replay passes.",
+      "reason": "The shadow command entry is untouched. Only guide steps are added.",
       "test": "shadow pilot replays frozen observations"
     },
     {
-      "path": "src/review.rs",
-      "requirement": "change-review/Account for changed behavior",
+      "path": "src/workflow.rs",
+      "requirement": "adoption/Proactive assessment",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
-      "decision": "refactor",
-      "reason": "Committed records are still rejected when stale, unrelated or unsupported by a passing test. Validation now receives the loaded record, and the reconcile regression is unchanged.",
-      "test": "review::tests::reconcile_changes"
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "workflow.rs only declares the linters module. Assessment composition is unchanged by the declaration.",
+      "test": "workflow::tests::proactive_assessment"
     },
     {
-      "path": "src/review.rs",
-      "requirement": "change-review/Review as factory evidence",
+      "path": "src/workflow.rs",
+      "requirement": "product-direction/Native Rust implementation",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Verus process exit", "gate_hook_exit_contract"],
+      "decision": "unaffected",
+      "reason": "The new module is native Rust and adds no command, option or exit status, so existing CLI contracts hold.",
+      "test": "formal-check/Verus process exit"
+    },
+    {
+      "path": "src/workflow/assessment.rs",
+      "requirement": "adoption/Linter setup per language",
       "state": "new",
       "deleted": false,
       "selectors": [
-        "review::tests::reviewer_authors_a_record_outside_the_tree",
-        "review::tests::unrelated_merges_keep_a_review_fresh"
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
       ],
       "decision": "new",
-      "reason": "The digest drops the base commit and binds both sides of each file and affected requirement, so an unrelated target commit keeps a record while related ones stale it.",
-      "test": "review::tests::unrelated_merges_keep_a_review_fresh"
+      "reason": "Assessment ranks each missing or unenforced linter at priority 1 and prints a Linters line.",
+      "test": "workflow::tests::assessment_ranks_missing_linters"
+    },
+    {
+      "path": "src/workflow/assessment.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Linter gaps are pushed after conformance failures at priority 1 and the sort is stable, so failures still rank first and nothing else moves.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Linter setup per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "decision": "new",
+      "reason": "Discovery adds the linters list and a gap line for each missing or unenforced linter, naming the setup step.",
+      "test": "workflow::tests::linter_setup_per_language"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "The inventory adds a linters list and linter gap lines. Existing leads, maturity and telemetry fields are unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Read-only discovery",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "discovery ranks inferred properties and distinguishes evidence across subsystems"
+      ],
+      "decision": "unaffected",
+      "reason": "Linter detection only reads configuration, manifests and CI text, so discovery stays read-only and writes nothing.",
+      "test": "discovery ranks inferred properties and distinguishes evidence across subsystems"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
+      "decision": "unaffected",
+      "reason": "language, name and ext only become visible to the sibling module. The project inspection output keeps its fields.",
+      "test": "agent-workflow/Inspect a project before adoption"
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Linter setup per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "decision": "new",
+      "reason": "Each production language is reported as missing, configured or enforced, following CI into package and project scripts, with a setup step for each gap.",
+      "test": "workflow::tests::linter_setup_per_language"
     },
     {
       "path": "openspec/specs/product-direction/spec.md",
-      "requirement": "product-direction/Factory change review",
+      "requirement": "product-direction/Linters for every language",
       "state": "new",
       "contractOnly": true,
-      "selectors": ["review::tests::reviewer_authors_a_record_outside_the_tree"],
+      "selectors": ["workflow::tests::linter_setup_per_language"],
       "decision": "new",
-      "reason": "Records the request for factory review. A reviewer authors a validated record outside the tree and the gate accepts it.",
-      "test": "review::tests::reviewer_authors_a_record_outside_the_tree"
+      "reason": "Records the request that Specify make missing linters clear for all languages while agents read the linters' output.",
+      "test": "workflow::tests::linter_setup_per_language"
     }
   ]
 }

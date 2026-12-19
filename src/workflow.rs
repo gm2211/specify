@@ -61,6 +61,7 @@ mod assessment;
 mod debt;
 pub use debt::*;
 mod inventory;
+mod linters;
 pub mod pr_spec;
 pub use inventory::*;
 mod finding;
