@@ -120,7 +120,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:6ab0c3c7e83d6899"
+          "definition": "tree:0a1a63709651af2a"
         }
       ]
     },
@@ -257,6 +257,9 @@
           "definition": "file:d0d817958171a1c5"
         }
       ]
+    },
+    "gate/Required linters": {
+      "waived": "read-only inventory of configuration and CI text, covered by a gate test"
     },
     "gate/Rust trace replay": {
       "waived": "trace sampling checks the Rust implementation"
@@ -801,6 +804,7 @@
       ],
       "bindings": [
         "Dependency scripts/rust-tests.json 45e73add84af09aeae33869d67c8afc56680a652c63f5ac4a156c6c2c1e37436",
+        "Implementation eslint.config.mjs",
         "Implementation examples/snooze/demo.mjs",
         "Implementation examples/snooze/worker.mjs",
         "Implementation scripts/bump-version.sh",
@@ -1365,6 +1369,23 @@
       "bounds": [],
       "models": []
     },
+    "gate/Required linters": {
+      "intent": "c2186692d5775976",
+      "tests": [
+        "checks::tests::linters_required_in_gate",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks.rs",
+        "Implementation src/common.rs",
+        "Implementation src/workflow/linters.rs",
+        "Test-source src/checks/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "gate/Rust trace replay": {
       "intent": "a15d4b357d365cb7",
       "tests": [
@@ -1865,7 +1886,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 402389a742c7a7816285e1489d63b58c2d687a50bdc70186f1032443215d3013",
+        "Dependency Cargo.lock d41302eb76c8e167bd9b336e723b1514d86a15b457d47904d71fe5297ba2dc74",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

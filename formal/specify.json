@@ -9,5 +9,8 @@
     "tool": "ael",
     "requireNegativeControl": true,
     "allowCoverageRegression": false
+  },
+  "linters": {
+    "required": true
   }
 }

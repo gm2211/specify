@@ -469,3 +469,34 @@ pub(crate) fn linter_gaps(rows: &Value) -> Vec<String> {
         })
         .collect()
 }
+
+/// Gate problems when `linters.required` is set: every production language needs an enforced
+/// linter or a waiver with a reason and reviewer that the base revision already carries.
+pub(crate) fn required(root: &Path, cfg: &Value, base: &str) -> (Value, Vec<String>) {
+    if cfg["linters"]["required"] != true {
+        return (Value::Null, vec![]);
+    }
+    let rows = inventory(root)["linters"].clone();
+    let approved: Vec<Value> = file_at(root, base, "formal/specify.json")
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .map(|v| arr(&v["linters"]["waivers"]).to_vec())
+        .unwrap_or_default();
+    let mut problems = vec![];
+    for row in arr(&rows) {
+        if row["status"] == "enforced" {
+            continue;
+        }
+        let lang = s(&row["language"]);
+        match arr(&cfg["linters"]["waivers"])
+            .iter()
+            .find(|w| w["language"] == lang)
+        {
+            Some(w) if approved.contains(w) => (),
+            Some(_) => problems.push(format!(
+                "Linters: the {lang} waiver is not approved at {base}. A reviewer must merge it first."
+            )),
+            None => problems.extend(linter_gaps(&json!([row])).into_iter().map(|g| format!("Linters: {g}"))),
+        }
+    }
+    (rows, problems)
+}

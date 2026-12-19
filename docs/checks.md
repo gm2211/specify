@@ -1,8 +1,8 @@
 # Maintainer checks
 
 Run `npm ci` and `npm run check` from the repository root. The full check needs Node 22.13+, Rust
-1.99.1 with Clippy and rustfmt, Quint 0.33.1, Java 21, Lean with Lake, Verus, AEL, LemmaScript and
-Dafny. See [CI tool versions](../.github/workflows/formal.yml) and
+1.99.1 with Clippy and rustfmt, ShellCheck, Quint 0.33.1, Java 21, Lean with Lake, Verus, AEL,
+LemmaScript and Dafny. See [CI tool versions](../.github/workflows/formal.yml) and
 [Lean sandbox requirements](formal.md#approved-lean-claims). Fetch `origin/main` first or set
 `SPECIFY_BASE` to a local base ref. Tool and dependency downloads can require network access.
 
