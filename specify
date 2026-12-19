@@ -17,7 +17,7 @@ resolve_path() {
     target="$(readlink "$target")"
     [[ "$target" != /* ]] && target="$dir/$target"
   done
-  echo "$(cd "$(dirname "$target")" && pwd)"
+  (cd "$(dirname "$target")" && pwd)
 }
 
 SCRIPT_DIR="$(resolve_path "${BASH_SOURCE[0]}")"

@@ -56,7 +56,7 @@ ael.Component("maintenance") {
     statement = "Maintainer scripts run examples and gates through the public CLI."
 }
 
-impl.Bind(ref.component("maintenance")) { owns = [impl.glob("scripts/*.mjs"), impl.glob("bin/*.mjs"), impl.glob("scripts/*.rs"), impl.glob("examples/*.rs"), impl.glob("tests/*.rs")] }
+impl.Bind(ref.component("maintenance")) { owns = [impl.glob("scripts/*.mjs"), impl.glob("bin/*.mjs"), impl.glob("eslint.config.mjs"), impl.glob("scripts/*.rs"), impl.glob("examples/*.rs"), impl.glob("tests/*.rs")] }
 
 ael.Component("common") {
     title = "Shared configuration and file helpers"

@@ -669,3 +669,91 @@ exit "$code"
     assert_eq!(exit, 0, "{report}");
     assert_eq!(read(root.join("main.go")).unwrap(), "package main\n");
 }
+#[test]
+fn linters_required_in_gate() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        let ok = std::process::Command::new("git")
+            .args([
+                "-c",
+                "user.name=T",
+                "-c",
+                "user.email=t@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+            ])
+            .args(args)
+            .current_dir(root)
+            .output()
+            .unwrap()
+            .status
+            .success();
+        assert!(ok, "git {args:?}");
+    };
+    fs::create_dir_all(root.join("openspec/specs")).unwrap();
+    fs::create_dir(root.join("formal")).unwrap();
+    fs::write(root.join("app.py"), "x = 1\n").unwrap();
+    let required = r#"{"linters":{"required":true}}"#;
+    fs::write(root.join(CONFIG), required).unwrap();
+    git(&["init", "-q"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "init"]);
+    let gate = |policy: &str| {
+        let opts = json!({"policy":policy,"skip-verify":true,"tool":"quint","base":"HEAD"});
+        let (report, _) = run("gate", root, &opts).unwrap();
+        let lint = |k: &str| {
+            arr(&report[k])
+                .iter()
+                .filter(|m| s(m).starts_with("Linters:"))
+                .map(|m| s(m).to_owned())
+                .collect::<Vec<_>>()
+        };
+        (
+            lint("failures"),
+            lint("warnings"),
+            report["linters"].clone(),
+        )
+    };
+    let (failures, _, rows) = gate("strict");
+    assert_eq!(rows[0]["status"], "missing");
+    assert!(
+        failures[0].contains("No linter set up for Python"),
+        "{failures:?}"
+    );
+    let (failures, warnings, _) = gate("warn");
+    assert!(failures.is_empty() && warnings.len() == 1, "{warnings:?}");
+    // A waiver added in the same change is not approved by the base.
+    let waived = r#"{"linters":{"required":true,"waivers":[{"language":"Python","reason":"Scripts only","reviewedBy":"owner"}]}}"#;
+    fs::write(root.join(CONFIG), waived).unwrap();
+    let (failures, _, _) = gate("strict");
+    assert!(
+        failures[0].contains("Python waiver is not approved at HEAD"),
+        "{failures:?}"
+    );
+    git(&["commit", "-qam", "waive"]);
+    assert!(gate("strict").0.is_empty());
+    // An enforced linter needs no waiver.
+    fs::write(root.join(CONFIG), required).unwrap();
+    fs::create_dir_all(root.join(".github/workflows")).unwrap();
+    fs::write(
+        root.join(".github/workflows/ci.yml"),
+        "steps:\n  - run: ruff check .\n",
+    )
+    .unwrap();
+    let (failures, _, rows) = gate("strict");
+    assert!(failures.is_empty(), "{failures:?}");
+    assert_eq!(rows[0]["status"], "enforced");
+    // Off by default.
+    fs::write(root.join(CONFIG), "{}").unwrap();
+    fs::remove_file(root.join(".github/workflows/ci.yml")).unwrap();
+    assert_eq!(gate("strict").2, Value::Null);
+    for bad in [
+        r#"{"linters":{"required":"yes"}}"#,
+        r#"{"linters":{"waivers":[{"language":"Python","reason":"x"}]}}"#,
+        r#"{"linters":{"other":true}}"#,
+    ] {
+        fs::write(root.join(CONFIG), bad).unwrap();
+        assert!(config(root).is_err(), "{bad}");
+    }
+}

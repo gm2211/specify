@@ -1,13 +1,15 @@
 {
   "name": "specify",
-  "version": "0.13.13",
+  "version": "0.13.14",
   "description": "OpenSpec verification gate for Quint, Lean, Verus, LemmaScript, AEL and test reports",
   "type": "module",
   "bin": {
     "specify": "bin/specify"
   },
   "scripts": {
-    "lint": "cargo clippy --locked --all-targets -- -D warnings",
+    "lint": "cargo clippy --locked --all-targets -- -D warnings && npm run lint:js && npm run lint:shell",
+    "lint:js": "eslint .",
+    "lint:shell": "shellcheck $(git ls-files '*.sh') bin/specify specify .githooks/pre-push",
     "format": "cargo fmt --check && prettier . --check",
     "format:write": "cargo fmt && prettier . --write",
     "quality": "npm run lint && npm run format && node scripts/commands.mjs --check && npm run lint:readme",
@@ -23,6 +25,9 @@
     "prepack": "npm run build"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
     "marked": "18.4.2",
     "prettier": "^3.8.3",
     "sonar-scanner": "^3.1.0",

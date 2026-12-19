@@ -8,7 +8,6 @@
 
 set -euo pipefail
 
-REMOTE="$1"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 # Quick feedback only. The full local check also requires tools and fresh test reports.

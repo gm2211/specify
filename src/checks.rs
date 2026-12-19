@@ -519,6 +519,10 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             }
         }
     }
+    let (linters, lint_problems) = workflow::required_linters(root, &cfg, base);
+    for p in lint_problems {
+        problem!(p);
+    }
     // Approval comes only from the target, never the proposed lock or a matching delta.
     for exemption in &exemptions {
         let id = s(&exemption["requirementId"]);
@@ -629,7 +633,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     }
     let ok = results.iter().filter(|r| r["ok"] == true).count();
     Ok(
-        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

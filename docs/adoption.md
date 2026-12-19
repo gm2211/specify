@@ -61,6 +61,26 @@ with nonempty `reason` and `reviewedBy`. The waiver applies only to unsupported 
 language detection and omissions manually, especially generated code and unusual extensions.
 Ownership alone cannot establish runtime behavior.
 
+## Linters
+
+`assess` and `discover` report each production language as missing, configured or enforced. A linter
+is enforced when a CI workflow or a Git hook reaches it, directly or through package and project
+scripts. Specify does not run linters or read their output. Agents read it.
+
+To make the gate require them, set `linters.required`. Under strict and incremental policies a
+language without an enforced linter closes the gate. Warn reports it. A language with no usable
+linter needs a waiver with a nonempty `reason` and `reviewedBy`, and the target branch must already
+carry the same waiver. A waiver added in the change under review does not count.
+
+```json
+{
+  "linters": {
+    "required": true,
+    "waivers": [{ "language": "Zig", "reason": "No maintained linter", "reviewedBy": "owner" }]
+  }
+}
+```
+
 ## Start read-only
 
 Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project
