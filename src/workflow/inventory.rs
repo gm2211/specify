@@ -35,7 +35,7 @@ fn languages(key: &str) -> &'static str {
         _ => "",
     }
 }
-fn language(key: &str) -> &'static str {
+pub(super) fn language(key: &str) -> &'static str {
     match key {
         "ada" | "adb" | "ads" => "Ada",
         "asm" => "Assembly",
@@ -366,10 +366,10 @@ fn sample(
     }
     (String::from_utf8_lossy(&data).into_owned(), n)
 }
-fn name(f: &str) -> &str {
+pub(super) fn name(f: &str) -> &str {
     f.rsplit('/').next().unwrap_or("")
 }
-fn ext(f: &str) -> &str {
+pub(super) fn ext(f: &str) -> &str {
     Path::new(f)
         .extension()
         .and_then(|x| x.to_str())
@@ -695,6 +695,11 @@ if &to!=f&&seen.insert(to.clone()){imports.push(json!({"from":f,"to":to}))}}}
             "truncated": partial
         }),
     );
+    let rows = super::linters::linters(root, &all);
+    for gap in super::linters::linter_gaps(&rows) {
+        push(&mut all["gaps"], gap)
+    }
+    all["linters"] = rows;
     all
 }
 fn classify(f: &str) -> Option<Value> {

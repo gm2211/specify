@@ -11,17 +11,20 @@
    traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports.
    Add `--rules rules.json` for linked events with independent rules. Report intended, inferred,
    observed and verified behavior separately and show what improved or remains unknown.
-3. Start read-only with `specify discover`. Map the whole project, then choose one behavior to
+3. Check the Linters line of `specify assess`. Every production language needs a linter that CI and
+   a hook run. For each language listed as missing or configured, set one up with the suggested step
+   and read its output before finishing. Specify does not run linters or read their output.
+4. Start read-only with `specify discover`. Map the whole project, then choose one behavior to
    improve. Run `specify guide discover` to compare existing evidence and identify gaps.
-4. If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof
+5. If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof
    and CI workflows. For an initialized project, check `specify doctor`.
-5. Use `specify guide implement` before changing behavior, `specify guide verify` before merging and
+6. Use `specify guide implement` before changing behavior, `specify guide verify` before merging and
    `specify guide improve` to reduce coverage gaps over time.
-6. For guidance based on this checkout, use a project workflow such as
+7. For guidance based on this checkout, use a project workflow such as
    `specify guide --workflow design`. Choose a topic or a workflow in each invocation.
-7. Report the intended behavior, production path, checks actually run, assumptions and missing
+8. Report the intended behavior, production path, checks actually run, assumptions and missing
    evidence. Include the next highest-risk gap.
-8. Agents, did something in Specify work especially well, feel awkward or seem missing? Run
+9. Agents, did something in Specify work especially well, feel awkward or seem missing? Run
    `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private
    details.
 

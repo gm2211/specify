@@ -421,3 +421,101 @@ fn proactive_assessment() {
     assert_eq!(failed["verified"]["conformance"]["valid"], false);
     assert!(!root.join("formal").exists());
 }
+fn lint_status(root: &Path) -> BTreeMap<String, String> {
+    arr(&inventory(root)["linters"])
+        .iter()
+        .map(|r| (s(&r["language"]).to_owned(), s(&r["status"]).to_owned()))
+        .collect()
+}
+#[test]
+fn linter_setup_per_language() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/app.py", "def f():\n    return 1\n");
+    put(root, "web/index.ts", "export const x = 1;\n");
+    put(root, "scripts/build.sh", "echo hi\n");
+    put(root, "tests/test_app.py", "def test_f():\n    pass\n");
+    let none = inventory(root);
+    let status = lint_status(root);
+    assert_eq!(
+        status,
+        BTreeMap::from([
+            ("Python".into(), "missing".into()),
+            ("Shell".into(), "missing".into()),
+            ("TypeScript".into(), "missing".into()),
+        ])
+    );
+    let gaps = vals(&none["gaps"]).join("\n");
+    assert!(
+        gaps.contains("No linter set up for Python (1 source files). Add Ruff"),
+        "{gaps}"
+    );
+    assert!(gaps.contains("Run it in CI and a hook so agents read its output."));
+    // Configuration alone is not enough: nothing runs it.
+    put(
+        root,
+        "pyproject.toml",
+        "[project]\nname='a'\n[tool.ruff]\nline-length = 100\n",
+    );
+    put(root, "eslint.config.mjs", "export default [];\n");
+    let status = lint_status(root);
+    assert_eq!(status["Python"], "configured");
+    assert_eq!(status["TypeScript"], "configured");
+    let gaps = vals(&inventory(root)["gaps"]).join("\n");
+    assert!(
+        gaps.contains(
+            "Python has linter configuration (pyproject.toml) but no CI job or hook runs it"
+        ),
+        "{gaps}"
+    );
+    // CI runs a package script, which runs a project script, which runs the linters.
+    put(
+        root,
+        "package.json",
+        r#"{"scripts":{"check":"npm run lint","lint":"eslint . && bash scripts/lint.sh"}}"#,
+    );
+    put(root, "scripts/lint.sh", "ruff check .\n");
+    put(
+        root,
+        ".github/workflows/ci.yml",
+        "jobs:\n  t:\n    steps:\n      - run: npm run check\n",
+    );
+    put(
+        root,
+        ".githooks/pre-push",
+        "#!/bin/sh\nshellcheck scripts/*.sh\n",
+    );
+    let status = lint_status(root);
+    assert!(status.values().all(|v| v == "enforced"), "{status:?}");
+    assert!(
+        !vals(&inventory(root)["gaps"])
+            .iter()
+            .any(|g| g.contains("linter"))
+    );
+    // Languages without a dedicated rule fall back to Semgrep.
+    put(root, "src/main.zig", "pub fn main() void {}\n");
+    let rows = inventory(root)["linters"].clone();
+    let zig = arr(&rows).iter().find(|r| r["language"] == "Zig").unwrap();
+    assert_eq!(zig["status"], "missing");
+    assert!(s(&zig["tool"]).starts_with("Semgrep"));
+}
+#[test]
+fn assessment_ranks_missing_linters() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/lib.rs", "pub fn f() -> u8 { 1 }\n");
+    let v = result(root, "assess", json!({}));
+    assert_eq!(v["opportunities"][0]["priority"], 1);
+    assert_eq!(v["opportunities"][0]["target"], "Rust linter");
+    assert!(s(&v["opportunities"][0]["action"]).contains("cargo clippy"));
+    let text = result(root, "assess", json!({"format":"text"}));
+    assert!(s(&text).contains("Linters: Rust missing."), "{text}");
+    put(
+        root,
+        ".pre-commit-config.yaml",
+        "repos:\n- hooks:\n  - id: clippy\n",
+    );
+    let v = result(root, "assess", json!({}));
+    assert_eq!(v["linters"][0]["status"], "enforced");
+    assert_ne!(v["opportunities"][0]["target"], "Rust linter");
+}

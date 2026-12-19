@@ -36,7 +36,9 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    Run the full gate as described below and report excluded features, reasons and remaining gaps.
 3. Run `assess` with the current release. On upgrade compare old and new capabilities against
    existing evidence. Prioritize contradictions, undocumented invariants and production paths that
-   can bypass a verified function. In an empty project start with contrasting examples.
+   can bypass a verified function. In an empty project start with contrasting examples. Set up a
+   linter for each language that `assess` lists as missing or configured, run it in CI and a hook,
+   and read its output before finishing. Specify does not run linters.
 4. Look for instrumentation, dashboards, alerts and incidents. Use authorized read-only logs,
    metrics and traces. Map observable outcomes to requirements. For sanitized caller events run
    `assess --observations events.jsonl`. Without a spec, omit requirement IDs and propose

@@ -22,6 +22,9 @@
         }
       ]
     },
+    "adoption/Linter setup per language": {
+      "waived": "read-only inventory of configuration and CI text"
+    },
     "adoption/Proactive assessment": {
       "waived": "read-only inventory and finite report composition"
     },
@@ -117,7 +120,7 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:d7a6bfe80e9e1860"
+          "definition": "tree:6ab0c3c7e83d6899"
         }
       ]
     },
@@ -365,6 +368,9 @@
     "product-direction/Language-independent self-verification": {
       "waived": "product decision enforced by the self-gate workflow"
     },
+    "product-direction/Linters for every language": {
+      "waived": "product decision"
+    },
     "product-direction/Native Rust implementation": {
       "waived": "implementation language and integration are checked by the build and native tests"
     },
@@ -474,6 +480,24 @@
         "Caller src/checks.rs",
         "Caller src/workflow/debt.rs",
         "Implementation src/formal/policy.rs",
+        "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Linter setup per language": {
+      "intent": "2407900ff31ae569",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "bindings": [
+        "Implementation src/workflow/assessment.rs",
+        "Implementation src/workflow/inventory.rs",
+        "Implementation src/workflow/linters.rs",
         "Test-source src/workflow/tests.rs",
         "receipt: reports/receipt.json"
       ],
@@ -1819,6 +1843,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Linters for every language": {
+      "intent": "bed848d69669fa1c",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Native Rust implementation": {
       "intent": "10c224ced0e08592",
       "tests": [
@@ -1828,7 +1865,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock c0c194b21d2c2882bc3a618bd8ee41d13cf6616aa60103d3bd0b617b3a2a3518",
+        "Dependency Cargo.lock 402389a742c7a7816285e1489d63b58c2d687a50bdc70186f1032443215d3013",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

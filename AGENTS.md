@@ -119,6 +119,11 @@ apply `upgrade`, or run `init` for a new project. Preserve customizations. Adopt
 including CI, hooks and PR previews. Check the installed version and run `doctor`, the full gate
 below and report any exclusions with reasons.
 
+Every production language needs a linter that CI and a hook run. `./specify assess` and
+`./specify discover` list each language whose linter is missing or never run, with a setup step. Set
+it up and read the linter's output before finishing. Specify does not run linters or read their
+output.
+
 Review architecture separately with `./specify assess`. Model boundaries in `.ael/`, bind production
 sources, declare forbidden dependencies and add a negative control in `.ael/control.json`. Check AEL
 in CI. For unsupported languages record a reviewed waiver with a reason.

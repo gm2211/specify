@@ -35,6 +35,15 @@ pub(super) fn build(
             );
         }
     }
+    // Agents read linter output, so a language without an enforced linter is a top gap.
+    let lint_gaps = linters::linter_gaps(&inv["linters"]);
+    for (row, gap) in arr(&inv["linters"])
+        .iter()
+        .filter(|r| r["status"] != "enforced")
+        .zip(&lint_gaps)
+    {
+        rank(1, &json!(format!("{} linter", s(&row["language"]))), gap);
+    }
     let mut seen = BTreeSet::new();
     for group in arr(&sample["observed"]["groups"]) {
         let id = s(&group["requirement"]);
@@ -130,6 +139,7 @@ pub(super) fn build(
     opportunities.sort_by_key(|r| r["priority"].as_u64());
     Ok(json!({
         "maturity":inv["maturity"],"truncated":inv["truncated"],
+        "linters":inv["linters"],
         "assets":{"tests":inv["tests"],"proofs":inv["proofs"],"reports":inv["reports"],"telemetryLeads":inv["telemetry"]},
         "coverage":{"unbound":report["unbound"],"unsampled":unsampled,"sampledIds":seen},
         "intended":intended,
@@ -157,6 +167,13 @@ pub(super) fn render(data: &Value) -> Value {
             arr(&data["assets"]["telemetryLeads"]).len()
         ),
     ];
+    let lint: Vec<_> = arr(&data["linters"])
+        .iter()
+        .map(|r| format!("{} {}", s(&r["language"]), s(&r["status"])))
+        .collect();
+    if !lint.is_empty() {
+        lines.push(format!("Linters: {}.", lint.join(", ")));
+    }
     if data["truncated"] == true {
         lines.push("Partial inventory. Narrow the search with specify discover --area.".into());
     }

@@ -1348,6 +1348,7 @@
       "steps": [
         "Prefer the project’s pinned launcher. Substitute it for `specify` in the examples. Run `specify capabilities --format json` to check the installed interface.",
         "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
+        "Check the Linters line of `specify assess`. Every production language needs a linter that CI and a hook run. For each language listed as missing or configured, set one up with the suggested step and read its output before finishing. Specify does not run linters or read their output.",
         "Start read-only with `specify discover`. Map the whole project, then choose one behavior to improve. Run `specify guide discover` to compare existing evidence and identify gaps.",
         "If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof and CI workflows. For an initialized project, check `specify doctor`.",
         "Use `specify guide implement` before changing behavior, `specify guide verify` before merging and `specify guide improve` to reduce coverage gaps over time.",
@@ -1452,6 +1453,7 @@
     "adopt": [
       "Run `specify discover` and `specify status`. Start from the user’s requested outcome and inspect the existing project before proposing a structure.",
       "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
+      "Check the Linters line of `specify assess`. Every production language needs a linter that CI and a hook run. For each language listed as missing or configured, set one up with the suggested step and read its output before finishing. Specify does not run linters or read their output.",
       "Preserve its language, conventions, build, and test commands. Identify where requirements and verification already live.",
       "Separate explicit user intent from your inference. Ask only for decisions that materially change behavior.",
       "In an empty repo start with one user-visible behavior. In an existing repo select a risky path, run its native checks and map any existing contracts before extending coverage.",

@@ -475,3 +475,22 @@ Source (2026-12-16)
 
 - Formal: none (agent behavior requires scenario evaluation)
 - Verify: test actions::tests::architecture_migration
+
+### Requirement: Linters for every language
+
+Specify SHALL make it clear when a project's languages lack linters, for all languages. Agents read
+the linters' output. Specify points out what to set up and does not run linters or score code.
+
+Source (2026-12-19), asked whether Specify should add code quality scoring
+
+> yeah, for all languages
+
+> uhm.. agents read reports, specify should help make it clear we need to setup linters
+
+- Formal: none (product decision)
+- Verify: test workflow::tests::linter_setup_per_language
+
+#### Scenario: Agent adopts Specify
+
+- **WHEN** an agent assesses a repository whose languages have no enforced linter
+- **THEN** the assessment and agent instructions direct it to set one up and read its output
