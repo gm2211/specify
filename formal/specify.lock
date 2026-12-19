@@ -288,6 +288,9 @@
     "init/Agent Stop hook": {
       "waived": "file setup behavior, covered by unit tests"
     },
+    "init/CI for GitHub projects": {
+      "waived": "file setup behavior, covered by unit tests"
+    },
     "init/Claude Code skill": {
       "waived": "file setup behavior, covered by unit tests"
     },
@@ -315,6 +318,12 @@
       "waived": "file setup behavior, covered by unit tests"
     },
     "init/Set up OpenSpec": {
+      "waived": "file setup behavior, covered by unit tests"
+    },
+    "init/Verification tool installer": {
+      "waived": "installer behavior, covered by unit tests"
+    },
+    "init/Verification tool report": {
       "waived": "file setup behavior, covered by unit tests"
     },
     "mutation/Caller mutation evidence": {
@@ -397,6 +406,9 @@
     },
     "product-direction/Short assessment request": {
       "waived": "agent behavior requires scenario evaluation"
+    },
+    "product-direction/Tools installed during onboarding": {
+      "waived": "product decision"
     },
     "refinement/Evidence identity": {
       "waived": "filesystem and report checks"
@@ -1512,6 +1524,19 @@
       "bounds": [],
       "models": []
     },
+    "init/CI for GitHub projects": {
+      "intent": "755ccb5a447674c8",
+      "tests": [
+        "actions::tests::github_projects_get_ci",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "init/Claude Code skill": {
       "intent": "afc9aabef2c61a8a",
       "tests": [
@@ -1596,6 +1621,35 @@
       ],
       "bindings": [
         "Implementation src/main.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "init/Verification tool installer": {
+      "intent": "5e7ae0515b76d27a",
+      "tests": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation formal/install-tools.sh",
+        "Implementation src/actions/install-tools.sh.in",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "init/Verification tool report": {
+      "intent": "87609a6ec8d2c668",
+      "tests": [
+        "actions::tests::verification_tool_setup",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1865,7 +1919,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 402389a742c7a7816285e1489d63b58c2d687a50bdc70186f1032443215d3013",
+        "Dependency Cargo.lock d41302eb76c8e167bd9b336e723b1514d86a15b457d47904d71fe5297ba2dc74",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1975,6 +2029,19 @@
       "intent": "ec75467be0da84b2",
       "tests": [
         "actions::tests::architecture_migration",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Tools installed during onboarding": {
+      "intent": "0f6f5dce02e18714",
+      "tests": [
+        "actions::tests::verification_tool_setup",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],

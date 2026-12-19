@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.13/specify-0.13.13.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.14/specify-0.13.14.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -99,6 +99,11 @@ Empty projects start with `strict`. Existing work starts with `incremental`, whi
 coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
 For supported production code, [model architecture boundaries](docs/adoption.md#architecture) and
 add a forbidden import that AEL must catch. Run `specify assess` to see gaps.
+
+Setup lists the verification tools the project needs (Quint, Lean, Verus, LemmaScript or AEL) and
+writes `formal/install-tools.sh`, which installs pinned, checksum-verified copies into
+`.specify/tools` without a package manager or sudo. In a GitHub repository `init` also adds the CI
+workflow, which installs the same tools when a local install is blocked.
 
 `specify assess` also lists each language with no linter, or one that CI and hooks never run, with a
 setup step. Agents read the linter's output. Specify does not run it.
@@ -194,7 +199,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.13
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.14
     with:
       policy: strict
       test-reports-artifact: test-reports

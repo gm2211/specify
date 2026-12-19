@@ -9,6 +9,14 @@ review and apply `upgrade`, or run `init` for a new project. Preserve customizat
 applicable features including CI, hooks and PR previews. Check the installed version and run
 `doctor`, the full gate below and report any exclusions with reasons.
 
+Install verification tools during onboarding, not later. `init`, `upgrade` and `doctor` list each
+required tool under `toolchain`. Run `bash formal/install-tools.sh` to install pinned,
+checksum-verified tools into `.specify/tools`, which the CLI puts on PATH. Do not use a package
+manager such as brew. If a local install is blocked, keep the requirement, the architecture policy
+and the gate policy unchanged. Never make a check optional or add a waiver because a tool is
+missing locally. Make sure CI installs the tools (`init --ci` or `upgrade --ci`), and report the
+blocked command.
+
 Every production language needs a linter that CI and a hook run. `${command} assess` and
 `${command} discover` list each language whose linter is missing or never run, with a setup step.
 Set it up and read the linter's output before finishing. Specify does not run linters or read their

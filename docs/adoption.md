@@ -15,13 +15,34 @@ behavioral verification, caller evidence, hooks, CI and PR previews. Expect loca
 reasons for exclusions. Add “read-only” to keep a review advisory. Older projects may need the
 [current skill](../skills/specify-sdd/SKILL.md) first.
 
+## Verification tools
+
+`init`, `upgrade` and `doctor` list each tool that linked checks and `.ael/` need under `toolchain`,
+with whether it is installed locally and whether CI installs it. Install the missing ones with:
+
+```sh
+bash formal/install-tools.sh            # every tool the project links
+bash formal/install-tools.sh --check    # report only
+```
+
+The script downloads the same pinned versions as the [reusable gate](formal.md) for Linux and macOS
+on x86-64 and arm64, verifies each checksum and installs into `.specify/tools`, which git ignores
+and the CLI puts first on PATH. It never uses sudo, brew or a global npm install. Quint model
+checking also needs Java, and Verus needs its Rust toolchain through rustup.
+
+A security policy can still block a local install. Keep the requirement, the architecture policy and
+the gate policy unchanged, and rely on CI: `init` adds the workflow when the origin is on GitHub
+(`--no-ci` opts out) and `upgrade --ci` adds it later. `doctor` fails while a required tool is
+missing both locally and in CI.
+
 ## Architecture
 
 Run `./formal/specify assess` for a read-only ownership report. Check `status` for behavioral
-coverage alongside architecture. Install AEL 0.3.0 and inspect `ael doc languages`. For Go, Rust, C,
-JavaScript, TypeScript and Python, review the scaffold from `init` or `upgrade`. Declare components,
-use `impl.Bind` to assign production files and add an explicit `ael.Forbid` between components. See
-[Specify’s own model](../.ael/system.k). A starter component alone fails.
+coverage alongside architecture. Install AEL 0.3.0 with `bash formal/install-tools.sh ael` and
+inspect `ael doc languages`. For Go, Rust, C, JavaScript, TypeScript and Python, review the scaffold
+from `init` or `upgrade`. Declare components, use `impl.Bind` to assign production files and add an
+explicit `ael.Forbid` between components. See [Specify’s own model](../.ael/system.k). A starter
+component alone fails.
 
 In `.ael/control.json` name a production source and a single import that crosses a forbidden
 boundary. For example, if server code must never import the secrets implementation directly, use the
@@ -198,14 +219,14 @@ recognizing `Caller:` and `Decision:` paths can change recorded links. Use backt
 root filenames such as `Node.js`. Review the matching active or archived OpenSpec change before
 running `lock`. Commit the proposal and updated lock together.
 
-`init --ci` adds starter GitHub workflows. Remove the first `# Managed by Specify.` header before
-customizing the starter gate in place. Doctor still flags stale pins for manual review. Upgrades
-preserve project-owned workflows and include findings in the update PR. For tests, use a
-project-owned workflow and pass its report artifact to the [reusable gate](formal.md). The generated
-updater checks weekly or on manual dispatch. It previews a verified release on a read-only checkout
-and proposes a scoped PR from a separate job when `SPECIFY_UPGRADE_TOKEN` is configured with
-contents, workflows and pull request write access. Without that secret it leaves a summary. Review
-and merge upgrades normally.
+`init --ci` adds starter GitHub workflows, the default when the origin is on GitHub. Remove the
+first `# Managed by Specify.` header before customizing the starter gate in place. Doctor still
+flags stale pins for manual review. Upgrades preserve project-owned workflows and include findings
+in the update PR. For tests, use a project-owned workflow and pass its report artifact to the
+[reusable gate](formal.md). The generated updater checks weekly or on manual dispatch. It previews a
+verified release on a read-only checkout and proposes a scoped PR from a separate job when
+`SPECIFY_UPGRADE_TOKEN` is configured with contents, workflows and pull request write access.
+Without that secret it leaves a summary. Review and merge upgrades normally.
 
 When changing Specify, update the command and backend metadata, guide and fixture expectations
 together. Regenerate [the reference](commands.md) with `node scripts/commands.mjs --write`. Run

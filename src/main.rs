@@ -171,12 +171,33 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
         "discover" if o.get("requirement").is_some() => {
             Err("--requirement needs --observations for discovery".into())
         }
-        "doctor" | "upgrade" => install::run(name, root, o, crate::architecture::inventory(root)?),
+        "doctor" | "upgrade" => install::run(name, root, o, setup_inputs(root)?),
         "design" | "conform" | "refine" | "mutate" => actions::run(name, root, o),
         "gate" | "verify" | "formal check" | "lock" | "receipt" | "trace export" => {
             checks::run(if name == "verify" { "gate" } else { name }, root, o)
         }
         _ => workflow::reports::run(name, root, o),
+    }
+}
+/// Setup reads verification state through the CLI so the two stay independent.
+pub(crate) fn setup_inputs(root: &Path) -> Result<install::Inputs, String> {
+    // The gate reports malformed specs. Setup reads the tools of whatever parses.
+    let linked = spec::linked_tools(root).unwrap_or_default();
+    Ok(install::Inputs::new(architecture::inventory(root)?, linked))
+}
+/// Put tools from `formal/install-tools.sh` first on PATH so checks find them.
+fn local_tools(root: &Path) {
+    let bin = root.join(common::TOOLS_BIN);
+    if !bin.is_dir() {
+        return;
+    }
+    let path = env::var_os("PATH").unwrap_or_default();
+    if env::split_paths(&path).any(|p| p == bin) {
+        return;
+    }
+    if let Ok(joined) = env::join_paths(std::iter::once(bin).chain(env::split_paths(&path))) {
+        // SAFETY: called once from the main thread before any other thread starts.
+        unsafe { env::set_var("PATH", joined) }
     }
 }
 fn cli(args: &[String]) -> Result<(String, i32), String> {
@@ -195,6 +216,7 @@ fn cli(args: &[String]) -> Result<(String, i32), String> {
     let (name, o, topic) = parse(args)?;
     let root = std::path::absolute(o["root"].as_str().unwrap_or(".")).map_err(|e| e.to_string())?;
     let root = root.canonicalize().unwrap_or(root);
+    local_tools(&root);
     let (data, code) = execute(&name, &root, &o, topic.as_deref())?;
     Ok((
         if o["quiet"] == true || data.is_null() {
