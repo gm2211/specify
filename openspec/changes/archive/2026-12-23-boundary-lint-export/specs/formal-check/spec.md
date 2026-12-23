@@ -12,8 +12,7 @@ inside a crate. Specify does not run the linter.
 - **WHEN** `.ael` lets the API reach the database only through the store
 - **THEN** the exported rules reject an API import of the database and allow the store's
 
-- Formal: none (configuration rendering from an external tool's report, covered by native tests and
-  a demo run against each linter)
+- Formal: none (rendering of an external tool's report, covered by native tests)
 - Implementation: src/architecture/lint.rs
 - Implementation: src/checks.rs
 - Implementation: src/main.rs

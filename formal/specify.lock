@@ -120,9 +120,12 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:0a1a63709651af2a"
+          "definition": "tree:680d971f708f270c"
         }
       ]
+    },
+    "formal-check/Boundary lint export": {
+      "waived": "rendering of an external tool's report, covered by native tests"
     },
     "formal-check/Caller-owned tools": {
       "waived": "input/output behavior, covered by unit tests"
@@ -349,6 +352,9 @@
     },
     "product-direction/Architecture by default": {
       "waived": "the adoption policy is tested through the project gate"
+    },
+    "product-direction/Boundaries in native linters": {
+      "waived": "product decision"
     },
     "product-direction/Check production behavior": {
       "waived": "product decision"
@@ -990,6 +996,25 @@
       "bindings": [
         "Decision .ael/system.k",
         "Implementation src/checks/adapters.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "formal-check/Boundary lint export": {
+      "intent": "861a932df6bfb5df",
+      "tests": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/architecture/lint.rs",
+        "Implementation src/checks.rs",
+        "Implementation src/main.rs",
+        "Test-source src/architecture/lint.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1766,6 +1791,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Boundaries in native linters": {
+      "intent": "1af6baa8b4931c18",
+      "tests": [
+        "architecture::lint::tests::boundary_lint_export",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Check production behavior": {
       "intent": "ac34c4fc58efa62f",
       "tests": [
@@ -1886,7 +1924,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock d41302eb76c8e167bd9b336e723b1514d86a15b457d47904d71fe5297ba2dc74",
+        "Dependency Cargo.lock 51247b068c6e1cfd45b48d69693c4b0763ee89d77bd9afc8b6baca2f2abf2eca",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
