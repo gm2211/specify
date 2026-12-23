@@ -1,6 +1,6 @@
 {
-  "base": "db5db2fb34e1ccafa280478840402b60bc319e77",
-  "digest": "5544c90dac5d2892ee3945e7c834c4e6ab8a62cd032ca0c7b642d2ae4676609a",
+  "base": "d8e2228f5460d391951f49d746a5c896008ba1b6",
+  "digest": "c6780acc4380c78fb5f0cbc47bc1224282b022d4dd49345ff78d5b41ef2b7b0d",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.14, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.15. Base selection for change review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -32,18 +32,38 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version changes to 0.13.14. The tarball regression covers naming and contents.",
+      "reason": "Only the package version changes to 0.13.15. The tarball regression covers naming and contents.",
       "test": "ci-workflow/Release tarballs"
     },
     {
-      "path": "eslint.config.mjs",
-      "requirement": "ci-workflow/Local and CI checks agree",
+      "path": "src/architecture.rs",
+      "requirement": "formal-check/Project architecture coverage",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["ci-workflow/Local and CI checks agree"],
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
       "decision": "unaffected",
-      "reason": "ESLint runs inside npm run lint, which both the local check and CI already call, so local and CI checks still run the same commands.",
-      "test": "ci-workflow/Local and CI checks agree"
+      "reason": "Only a submodule declaration for the boundary export is added. Ownership inspection and contract coverage are unchanged.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/architecture/lint.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "new",
+      "reason": "New module that renders ESLint zones, depguard rules and import-linter contracts from ael map, writes marker regions and reports stale exports.",
+      "test": "architecture::lint::tests::boundary_lint_export"
     },
     {
       "path": "src/checks.rs",
@@ -52,8 +72,22 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "The gate only adds linter problems after the review enforcement step. Change review results are computed as before.",
+      "reason": "The gate adds one more policy problem source. Change review enforcement runs before it and is unchanged.",
       "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "new",
+      "reason": "The gate reports architecture.lintExports entries whose files no longer match .ael, through the same problem macro as other architecture gaps.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
     },
     {
       "path": "src/checks.rs",
@@ -62,7 +96,7 @@
       "deleted": false,
       "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
       "decision": "unaffected",
-      "reason": "Linter problems join the policy findings list. Check outcomes and expectations are not touched.",
+      "reason": "Outcome classification of check results is untouched. The new call adds only policy problems.",
       "test": "formal-check/Expected outcomes"
     },
     {
@@ -75,7 +109,7 @@
         "tests::parser_fences_bindings_and_invalid_links"
       ],
       "decision": "unaffected",
-      "reason": "No directive parsing changes. The gate only reads the linters config section.",
+      "reason": "Link parsing is untouched. The export reads formal/specify.json, not requirement links.",
       "test": "formal-check/OpenSpec change overlay"
     },
     {
@@ -91,7 +125,7 @@
         "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "Architecture gaps and the AEL check run before the new linter step and keep their messages.",
+      "reason": "The architecture assessment, ownership and negative control run as before. Lint exports are checked after them and only add problems.",
       "test": "actions::tests::architecture_migration"
     },
     {
@@ -105,7 +139,7 @@
         "formal-check/Verus process exit"
       ],
       "decision": "unaffected",
-      "reason": "The JSON report gains a linters field that is null when not configured. Exit status still follows failures.",
+      "reason": "Exit status still follows failures and warnings. A stale export lands in those lists like any policy problem.",
       "test": "formal-check/Report and exit status"
     },
     {
@@ -115,7 +149,7 @@
       "deleted": false,
       "selectors": ["gate_checks_active_change"],
       "decision": "unaffected",
-      "reason": "Change overlays are scanned as before. Linter requirements read only the project config and inventory.",
+      "reason": "Active change overlays are untouched by the boundary export.",
       "test": "gate_checks_active_change"
     },
     {
@@ -125,7 +159,7 @@
       "deleted": false,
       "selectors": ["waiver_evidence"],
       "decision": "unaffected",
-      "reason": "Coverage findings are untouched. Linter problems are separate policy messages.",
+      "reason": "Coverage policy and waivers are untouched. Export problems are not waivable through coverage waivers.",
       "test": "waiver_evidence"
     },
     {
@@ -138,31 +172,167 @@
         "strict gate: closes on policy findings"
       ],
       "decision": "unaffected",
-      "reason": "Linter problems use the existing problem macro, so strict and incremental fail and warn only warns, matching other policy findings.",
+      "reason": "Export problems go through the existing problem macro, so strict and incremental fail and warn reports them.",
       "test": "Policy strictness puts invalid Verify links"
     },
     {
       "path": "src/checks.rs",
       "requirement": "gate/Required linters",
-      "state": "new",
+      "state": "unchanged",
       "deleted": false,
       "selectors": ["checks::tests::linters_required_in_gate"],
-      "decision": "new",
-      "reason": "The gate closes for a language without an enforced linter when linters.required is set, and accepts only waivers the base already carries.",
+      "decision": "unaffected",
+      "reason": "The required-linters check runs unchanged right after the export check.",
       "test": "checks::tests::linters_required_in_gate"
     },
     {
-      "path": "src/common.rs",
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "The new command entry carries description, examples and parameters that the guide test validates against the parser.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Proactive assessment content is untouched. Only a new command entry is added.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "The feedback command entry is untouched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The start and review command entries are untouched.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "The shadow command entry is untouched.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Greenfield",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Greenfield"],
+      "decision": "unaffected",
+      "reason": "Greenfield setup dispatch is untouched. Only a boundaries arm is added.",
+      "test": "adoption/Greenfield"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "The new dispatch arm matches the new command entry, which the guide test checks.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "Feedback dispatch is untouched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-audit/Advisory handoff",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-audit/Advisory handoff"],
+      "decision": "unaffected",
+      "reason": "Audit dispatch is untouched.",
+      "test": "agent-audit/Advisory handoff"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
+      "decision": "unaffected",
+      "reason": "Guide and walkthrough dispatch are untouched.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
+      "decision": "unaffected",
+      "reason": "Discover dispatch is untouched.",
+      "test": "agent-workflow/Inspect a project before adoption"
+    },
+    {
+      "path": "src/main.rs",
       "requirement": "change-review/Account for changed behavior",
       "state": "unchanged",
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Config parsing only accepts a validated linters key. changeReview handling is unchanged.",
+      "reason": "Start and review dispatch are untouched.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
-      "path": "src/common.rs",
+      "path": "src/main.rs",
+      "requirement": "feature-design/Design iterations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "feature-design/Design iterations preserve history and evidence through acceptance"
+      ],
+      "decision": "unaffected",
+      "reason": "Design dispatch is untouched.",
+      "test": "feature-design/Design iterations preserve history and evidence through acceptance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "new",
+      "reason": "Routes specify boundaries to the export module with the shared option parser.",
+      "test": "architecture::lint::tests::boundary_lint_export"
+    },
+    {
+      "path": "src/main.rs",
       "requirement": "formal-check/Project architecture coverage",
       "state": "unchanged",
       "deleted": false,
@@ -174,74 +344,135 @@
         "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "The architecture section is validated exactly as before. The linters key is validated separately.",
+      "reason": "Assessment and gate dispatch are untouched.",
       "test": "actions::tests::architecture_migration"
     },
     {
-      "path": "src/common.rs",
-      "requirement": "gate/Policy strictness",
+      "path": "src/main.rs",
+      "requirement": "formal-check/Report and exit status",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "Policy strictness puts invalid Verify links",
-        "strict gate: closes on policy findings"
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
       ],
       "decision": "unaffected",
-      "reason": "Policy values and their validation are unchanged. Only a new optional key is accepted.",
-      "test": "Policy strictness puts invalid Verify links"
+      "reason": "Output formatting is shared. The boundaries command returns its exit code through the same path.",
+      "test": "formal-check/Report and exit status"
     },
     {
-      "path": "src/common.rs",
-      "requirement": "gate/Required linters",
-      "state": "new",
-      "deleted": false,
-      "selectors": ["checks::tests::linters_required_in_gate"],
-      "decision": "new",
-      "reason": "formal/specify.json accepts linters.required and waivers with language, reason and reviewedBy, and rejects anything else.",
-      "test": "checks::tests::linters_required_in_gate"
-    },
-    {
-      "path": "src/workflow.rs",
-      "requirement": "adoption/Proactive assessment",
+      "path": "src/main.rs",
+      "requirement": "gate/Hook mode",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["workflow::tests::proactive_assessment"],
+      "selectors": ["gate_hook_exit_contract"],
       "decision": "unaffected",
-      "reason": "workflow.rs only re-exports the linter gate helpers. Assessment composition is unchanged.",
-      "test": "workflow::tests::proactive_assessment"
+      "reason": "Hook mode dispatch is untouched.",
+      "test": "gate_hook_exit_contract"
     },
     {
-      "path": "src/workflow.rs",
+      "path": "src/main.rs",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "Shadow dispatch is untouched.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Traceability report",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_reports_counterexample"],
+      "decision": "unaffected",
+      "reason": "Gate report dispatch is untouched.",
+      "test": "gate_reports_counterexample"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Impact dispatch is untouched.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Fresh native evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate checks bound evidence", "gate/Evidence receipt"],
+      "decision": "unaffected",
+      "reason": "Receipt and evidence dispatch are untouched.",
+      "test": "gate checks bound evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "init/Set up OpenSpec",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::openspec_setup_preserves_existing_project",
+        "actions::tests::setup_failure_does_not_apply_installation"
+      ],
+      "decision": "unaffected",
+      "reason": "Init dispatch is untouched.",
+      "test": "actions::tests::openspec_setup_preserves_existing_project"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "mutation/Caller mutation evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["mutation/Caller mutation evidence"],
+      "decision": "unaffected",
+      "reason": "Mutate dispatch is untouched.",
+      "test": "mutation/Caller mutation evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "observations/Observed conformance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["observations/Observed conformance"],
+      "decision": "unaffected",
+      "reason": "Conform dispatch is untouched.",
+      "test": "observations/Observed conformance"
+    },
+    {
+      "path": "src/main.rs",
       "requirement": "product-direction/Native Rust implementation",
       "state": "unchanged",
       "deleted": false,
       "selectors": ["formal-check/Verus process exit", "gate_hook_exit_contract"],
       "decision": "unaffected",
-      "reason": "The re-export adds no command, option or exit status, so existing CLI contracts hold.",
+      "reason": "The CLI stays native Rust. The new command keeps the shared output formats and exit statuses.",
       "test": "formal-check/Verus process exit"
     },
     {
-      "path": "src/workflow/linters.rs",
-      "requirement": "adoption/Linter setup per language",
+      "path": "src/main.rs",
+      "requirement": "refinement/Evidence identity",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "workflow::tests::assessment_ranks_missing_linters",
-        "workflow::tests::linter_setup_per_language"
-      ],
+      "selectors": ["refinement/Evidence identity"],
       "decision": "unaffected",
-      "reason": "Detection and gap messages are unchanged. The new functions only reuse them for the gate and config validation.",
-      "test": "workflow::tests::assessment_ranks_missing_linters"
+      "reason": "Refine dispatch is untouched.",
+      "test": "refinement/Evidence identity"
     },
     {
-      "path": "src/workflow/linters.rs",
-      "requirement": "gate/Required linters",
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Boundaries in native linters",
       "state": "new",
-      "deleted": false,
-      "selectors": ["checks::tests::linters_required_in_gate"],
+      "contractOnly": true,
+      "selectors": ["architecture::lint::tests::boundary_lint_export"],
       "decision": "new",
-      "reason": "Required linters compare each unenforced language with base-approved waivers and report a setup step or an unapproved waiver.",
-      "test": "checks::tests::linters_required_in_gate"
+      "reason": "Records Giulio's request to bring per-project boundary lint rules into Specify, with .ael as their single source.",
+      "test": "architecture::lint::tests::boundary_lint_export"
     }
   ]
 }
