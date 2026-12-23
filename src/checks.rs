@@ -519,6 +519,9 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             }
         }
     }
+    for p in crate::architecture::lint::stale(root, &cfg, bin, ms) {
+        problem!(p);
+    }
     let (linters, lint_problems) = workflow::required_linters(root, &cfg, base);
     for p in lint_problems {
         problem!(p);
