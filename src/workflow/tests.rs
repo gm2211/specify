@@ -519,3 +519,32 @@ fn assessment_ranks_missing_linters() {
     assert_eq!(v["linters"][0]["status"], "enforced");
     assert_ne!(v["opportunities"][0]["target"], "Rust linter");
 }
+#[test]
+fn project_rules_per_language() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/lib.rs", "pub fn f() -> u8 { 1 }\n");
+    put(root, "src/app.go", "package main\nfunc main() {}\n");
+    put(root, "src/gen.zig", "pub fn main() void {}\n");
+    let rows = inventory(root)["linters"].clone();
+    let rule = |lang: &str| {
+        s(&arr(&rows).iter().find(|r| r["language"] == lang).unwrap()["rules"]).to_owned()
+    };
+    assert!(rule("Rust").contains("disallowed-methods"));
+    assert!(rule("Rust").contains("Dylint"));
+    assert!(rule("Go").contains("go/analysis"));
+    assert!(rule("Zig").contains("ast-grep"));
+    let text = result(root, "assess", json!({"format":"text"}));
+    assert!(
+        s(&text).contains("Project rules: encode structural properties as AST lint rules. Go with"),
+        "{text}"
+    );
+    // Agents get the same guidance from the installed instructions, the skill and the guide.
+    let agents = include_str!("../actions/agents.md.in");
+    let skill = include_str!("../../skills/specify-sdd/SKILL.md");
+    let guide = crate::guide::topic("implement").unwrap().to_string();
+    for text in [agents, skill, guide.as_str()] {
+        assert!(text.contains("AST"), "{text}");
+        assert!(text.contains("boundaries"), "{text}");
+    }
+}

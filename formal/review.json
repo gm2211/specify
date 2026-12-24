@@ -1,6 +1,6 @@
 {
-  "base": "804d6ba0f87af08e412bbfda59d74bb35386d5de",
-  "digest": "374bb1dc087964ccfd2c7123bbffecfdd998f7aca069163901b7dbddc15bff74",
+  "base": "16828e03f2fe5ddf281e01693af787ebc9089366",
+  "digest": "47785f6a21978138376c1936d3b704b4a07cbda0731e3e19397d4b10bdda13cc",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.17, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.18, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -23,7 +23,7 @@
       ],
       "decision": "unaffected",
       "reason": "The pin bump leaves the preview job and its inputs alone. The preview regression still renders the managed section.",
-      "test": "ci-workflow/Pull request spec preview"
+      "test": "ci-workflow/Local pull request description"
     },
     {
       "path": "Cargo.toml",
@@ -32,7 +32,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version changes to 0.13.17. The tarball regression covers naming and contents.",
+      "reason": "Only the package version moves to 0.13.18. Tarball naming and contents follow the version as before.",
       "test": "ci-workflow/Release tarballs"
     },
     {
@@ -45,8 +45,84 @@
         "actions::tests::tool_installer_rejects_tampered_downloads"
       ],
       "decision": "unaffected",
-      "reason": "Upgrade rewrote only the comment naming the workflow release as 0.13.17. The tool pins still match CI, as the pin regression checks.",
+      "reason": "Upgrade rewrote only the comment naming the workflow tag. The pins and checksums are unchanged, which the pin test compares against CI.",
       "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The skill gains a paragraph on AST lint rules in the linter step. Planning and audit steps are unchanged.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The pr-spec step of the skill is unchanged. Only the linter step gains project rule guidance.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "A new paragraph follows the linter paragraph. The assessment instructions are unchanged and the assessment regression still passes.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Project rules per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "new",
+      "reason": "Adds the agent guidance on encoding structural project properties as tested AST-based lint rules, checked by the regression.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The start and review paragraphs are unchanged. Only a lint rule paragraph is inserted earlier.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The pr-spec paragraph is unchanged.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "The template still renders between the same managed markers, and upgrade refreshed this repository's AGENTS.md region.",
+      "test": "init/Managed agent instructions"
     },
     {
       "path": "src/commands.json",
@@ -55,7 +131,7 @@
       "deleted": false,
       "selectors": ["the guide rejects stale options, commands and topics"],
       "decision": "unaffected",
-      "reason": "Two --decisions descriptions now mention folders, and the guide test still rejects stale options and topics.",
+      "reason": "The new implement step names only existing commands, and the guide check still rejects stale commands and topics.",
       "test": "the guide rejects stale options, commands and topics"
     },
     {
@@ -65,8 +141,18 @@
       "deleted": false,
       "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
-      "reason": "Assessment metadata is untouched by the reworded review option. The assessment regression passes.",
+      "reason": "The assess command metadata is unchanged. Only an implement topic step is added.",
       "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "new",
+      "reason": "Adds the implement guide step on AST-based project rules, which the regression reads through guide::topic.",
+      "test": "workflow::tests::project_rules_per_language"
     },
     {
       "path": "src/commands.json",
@@ -75,7 +161,7 @@
       "deleted": false,
       "selectors": ["feedback_issue"],
       "decision": "unaffected",
-      "reason": "The feedback command entry is unchanged. Its issue regression passes.",
+      "reason": "The feedback command and its guide step are unchanged.",
       "test": "feedback_issue"
     },
     {
@@ -85,7 +171,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "Start and audit keep their options and wording. History planning still passes.",
+      "reason": "The review step in the implement topic is unchanged apart from its number.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -95,91 +181,84 @@
       "deleted": false,
       "selectors": ["shadow pilot replays frozen observations"],
       "decision": "unaffected",
-      "reason": "Shadow replay options are unchanged by the gate option wording. The pilot replay passes.",
+      "reason": "The shadow command metadata is unchanged.",
       "test": "shadow pilot replays frozen observations"
     },
     {
-      "path": "src/common.rs",
-      "requirement": "change-review/Account for changed behavior",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
-      "decision": "refactor",
-      "reason": "The changeReview key is parsed as before and a project without reviewRecords still reads formal/review.json, which the reconcile regression exercises.",
-      "test": "review::tests::reconcile_changes"
-    },
-    {
-      "path": "src/common.rs",
-      "requirement": "formal-check/Project architecture coverage",
+      "path": "src/workflow/assessment.rs",
+      "requirement": "adoption/Linter setup per language",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "actions::tests::architecture_migration",
-        "architecture::contract_coverage",
-        "checks::tests::architecture_control_must_fail_at_injected_import",
-        "checks::tests::architecture_without_links",
-        "workflow::tests::architecture_debt"
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
       ],
       "decision": "unaffected",
-      "reason": "The architecture key is still copied through unchanged beside the new reviewRecords arm. The no-links architecture regression passes.",
-      "test": "checks::tests::architecture_without_links"
+      "reason": "The Linters line is unchanged. A Project rules line follows it, and the linter regressions still pass.",
+      "test": "workflow::tests::assessment_ranks_missing_linters"
     },
     {
-      "path": "src/common.rs",
-      "requirement": "gate/Policy strictness",
+      "path": "src/workflow/assessment.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Only one text line is added after Linters. Opportunities and their ranking are unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/assessment.rs",
+      "requirement": "adoption/Project rules per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "new",
+      "reason": "Renders the Project rules line from each linter row, asserted by the regression.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Linter setup per language",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "Policy strictness puts invalid Verify links",
-        "strict gate: closes on policy findings"
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
       ],
       "decision": "unaffected",
-      "reason": "Policy parsing and its allowed values are untouched by the added configuration key. The strict gate still closes on findings.",
-      "test": "strict gate: closes on policy findings"
+      "reason": "Status, evidence and setup are computed as before. Rows only gain a rules field.",
+      "test": "workflow::tests::assessment_ranks_missing_linters"
     },
     {
-      "path": "src/common.rs",
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Project rules per language",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "new",
+      "reason": "Each language rule and the fallback carry the AST rule mechanism, reported as rules and checked by the regression.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/workflow/linters.rs",
       "requirement": "gate/Required linters",
       "state": "unchanged",
       "deleted": false,
       "selectors": ["checks::tests::linters_required_in_gate"],
       "decision": "unaffected",
-      "reason": "Linter configuration validation is unchanged next to the new key. The required-linter gate regression passes.",
+      "reason": "The required check reads status and waivers only. The new rules field does not change gate problems.",
       "test": "checks::tests::linters_required_in_gate"
     },
     {
-      "path": "src/review.rs",
-      "requirement": "change-review/Account for changed behavior",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
-      "decision": "refactor",
-      "reason": "A single committed record is loaded and validated exactly as before. Only the lookup now receives the digest, and stale or unsupported decisions are still rejected.",
-      "test": "ci-workflow/Base ref and test reports"
-    },
-    {
-      "path": "src/review.rs",
-      "requirement": "change-review/Review as factory evidence",
-      "state": "changed",
-      "deleted": false,
-      "selectors": [
-        "review::tests::a_folder_keeps_one_record_per_change",
-        "review::tests::reviewer_authors_a_record_outside_the_tree",
-        "review::tests::unrelated_merges_keep_a_review_fresh"
-      ],
-      "decision": "changed",
-      "reason": "A configured folder now holds one record per change. The matching digest selects the record, earlier ones approve nothing, and a reviewer record is saved under its digest.",
-      "test": "review::tests::a_folder_keeps_one_record_per_change"
-    },
-    {
       "path": "openspec/specs/product-direction/spec.md",
-      "requirement": "product-direction/Review records as history",
+      "requirement": "product-direction/Project properties as static checks",
       "state": "new",
       "contractOnly": true,
-      "selectors": ["review::tests::a_folder_keeps_one_record_per_change"],
+      "selectors": ["workflow::tests::project_rules_per_language"],
       "decision": "new",
-      "reason": "Records the decision to keep reviews in the repository. The folder test shows earlier records remaining beside a new one.",
-      "test": "review::tests::a_folder_keeps_one_record_per_change"
+      "reason": "Records Giulio's request for AST lint rule guidance, implemented by the guidance and inventory the regression checks.",
+      "test": "workflow::tests::project_rules_per_language"
     }
   ]
 }

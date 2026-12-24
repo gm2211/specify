@@ -86,27 +86,35 @@ Related commands include `specify assess`, `specify discover`, `specify investig
 4. Inspect current requirements with `specify design --area queue --details`. Use
    `specify guide --workflow design` to iterate on Markdown drafts, review the behavior diff and
    record the decision for the exact proposed revision.
-5. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
+5. When a requirement states a structural property, such as which modules may call the database,
+   which functions may read the clock or which code may panic, also encode it as an AST-based lint
+   rule. Run `specify assess` for the mechanism per language under Project rules. Prefer the
+   linter's own configuration, such as Clippy `disallowed-methods` or ESLint `no-restricted-syntax`,
+   then a custom rule (Dylint, a go/analysis analyzer, an ESLint plugin) or ast-grep and Semgrep.
+   Name the requirement in the rule message, add a failing and a passing fixture and run the rule
+   with the linter in CI and a hook. Keep the requirement's tests: Specify does not read lint
+   results. Generate import boundaries from `.ael` with `specify boundaries`.
+6. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
    under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked
    decision reaches users.
-6. Add a native regression that fails on the old path. Use a stable report name and add
+7. Add a native regression that fails on the old path. Use a stable report name and add
    `- Verify: test rejects duplicate delivery` under the requirement. Run the project’s own test
    command.
-7. For a newly discovered rule, save the output of `specify guide --format json --fields template`
+8. For a newly discovered rule, save the output of `specify guide --format json --fields template`
    as `finding.json`. Replace the example with the original revision, reproduction, control case and
    expected and observed results. Preview `specify capture --input finding.json`. Review the draft
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
-8. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
+9. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
    specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling
    waiver still requires a named passing test. Keep each link on its own list item. Use
    project-relative paths.
-9. Prefer contracts on the actual implementation. For a model, document the state and action mapping
-   and replay traces through the production API. Test propagation of the result through callers,
-   including a deliberately wrong return value.
-10. Implement the smallest change, rerun the regression and inspect the final diff for untracked
+10. Prefer contracts on the actual implementation. For a model, document the state and action
+    mapping and replay traces through the production API. Test propagation of the result through
+    callers, including a deliberately wrong return value.
+11. Implement the smallest change, rerun the regression and inspect the final diff for untracked
     behavior changes. Update the lock after reviewing link and property changes.
-11. Reconcile each production change with specify review --base origin/main before the full gate.
+12. Reconcile each production change with specify review --base origin/main before the full gate.
     Use audit --last 100 for historical trends.
 
 Related commands include `specify design`, `specify impact`, `specify capture`,

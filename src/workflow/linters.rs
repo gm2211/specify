@@ -1,5 +1,6 @@
 //! Linter setup per language. Specify does not run linters or read their output: agents read the
-//! output. This module only finds production languages whose linter is missing or never run.
+//! output. This module only finds production languages whose linter is missing or never run, and
+//! names how each language encodes a project property as an AST-based rule.
 use super::*;
 
 struct Rule {
@@ -11,6 +12,8 @@ struct Rule {
     /// Text that marks the linter running in CI, a hook or a script they call.
     runs: &'static str,
     setup: &'static str,
+    /// How to encode a project property as an AST-based rule in this language.
+    rules: &'static str,
 }
 const RULES: &[Rule] = &[
     Rule {
@@ -35,6 +38,7 @@ const RULES: &[Rule] = &[
         declared: r#""eslintConfig"|"eslint"\s*:|"@biomejs/biome"\s*:|"oxlint"\s*:|"lint"\s*:\s*\{"#,
         runs: r"\b(?:eslint|oxlint|biome\s+(?:check|lint|ci)|deno\s+lint)\b",
         setup: "Run `npm init @eslint/config@latest`, then `npx eslint .`.",
+        rules: "ESLint `no-restricted-syntax` selectors or a local plugin rule tested with RuleTester",
     },
     Rule {
         languages: &["Python"],
@@ -49,6 +53,7 @@ const RULES: &[Rule] = &[
         declared: r"\[tool\.(?:ruff|pylint|flake8)|\[flake8\]|\[pylint",
         runs: r"\b(?:ruff|pylint|flake8)\b",
         setup: "Add `[tool.ruff]` to pyproject.toml and run `ruff check`.",
+        rules: "Ruff `flake8-tidy-imports.banned-api`, or a Pylint or Flake8 plugin with fixture tests",
     },
     Rule {
         languages: &["Rust"],
@@ -57,6 +62,7 @@ const RULES: &[Rule] = &[
         declared: r"\[(?:workspace\.)?lints\.clippy\]",
         runs: r"\bclippy\b",
         setup: "Run `cargo clippy --all-targets -- -D warnings`.",
+        rules: "Clippy `disallowed-methods` and `disallowed-types` in clippy.toml, or a Dylint library",
     },
     Rule {
         languages: &["Go"],
@@ -71,6 +77,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\b(?:golangci-lint|staticcheck|go\s+vet)\b",
         setup: "Add `.golangci.yml` and run `golangci-lint run`.",
+        rules: "a go/analysis analyzer loaded as a golangci-lint module plugin, or ruleguard through gocritic",
     },
     Rule {
         languages: &["Java", "Groovy"],
@@ -84,6 +91,7 @@ const RULES: &[Rule] = &[
         declared: r"(?i)checkstyle|\bpmd\b|spotbugs|errorprone|error_prone",
         runs: r"(?i)\b(?:checkstyle\w*|pmd\w*|spotbugs\w*)\b",
         setup: "Add the Checkstyle or PMD plugin to Gradle or Maven and run it in `check`.",
+        rules: "an Error Prone BugPattern, a PMD XPath rule or ArchUnit tests",
     },
     Rule {
         languages: &["Kotlin"],
@@ -92,6 +100,7 @@ const RULES: &[Rule] = &[
         declared: r"(?i)detekt|ktlint",
         runs: r"(?i)\b(?:detekt\w*|ktlint\w*)\b",
         setup: "Add the detekt Gradle plugin and run `./gradlew detekt`.",
+        rules: "a detekt custom rule or Konsist tests",
     },
     Rule {
         languages: &["Scala"],
@@ -100,6 +109,7 @@ const RULES: &[Rule] = &[
         declared: r"(?i)scalafix|wartremover",
         runs: r"(?i)\bscalafix\w*\b",
         setup: "Add sbt-scalafix with `.scalafix.conf` and run `sbt scalafixAll --check`.",
+        rules: "a Scalafix rule",
     },
     Rule {
         languages: &["C#", "F#", "Visual Basic"],
@@ -109,6 +119,7 @@ const RULES: &[Rule] = &[
         runs: r"\bdotnet\s+format\b|-warnaserror|TreatWarningsAsErrors",
         setup: "Set `<AnalysisLevel>latest-recommended</AnalysisLevel>` and \
                 `<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>` in Directory.Build.props.",
+        rules: "a Roslyn analyzer, or BannedApiAnalyzers with BannedSymbols.txt",
     },
     Rule {
         languages: &["Swift"],
@@ -117,6 +128,7 @@ const RULES: &[Rule] = &[
         declared: r"SwiftLint",
         runs: r"(?i)\bswiftlint\b",
         setup: "Add `.swiftlint.yml` and run `swiftlint --strict`.",
+        rules: "a SwiftLint rule built on SwiftSyntax (regex `custom_rules` miss structure)",
     },
     Rule {
         languages: &["Ruby"],
@@ -125,6 +137,7 @@ const RULES: &[Rule] = &[
         declared: r#"(?i)gem\s+["'](?:rubocop|standard)"#,
         runs: r"\b(?:rubocop|standardrb)\b",
         setup: "Add `rubocop` to the Gemfile with `.rubocop.yml` and run `bundle exec rubocop`.",
+        rules: "a RuboCop cop using NodePattern",
     },
     Rule {
         languages: &["PHP"],
@@ -142,6 +155,7 @@ const RULES: &[Rule] = &[
         declared: r#""(?:phpstan/phpstan|vimeo/psalm|squizlabs/php_codesniffer)""#,
         runs: r"\b(?:phpstan|psalm|phpcs)\b",
         setup: "Add `phpstan/phpstan` with `phpstan.neon` and run `vendor/bin/phpstan analyse`.",
+        rules: "a PHPStan rule",
     },
     Rule {
         languages: &["C", "C++", "Objective-C", "Objective-C++"],
@@ -150,6 +164,7 @@ const RULES: &[Rule] = &[
         declared: r"CMAKE_CXX_CLANG_TIDY|CMAKE_C_CLANG_TIDY",
         runs: r"\b(?:clang-tidy|run-clang-tidy|cppcheck)\b",
         setup: "Add `.clang-tidy` and run `run-clang-tidy -p build`.",
+        rules: "a clang-tidy check or a clang-query matcher",
     },
     Rule {
         languages: &["Shell"],
@@ -158,6 +173,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"(?i)\bshellcheck\b",
         setup: "Run `shellcheck` on every script.",
+        rules: "ast-grep or Semgrep rules",
     },
     Rule {
         languages: &["Elixir"],
@@ -166,6 +182,7 @@ const RULES: &[Rule] = &[
         declared: r":credo\b",
         runs: r"\bcredo\b",
         setup: "Add `{:credo, only: [:dev, :test]}` to mix.exs and run `mix credo --strict`.",
+        rules: "a Credo check",
     },
     Rule {
         languages: &["Dart"],
@@ -174,6 +191,7 @@ const RULES: &[Rule] = &[
         declared: r"\b(?:flutter_)?lints\s*:",
         runs: r"\b(?:dart|flutter)\s+analyze\b",
         setup: "Add `analysis_options.yaml` and run `dart analyze --fatal-infos`.",
+        rules: "a custom_lint rule",
     },
     Rule {
         languages: &["Haskell"],
@@ -182,6 +200,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\bhlint\b",
         setup: "Run `hlint .`.",
+        rules: "HLint hints in .hlint.yaml",
     },
     Rule {
         languages: &["Lua"],
@@ -190,6 +209,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\b(?:luacheck|selene)\b",
         setup: "Add `.luacheckrc` and run `luacheck .`.",
+        rules: "ast-grep or Semgrep rules",
     },
     Rule {
         languages: &["SQL"],
@@ -198,6 +218,7 @@ const RULES: &[Rule] = &[
         declared: r"\[tool\.sqlfluff",
         runs: r"\bsqlfluff\b",
         setup: "Add `.sqlfluff` with a dialect and run `sqlfluff lint`.",
+        rules: "a SQLFluff plugin rule",
     },
     Rule {
         languages: &["Solidity"],
@@ -206,6 +227,7 @@ const RULES: &[Rule] = &[
         declared: r#""solhint"\s*:"#,
         runs: r"\b(?:solhint|slither)\b",
         setup: "Add `.solhint.json` and run `npx solhint 'contracts/**/*.sol'`.",
+        rules: "a Slither detector",
     },
     Rule {
         languages: &["Perl"],
@@ -214,6 +236,7 @@ const RULES: &[Rule] = &[
         declared: r"Perl::Critic",
         runs: r"\bperlcritic\b",
         setup: "Add `.perlcriticrc` and run `perlcritic .`.",
+        rules: "a Perl::Critic policy",
     },
     Rule {
         languages: &["R"],
@@ -222,6 +245,7 @@ const RULES: &[Rule] = &[
         declared: r"\blintr\b",
         runs: r"\blintr\b",
         setup: "Add `.lintr` and run `Rscript -e 'lintr::lint_dir()'`.",
+        rules: "a lintr linter using XPath over the parse tree",
     },
     Rule {
         languages: &["PowerShell"],
@@ -230,6 +254,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\bInvoke-ScriptAnalyzer\b",
         setup: "Run `Invoke-ScriptAnalyzer -Recurse -Path .`.",
+        rules: "a PSScriptAnalyzer custom rule",
     },
     Rule {
         languages: &["Clojure"],
@@ -238,6 +263,7 @@ const RULES: &[Rule] = &[
         declared: r"clj-kondo",
         runs: r"\bclj-kondo\b",
         setup: "Run `clj-kondo --lint src`.",
+        rules: "clj-kondo hooks or `:discouraged-var`",
     },
     Rule {
         languages: &["Erlang"],
@@ -246,6 +272,7 @@ const RULES: &[Rule] = &[
         declared: r"rebar3_lint|elvis",
         runs: r"\b(?:elvis|rebar3\s+lint)\b",
         setup: "Add `rebar3_lint` with `elvis.config` and run `rebar3 lint`.",
+        rules: "an Elvis rule",
     },
     Rule {
         languages: &["Elm"],
@@ -254,6 +281,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\belm-review\b",
         setup: "Run `npx elm-review init`, then `npx elm-review`.",
+        rules: "an elm-review rule",
     },
     Rule {
         languages: &["Nix"],
@@ -262,6 +290,7 @@ const RULES: &[Rule] = &[
         declared: r"$^",
         runs: r"\b(?:statix|deadnix)\b",
         setup: "Run `statix check` and `deadnix --fail`.",
+        rules: "ast-grep or Semgrep rules",
     },
 ];
 /// Any language without a dedicated rule.
@@ -272,6 +301,7 @@ const FALLBACK: Rule = Rule {
     declared: r"$^",
     runs: r"\bsemgrep\b",
     setup: "Run `semgrep scan --config auto --error` or adopt the language's standard linter.",
+    rules: "ast-grep or Semgrep rules",
 };
 const HOOKS: &[&str] = &[
     "lefthook.yml",
@@ -444,6 +474,7 @@ pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
             "status": status,
             "evidence": evidence,
             "setup": rule.setup,
+            "rules": rule.rules,
         }));
     }
     json!(rows)

@@ -173,6 +173,17 @@ pub(super) fn render(data: &Value) -> Value {
         .collect();
     if !lint.is_empty() {
         lines.push(format!("Linters: {}.", lint.join(", ")));
+        let rules: Vec<_> = arr(&data["linters"])
+            .iter()
+            .filter(|r| !s(&r["rules"]).is_empty())
+            .map(|r| format!("{} with {}", s(&r["language"]), s(&r["rules"])))
+            .collect();
+        if !rules.is_empty() {
+            lines.push(format!(
+                "Project rules: encode structural properties as AST lint rules. {}.",
+                rules.join("; ")
+            ));
+        }
     }
     if data["truncated"] == true {
         lines.push("Partial inventory. Narrow the search with specify discover --area.".into());
