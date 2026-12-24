@@ -1,6 +1,6 @@
 {
-  "base": "887a3414ebe5bdd267be1e9c00d0609e73562040",
-  "digest": "140e4f6dce1eddf0224baf001a4838d86d0762eb8183b5bff4bbc2571af30080",
+  "base": "804d6ba0f87af08e412bbfda59d74bb35386d5de",
+  "digest": "374bb1dc087964ccfd2c7123bbffecfdd998f7aca069163901b7dbddc15bff74",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.16, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.17, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -32,8 +32,21 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version changes to 0.13.16. The tarball regression covers naming and contents.",
+      "reason": "Only the package version changes to 0.13.17. The tarball regression covers naming and contents.",
       "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "Upgrade rewrote only the comment naming the workflow release as 0.13.17. The tool pins still match CI, as the pin regression checks.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
     },
     {
       "path": "src/commands.json",

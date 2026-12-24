@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.16/specify-0.13.16.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.17/specify-0.13.17.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -105,6 +105,11 @@ forbidden import too:
 ```sh
 specify boundaries --linter depguard --write .golangci.yml  # or eslint, import-linter
 ```
+
+Setup lists the verification tools the project needs (Quint, Lean, Verus, LemmaScript or AEL) and
+writes `formal/install-tools.sh`, which installs pinned, checksum-verified copies into
+`.specify/tools` without a package manager or sudo. In a GitHub repository `init` also adds the CI
+workflow, which installs the same tools when a local install is blocked.
 
 `specify assess` also lists each language with no linter, or one that CI and hooks never run, with a
 setup step. Agents read the linter's output. Specify does not run it.
@@ -200,7 +205,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.16
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.17
     with:
       policy: strict
       test-reports-artifact: test-reports

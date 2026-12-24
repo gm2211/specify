@@ -511,6 +511,25 @@ Source (2026-12-19), asked whether Specify should add code quality scoring
 - **WHEN** an agent assesses a repository whose languages have no enforced linter
 - **THEN** the assessment and agent instructions direct it to set one up and read its output
 
+### Requirement: Tools installed during onboarding
+
+Onboarding SHALL set up every verification tool the project needs instead of leaving it to the user.
+A blocked local install SHALL leave requirements and policies unchanged, with CI installing the
+tools.
+
+Source (2026-12-19), after an agent left AEL for the user to install because a local brew install
+was blocked
+
+> specify onbaording should have. done this
+
+- Formal: none (product decision)
+- Verify: test actions::tests::verification_tool_setup
+
+#### Scenario: Blocked local install
+
+- **WHEN** an agent cannot install a required tool on the user's machine
+- **THEN** the check stays required, CI installs the tool and the agent reports the blocked command
+
 ### Requirement: Boundaries in native linters
 
 Specify SHALL let a project enforce its architecture boundaries in its own linters, such as

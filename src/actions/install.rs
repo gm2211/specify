@@ -350,7 +350,124 @@ import ael.ref
     Ok(report)
 }
 
-fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) -> R<Plan<'a>> {
+fn github_origin(root: &Path) -> bool {
+    Command::new("git")
+        .current_dir(root)
+        .args(["config", "--get", "remote.origin.url"])
+        .output()
+        .is_ok_and(|o| {
+            o.status.success() && String::from_utf8_lossy(&o.stdout).contains("github.com")
+        })
+}
+/// Executables that each linked verification tool provides.
+fn executables(tool: &str) -> &'static [&'static str] {
+    match tool {
+        "quint" => &["quint"],
+        "lean" => &["lean", "lake"],
+        "verus" => &["verus"],
+        "lemmascript" => &["lsc", "dafny"],
+        "ael" => &["ael"],
+        _ => &[],
+    }
+}
+#[cfg(test)]
+thread_local! {
+    /// Tests replace the host PATH so installed developer tools do not change results.
+    pub(crate) static SEARCH_PATH: std::cell::RefCell<Option<std::ffi::OsString>> =
+        const { std::cell::RefCell::new(None) };
+}
+fn search_path() -> Option<std::ffi::OsString> {
+    #[cfg(test)]
+    if let Some(path) = SEARCH_PATH.with(|p| p.borrow().clone()) {
+        return Some(path);
+    }
+    std::env::var_os("PATH")
+}
+fn on_path(root: &Path, name: &str) -> bool {
+    let local = root.join(TOOLS_BIN);
+    std::iter::once(local)
+        .chain(search_path().iter().flat_map(std::env::split_paths))
+        .any(|dir| {
+            dir.join(name)
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.mode() & 0o111 != 0)
+        })
+}
+/// Whether a project workflow runs the reusable Specify workflow, which installs linked tools.
+fn ci_installs_tools(root: &Path) -> R<bool> {
+    let uses = Regex::new(
+        r#"(?m)^\s*(?:-\s*)?uses:\s*["']?(?:gm2211/specify/|\./)\.github/workflows/formal\.yml"#,
+    )
+    .unwrap();
+    let folder = root.join(".github/workflows");
+    if !folder.is_dir() {
+        return Ok(false);
+    }
+    for entry in fs::read_dir(folder).map_err(err)? {
+        let name = entry
+            .map_err(err)?
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        if (name.ends_with(".yml") || name.ends_with(".yaml"))
+            && current(root, &format!(".github/workflows/{name}"))?
+                .is_some_and(|text| uses.is_match(&text))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+/// Verification tools the project needs, where each is installed, and the setup step.
+fn toolchain(root: &Path, planned_ci: bool, inputs: &Inputs) -> R<Value> {
+    let mut needed = std::collections::BTreeMap::<String, String>::new();
+    for (tool, requirement) in &inputs.linked {
+        if !executables(tool).is_empty() {
+            needed.insert(tool.clone(), format!("Formal: {tool} in {requirement}"));
+        }
+    }
+    let supported = inputs.supported;
+    let architecture = crate::common::config(root)
+        .ok()
+        .is_none_or(|c| c["architecture"]["required"] != false);
+    if root.join(".ael/kcl.mod").is_file() || architecture && supported > 0 {
+        needed.insert(
+            "ael".into(),
+            "Architecture checks for .ael/ and production sources".into(),
+        );
+    }
+    let ci = planned_ci || ci_installs_tools(root)?;
+    let mut rows = vec![];
+    let mut missing = vec![];
+    for (tool, reason) in &needed {
+        let installed = executables(tool).iter().all(|e| on_path(root, e));
+        if !installed {
+            missing.push(tool.as_str())
+        }
+        rows.push(json!({"tool":tool,"commands":executables(tool),"reason":reason,"installed":installed,"ci":ci}));
+    }
+    let mut v = json!({"script":TOOLS_SCRIPT,"tools":rows,"missing":missing,"ci":ci});
+    if !missing.is_empty() {
+        let install = format!("bash {TOOLS_SCRIPT} {}", missing.join(" "));
+        v["install"] = json!(install);
+        v["next"] = json!(format!(
+            "Run `{install}` to install pinned, checksum-verified tools into .specify/tools. If the local install is blocked, keep every requirement and the policy unchanged and report the blocked command{}.",
+            if ci {
+                "; CI installs the same tools"
+            } else {
+                ""
+            }
+        ));
+        if !ci {
+            v["uncovered"] = json!(format!(
+                "Required tools are neither installed nor installed by CI: {}. Run `{install}`, or run upgrade --ci so CI installs them.",
+                missing.join(", ")
+            ));
+        }
+    }
+    Ok(v)
+}
+fn plan<'a>(root: &'a Path, version: &str, o: &Value, inputs: &Inputs, init: bool) -> R<Plan<'a>> {
     let old = previous(root, version, o)?;
     let mut plan = Plan {
         root,
@@ -399,10 +516,15 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) ->
     {
         return Err("Choose a project Markdown instructions file, outside managed paths".into());
     }
-    let ci = o["ci"] == true || old["ci"] == true;
+    // A first installation in a GitHub repository gets CI, which installs pinned tools even when
+    // an agent cannot install them locally.
+    let ci = o["ci"] == true
+        || old["ci"] == true
+        || init && old.is_null() && o["no-ci"] != true && github_origin(root);
     let launcher = include_str!("launcher.sh.in").replace("${version}", version);
     let workflow = include_str!("workflow.yml.in").replace("${version}", version);
-    let mut meta = json!({"schemaVersion":1,"cliVersion":version,"agents":agents,"tools":tools,"ci":ci,"skillSha256":sha(SKILL),"launcherSha256":sha(&launcher),"workflowSha256":sha(&workflow)});
+    let installer = include_str!("install-tools.sh.in").replace("${version}", version);
+    let mut meta = json!({"schemaVersion":1,"cliVersion":version,"agents":agents,"tools":tools,"ci":ci,"skillSha256":sha(SKILL),"launcherSha256":sha(&launcher),"workflowSha256":sha(&workflow),"installToolsSha256":sha(&installer)});
     if cmd == "./formal/specify" {
         plan.update(
             "formal/specify",
@@ -411,6 +533,12 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) ->
             Some(&old["launcherSha256"]),
         )?
     }
+    plan.update(
+        TOOLS_SCRIPT,
+        &installer,
+        true,
+        Some(&old["installToolsSha256"]).filter(|v| !v.is_null()),
+    )?;
     let mut managed = false;
     if ci {
         managed = current(root, WORKFLOW)?.is_none_or(|t| t.starts_with("# Managed by Specify."));
@@ -509,7 +637,8 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) ->
     } else {
         vec![]
     };
-    let architecture = plan_architecture(&mut plan, counts)?;
+    let architecture = plan_architecture(&mut plan, (inputs.supported, inputs.unsupported))?;
+    let toolchain = toolchain(root, ci && managed, inputs)?;
     let changes = plan
         .edits
         .iter()
@@ -519,7 +648,7 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, counts: (usize, usize)) ->
     if changes.iter().collect::<HashSet<_>>().len() != changes.len() {
         return Err("Conflicting installation targets".into());
     }
-    plan.report = json!({"root":root,"architecture":architecture,"command":cmd,"tools":tools,"agents":target,"skills":skills,"hooks":hooks,"from":old["cliVersion"],"to":version,"changes":changes,"localSetup":local,"findings":findings});
+    plan.report = json!({"root":root,"architecture":architecture,"command":cmd,"tools":tools,"agents":target,"skills":skills,"hooks":hooks,"from":old["cliVersion"],"to":version,"changes":changes,"localSetup":local,"findings":findings,"toolchain":toolchain});
     Ok(plan)
 }
 fn init_openspec(root: &Path, o: &Value, tools: &Value) -> R<()> {
@@ -560,14 +689,15 @@ fn init_openspec(root: &Path, o: &Value, tools: &Value) -> R<()> {
     }
     Err("OpenSpec is not installed and npx is unavailable; install @fission-ai/openspec or pass --skip-openspec".into())
 }
-fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Value, i32)> {
+fn execute(cmd: &str, root: &Path, o: &Value, inputs: &Inputs) -> R<(Value, i32)> {
     let version = env!("CARGO_PKG_VERSION");
     let config = project_file(root, CONFIG)?;
     if cmd != "init" && !config.exists() {
         return Err(format!("Missing {CONFIG}. Run init first."));
     }
     crate::common::config(root)?;
-    let mut p = plan(root, version, o, counts)?;
+    let init = cmd == "init";
+    let mut p = plan(root, version, o, inputs, init)?;
     if cmd == "init" {
         if !root.is_dir() {
             return Err(format!(
@@ -593,7 +723,7 @@ fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Valu
                 return Ok((Value::Null, 2));
             }
             readme = validate()?;
-            p = plan(root, version, o, counts)?;
+            p = plan(root, version, o, inputs, init)?;
             "initialized"
         };
         if !readme.exists() {
@@ -619,6 +749,9 @@ fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Valu
         v["formal"] = json!(root.join("formal"));
         v["config"] = json!(config);
         v["initialized"] = json!(true);
+        if let Some(step) = v["toolchain"]["next"].as_str() {
+            v["next"] = json!(step)
+        }
         if let Some(first) = arr(&v["skills"]).first().cloned() {
             v["skill"] = first
         }
@@ -634,10 +767,24 @@ fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Valu
     if !arr(&v["findings"]).is_empty() {
         next.push("Review version pins in project-owned workflows.")
     }
+    let uncovered = v["toolchain"]["uncovered"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    if !uncovered.is_empty() {
+        next.push(uncovered.as_str())
+    }
     if !upgrading && !arr(&v["changes"]).is_empty() {
         next.push("Review installation drift with upgrade --dry-run.")
     }
+    let install = v["toolchain"]["next"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
     if upgrading {
+        if !install.is_empty() && uncovered.is_empty() {
+            next.push(install.as_str())
+        }
         next.push(ASSESS_NEXT);
         if let Some(old) = v["from"].as_str()
             && old
@@ -661,13 +808,27 @@ fn execute(cmd: &str, root: &Path, o: &Value, counts: (usize, usize)) -> R<(Valu
     }
     Ok((v, i32::from(!ok)))
 }
-pub(super) fn run(
-    cmd: &str,
-    root: &Path,
-    o: &Value,
-    files: (Vec<String>, Vec<String>),
-) -> R<(Value, i32)> {
-    match execute(cmd, root, o, (files.0.len(), files.1.len())) {
+/// What setup needs from verification: source counts for AEL and the tools that specs link.
+pub(crate) struct Inputs {
+    pub supported: usize,
+    pub unsupported: usize,
+    /// Linked tool and the first requirement that links it.
+    pub linked: std::collections::BTreeMap<String, String>,
+}
+impl Inputs {
+    pub(crate) fn new(
+        (supported, unsupported): (Vec<String>, Vec<String>),
+        linked: std::collections::BTreeMap<String, String>,
+    ) -> Self {
+        Inputs {
+            supported: supported.len(),
+            unsupported: unsupported.len(),
+            linked,
+        }
+    }
+}
+pub(super) fn run(cmd: &str, root: &Path, o: &Value, inputs: Inputs) -> R<(Value, i32)> {
+    match execute(cmd, root, o, &inputs) {
         Err(e) if cmd != "init" => Ok((
             json!({"root":root,"ok":false,"findings":[e]}),
             if cmd == "doctor" { 1 } else { 2 },

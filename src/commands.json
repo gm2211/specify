@@ -7,7 +7,7 @@
       "when": "After discovery, when the repository needs its first setup.",
       "prerequisites": "A writable root. Install OpenSpec or allow npx to run it for a new project.",
       "examples": ["specify init"],
-      "evidence": "Reports setup paths and hook installation.",
+      "evidence": "Reports setup paths, hook installation and required verification tools with their install command.",
       "limits": "Writes project files. Existing specs still need coverage review.",
       "failure": "Check OpenSpec availability, file permissions and existing hooks before retrying.",
       "parameters": [
@@ -43,7 +43,13 @@
         },
         {
           "name": "--ci",
-          "description": "Install the pinned GitHub Actions workflow",
+          "description": "Install the pinned GitHub Actions workflow (default when origin is on GitHub)",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--no-ci",
+          "description": "Do not install the GitHub Actions workflow on first setup",
           "required": false,
           "type": "boolean"
         }
@@ -1023,7 +1029,7 @@
       "when": "After setup, before upgrading or when agent instructions look outdated.",
       "prerequisites": "Read access to the project root.",
       "examples": ["specify doctor"],
-      "evidence": "Diagnostics for managed instructions, skills, hooks, version pin and CI.",
+      "evidence": "Diagnostics for managed instructions, skills, hooks, version pin, CI and required verification tools.",
       "limits": "Healthy setup says nothing about requirement coverage or correctness.",
       "failure": "Use the new release CLI directly to preview an upgrade. Review changed files before applying it.",
       "parameters": [
@@ -1060,6 +1066,12 @@
         {
           "name": "--allow-breaking",
           "description": "Allow a breaking migration",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--ci",
+          "description": "Install the pinned GitHub Actions workflow, which installs verification tools",
           "required": false,
           "type": "boolean"
         }

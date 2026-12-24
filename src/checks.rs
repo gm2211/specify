@@ -566,7 +566,13 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         );
         if opts["hook"].is_string() && o["status"] == "unavailable" {
             warnings.push(format!(
-                "{label} (install the tool and run the full gate locally)"
+                "{label} (run `bash {}`, then the full gate locally)",
+                crate::common::TOOLS_SCRIPT
+            ))
+        } else if o["status"] == "unavailable" {
+            failures.push(format!(
+                "{label}. Run `bash {}` to install pinned tools into .specify/tools. If the install is blocked, keep the requirement and report it; the Specify CI workflow installs the same tools.",
+                crate::common::TOOLS_SCRIPT
             ))
         } else {
             failures.push(label)

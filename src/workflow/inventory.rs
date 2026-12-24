@@ -383,6 +383,11 @@ fn manifest(n: &str) -> bool {
 }
 fn category(f: &str) -> Vec<&'static str> {
     let n = name(f);
+    // Specify manages its tool installer like the formal/specify launcher.
+    if f == crate::common::TOOLS_SCRIPT || f.ends_with(&format!("/{}", crate::common::TOOLS_SCRIPT))
+    {
+        return vec![];
+    }
     if re!(r"(?i)\.(?:lockb|lockfile|resolved|webp|avif|heic|ico|bmp|tiff?|ttf|otf|eot|m4[av]|mov|webm|wav|ogg|flac)$").is_match(n){return vec![]}
     if re!(r"(?i)(?:^|/)(?:\.github/workflows/|\.circleci/|\.gitlab-ci\.yml$|\.travis\.yml$|Jenkinsfile$|azure-pipelines\.ya?ml$|bitbucket-pipelines\.yml$)").is_match(f){return vec!["ci"]}
     if manifest(n) {

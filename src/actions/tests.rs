@@ -3,7 +3,7 @@ use crate::install::{agents_content, project_file};
 fn run(cmd: &str, root: &Path, o: &Value) -> R<(Value, i32)> {
     match cmd {
         "init" | "doctor" | "upgrade" => {
-            crate::install::run(cmd, root, o, crate::architecture::inventory(root)?)
+            crate::install::run(cmd, root, o, crate::setup_inputs(root)?)
         }
         _ => super::run(cmd, root, o),
     }
@@ -590,4 +590,190 @@ fn renewed_acceptance_preserves_evidence_and_flags_changed_prose() {
     assert_eq!(fs::read_to_string(&delta).unwrap(), content);
     fs::write(&delta, content.replace("reply", "fail")).unwrap();
     assert_eq!(inspect()["stage"], "active");
+}
+fn tool_bin(root: &Path, names: &[&str]) {
+    for name in names {
+        executable(
+            root,
+            &format!(".specify/tools/bin/{name}"),
+            "#!/bin/sh\necho 1.0\n",
+        );
+    }
+}
+#[test]
+fn verification_tool_setup() {
+    crate::install::SEARCH_PATH.with(|p| *p.borrow_mut() = Some("/nonexistent".into()));
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write(root, "src/lib.rs", "pub fn run() {}");
+    write(
+        root,
+        "openspec/specs/counter/spec.md",
+        "# counter\n\n## Requirements\n\n### Requirement: Bounded\n\nThe counter SHALL stay bounded.\n\n- Formal: quint formal/Counter.qnt bounded\n\n#### Scenario: Step\n\n- **WHEN** it steps\n- **THEN** it stays bounded\n",
+    );
+    let (v, code) = run("init", root, &json!({"skip-openspec":true})).unwrap();
+    assert_eq!(code, 0, "{v}");
+    let script = root.join("formal/install-tools.sh");
+    assert_ne!(
+        fs::metadata(&script).unwrap().permissions().mode() & 0o100,
+        0
+    );
+    let tools = &v["toolchain"];
+    assert_eq!(tools["missing"], json!(["ael", "quint"]), "{tools}");
+    assert_eq!(tools["install"], "bash formal/install-tools.sh ael quint");
+    assert!(s(&v["next"]).contains("keep every requirement"));
+    // Without CI the missing tools are not installed anywhere, so doctor fails.
+    let (report, code) = run("doctor", root, &json!({})).unwrap();
+    assert_eq!(code, 1, "{report}");
+    assert!(s(&report["next"]).contains("upgrade --ci"));
+    // CI that runs the reusable workflow installs the same tools.
+    write(
+        root,
+        ".github/workflows/own.yml",
+        &format!(
+            "jobs:\n  formal:\n    uses: gm2211/specify/.github/workflows/formal.yml@v{}\n",
+            env!("CARGO_PKG_VERSION")
+        ),
+    );
+    let (report, code) = run("doctor", root, &json!({})).unwrap();
+    assert_eq!(code, 0, "{report}");
+    assert_eq!(report["toolchain"]["ci"], true);
+    assert!(report["toolchain"]["uncovered"].is_null());
+    // Tools from the installer's folder count as installed.
+    tool_bin(root, &["ael", "quint"]);
+    let (report, _) = run("doctor", root, &json!({})).unwrap();
+    assert_eq!(report["toolchain"]["missing"], json!([]), "{report}");
+    assert!(report["toolchain"]["next"].is_null());
+    // The installer finds the same tools and installs nothing when they are present.
+    let shell = |args: &[&str]| {
+        Command::new("bash")
+            .arg(&script)
+            .args(args)
+            .env("PATH", "/usr/bin:/bin")
+            .output()
+            .unwrap()
+    };
+    let out = shell(&["--check"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "Installed: ael quint\n"
+    );
+    fs::remove_file(root.join(".specify/tools/bin/ael")).unwrap();
+    let out = shell(&["--check"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Missing: ael."));
+    assert_eq!(shell(&["brew"]).status.code(), Some(2));
+}
+#[test]
+fn tool_installer_rejects_tampered_downloads() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    run("init", root, &json!({"skip-openspec":true,"tools":"none"})).unwrap();
+    // A download whose checksum differs from the pin is refused and nothing is linked.
+    executable(
+        root,
+        "fake/curl",
+        "#!/bin/sh\nwhile [ $# -gt 1 ]; do if [ \"$1\" = --output ]; then echo tampered > \"$2\"; fi; shift; done\n",
+    );
+    let out = Command::new("bash")
+        .arg(root.join("formal/install-tools.sh"))
+        .arg("ael")
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", root.join("fake").display()),
+        )
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("Checksum mismatch"),
+        "{out:?}"
+    );
+    assert!(!root.join(".specify/tools/bin/ael").exists());
+}
+#[test]
+fn tool_installer_matches_ci_pins() {
+    let script = include_str!("install-tools.sh.in");
+    let workflow = include_str!("../../.github/workflows/formal.yml");
+    let lemmascript = include_str!("../../scripts/install-lemmascript.sh");
+    let pin = |name: &str| {
+        let re = Regex::new(&format!(r"(?m)^      {name}:\n(?:        description:.*\n(?:          .*\n)*)?        type: string\n        default: (\S+)")).unwrap();
+        re.captures(workflow).unwrap_or_else(|| panic!("{name}"))[1].to_owned()
+    };
+    for input in [
+        "quint-version",
+        "quint-integrity",
+        "lean-version",
+        "lean-sha256",
+        "ael-version",
+        "ael-sha256",
+        "verus-version",
+        "verus-sha256",
+        "verus-rust-toolchain",
+    ] {
+        assert!(
+            script.contains(&pin(input)),
+            "{input} differs from formal.yml"
+        );
+    }
+    for line in ["lemmascript_version=", "dafny_version=", "dafny_sha256="] {
+        let value = lemmascript
+            .lines()
+            .find_map(|l| l.strip_prefix(line))
+            .unwrap();
+        assert!(
+            script.contains(value),
+            "{line} differs from install-lemmascript.sh"
+        );
+    }
+}
+#[test]
+fn github_projects_get_ci() {
+    let git = |root: &Path, args: &[&str]| {
+        assert!(
+            Command::new("git")
+                .current_dir(root)
+                .args(args)
+                .status()
+                .unwrap()
+                .success()
+        )
+    };
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    git(root, &["init", "-q"]);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/app.git",
+        ],
+    );
+    let (v, _) = run("init", root, &json!({"skip-openspec":true})).unwrap();
+    assert!(root.join(".github/workflows/specify.yml").is_file(), "{v}");
+    assert_eq!(v["toolchain"]["ci"], true);
+    let other = tempdir().unwrap();
+    git(other.path(), &["init", "-q"]);
+    git(
+        other.path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/app.git",
+        ],
+    );
+    run(
+        "init",
+        other.path(),
+        &json!({"skip-openspec":true,"no-ci":true}),
+    )
+    .unwrap();
+    assert!(!other.path().join(".github/workflows/specify.yml").exists());
+    // Later runs keep the recorded choice.
+    run("upgrade", other.path(), &json!({})).unwrap();
+    assert!(!other.path().join(".github/workflows/specify.yml").exists());
 }
