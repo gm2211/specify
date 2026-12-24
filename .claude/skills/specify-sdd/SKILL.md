@@ -44,11 +44,11 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    linter for each language that `assess` lists as missing or configured, run it in CI and a hook,
    and read its output before finishing. Specify does not run linters. Encode structural project
    properties, such as "the API never calls the database directly", as AST-based lint rules:
-   built-in options such as Clippy `disallowed-methods` or ESLint `no-restricted-syntax` first,
-   then Dylint, go/analysis analyzers, ESLint plugins, ast-grep or Semgrep (`assess` lists the
-   mechanism under Project rules). Give each rule a failing and a passing fixture, name the
-   requirement in its message and keep the requirement's tests. Generate import boundaries from
-   `.ael` with `boundaries`.
+   built-in options such as Clippy `disallowed-methods` or ESLint `no-restricted-syntax` first, then
+   Dylint, go/analysis analyzers, ESLint plugins, ast-grep or Semgrep (`assess` lists the mechanism
+   under Project rules). Give each rule a failing and a passing fixture, name the requirement in its
+   message and keep the requirement's tests. Generate import boundaries from `.ael` with
+   `boundaries`.
 4. Look for instrumentation, dashboards, alerts and incidents. Use authorized read-only logs,
    metrics and traces. Map observable outcomes to requirements. For sanitized caller events run
    `assess --observations events.jsonl`. Without a spec, omit requirement IDs and propose
