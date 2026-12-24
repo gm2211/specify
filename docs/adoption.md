@@ -164,8 +164,10 @@ Allow the one caller with `#[allow(clippy::disallowed_methods)]` in the clock mo
 name the requirement in its message, add a fixture that must fail and one that must pass
 (`ast-grep test`, `semgrep --test`, RuleTester, a Dylint UI test), and run the rules with the linter
 in CI and a hook. Keep the requirement's own tests and formal links, because Specify does not read
-lint results. Generate import boundaries from `.ael` with `specify boundaries` rather than writing
-them by hand. Leave behavior that depends on values or state to tests and models.
+lint results. Each new or changed row of the change review records the rule as `staticRule`, or
+`none` with the reason a linter is not a good fit. Generate import boundaries from `.ael` with
+`specify boundaries` rather than writing them by hand. Leave behavior that depends on values or
+state to tests and models.
 
 ## Start read-only
 

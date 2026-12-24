@@ -47,7 +47,8 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    built-in options such as Clippy `disallowed-methods` or ESLint `no-restricted-syntax` first, then
    Dylint, go/analysis analyzers, ESLint plugins, ast-grep or Semgrep (`assess` lists the mechanism
    under Project rules). Give each rule a failing and a passing fixture, name the requirement in its
-   message and keep the requirement's tests. Generate import boundaries from `.ael` with
+   message and keep the requirement's tests. Record the rule, or `none` with a reason, as
+   `staticRule` on new or changed change review rows. Generate import boundaries from `.ael` with
    `boundaries`.
 4. Look for instrumentation, dashboards, alerts and incidents. Use authorized read-only logs,
    metrics and traces. Map observable outcomes to requirements. For sanitized caller events run

@@ -1,6 +1,6 @@
 {
-  "base": "16828e03f2fe5ddf281e01693af787ebc9089366",
-  "digest": "47785f6a21978138376c1936d3b704b4a07cbda0731e3e19397d4b10bdda13cc",
+  "base": "9518f8ad3cfb2b38355f9db18348f67adb7f3880",
+  "digest": "94a7e8077a59c763a00c4887cf79bf3ccc9a52c9dbd042fe109d8db2a6cee101",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.18, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.19, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -32,7 +32,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version moves to 0.13.18. Tarball naming and contents follow the version as before.",
+      "reason": "Only the package version moves to 0.13.19. Tarball naming and contents follow the version as before.",
       "test": "ci-workflow/Release tarballs"
     },
     {
@@ -45,7 +45,7 @@
         "actions::tests::tool_installer_rejects_tampered_downloads"
       ],
       "decision": "unaffected",
-      "reason": "Upgrade rewrote only the comment naming the workflow tag. The pins and checksums are unchanged, which the pin test compares against CI.",
+      "reason": "Upgrade rewrote only the comment naming the workflow tag. Pins and checksums are unchanged, which the pin test compares against CI.",
       "test": "actions::tests::tool_installer_matches_ci_pins"
     },
     {
@@ -55,7 +55,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "The skill gains a paragraph on AST lint rules in the linter step. Planning and audit steps are unchanged.",
+      "reason": "The linter step adds one sentence about recording staticRule. The planning and audit steps are unchanged.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -68,7 +68,7 @@
         "ci-workflow/Pull request spec preview"
       ],
       "decision": "unaffected",
-      "reason": "The pr-spec step of the skill is unchanged. Only the linter step gains project rule guidance.",
+      "reason": "The pr-spec step of the skill is unchanged.",
       "test": "ci-workflow/Local pull request description"
     },
     {
@@ -78,17 +78,17 @@
       "deleted": false,
       "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
-      "reason": "A new paragraph follows the linter paragraph. The assessment instructions are unchanged and the assessment regression still passes.",
+      "reason": "Only the lint rule paragraph gains a sentence. The assessment instructions are unchanged.",
       "test": "workflow::tests::proactive_assessment"
     },
     {
       "path": "src/actions/agents.md.in",
       "requirement": "adoption/Project rules per language",
-      "state": "new",
+      "state": "unchanged",
       "deleted": false,
       "selectors": ["workflow::tests::project_rules_per_language"],
-      "decision": "new",
-      "reason": "Adds the agent guidance on encoding structural project properties as tested AST-based lint rules, checked by the regression.",
+      "decision": "unaffected",
+      "reason": "The project rules guidance still says AST and boundaries and now also says to record the choice, which the regression reads.",
       "test": "workflow::tests::project_rules_per_language"
     },
     {
@@ -98,7 +98,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "The start and review paragraphs are unchanged. Only a lint rule paragraph is inserted earlier.",
+      "reason": "The start and review paragraphs are unchanged.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -111,7 +111,7 @@
         "ci-workflow/Pull request spec preview"
       ],
       "decision": "unaffected",
-      "reason": "The pr-spec paragraph is unchanged.",
+      "reason": "The pr-spec paragraph is unchanged by the added sentence.",
       "test": "ci-workflow/Local pull request description"
     },
     {
@@ -121,7 +121,7 @@
       "deleted": false,
       "selectors": ["init/Managed agent instructions"],
       "decision": "unaffected",
-      "reason": "The template still renders between the same managed markers, and upgrade refreshed this repository's AGENTS.md region.",
+      "reason": "The template renders between the same managed markers, and upgrade refreshed this repository's region.",
       "test": "init/Managed agent instructions"
     },
     {
@@ -131,7 +131,7 @@
       "deleted": false,
       "selectors": ["the guide rejects stale options, commands and topics"],
       "decision": "unaffected",
-      "reason": "The new implement step names only existing commands, and the guide check still rejects stale commands and topics.",
+      "reason": "The implement step gains a sentence naming formal/review.json, with no new command or option for the stale guide check.",
       "test": "the guide rejects stale options, commands and topics"
     },
     {
@@ -141,17 +141,17 @@
       "deleted": false,
       "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
-      "reason": "The assess command metadata is unchanged. Only an implement topic step is added.",
+      "reason": "The assess metadata is unchanged. Only the implement topic step grows.",
       "test": "workflow::tests::proactive_assessment"
     },
     {
       "path": "src/commands.json",
       "requirement": "adoption/Project rules per language",
-      "state": "new",
+      "state": "unchanged",
       "deleted": false,
       "selectors": ["workflow::tests::project_rules_per_language"],
-      "decision": "new",
-      "reason": "Adds the implement guide step on AST-based project rules, which the regression reads through guide::topic.",
+      "decision": "unaffected",
+      "reason": "The implement step keeps its AST rule guidance and adds the staticRule record, still read by the regression.",
       "test": "workflow::tests::project_rules_per_language"
     },
     {
@@ -171,7 +171,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "The review step in the implement topic is unchanged apart from its number.",
+      "reason": "The review step in the implement topic is unchanged.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -185,80 +185,56 @@
       "test": "shadow pilot replays frozen observations"
     },
     {
-      "path": "src/workflow/assessment.rs",
-      "requirement": "adoption/Linter setup per language",
+      "path": "src/review.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Decisions, digests and test checks behave as before. New and changed rows additionally need staticRule, which reconcile_changes now supplies.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/review.rs",
+      "requirement": "change-review/Review as factory evidence",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "workflow::tests::assessment_ranks_missing_linters",
-        "workflow::tests::linter_setup_per_language"
+        "review::tests::a_folder_keeps_one_record_per_change",
+        "review::tests::reviewer_authors_a_record_outside_the_tree",
+        "review::tests::unrelated_merges_keep_a_review_fresh"
       ],
       "decision": "unaffected",
-      "reason": "The Linters line is unchanged. A Project rules line follows it, and the linter regressions still pass.",
-      "test": "workflow::tests::assessment_ranks_missing_linters"
+      "reason": "Records stay valid across unrelated merges and reviewer-authored records pass the same validation, now carrying staticRule through.",
+      "test": "review::tests::a_folder_keeps_one_record_per_change"
     },
     {
-      "path": "src/workflow/assessment.rs",
-      "requirement": "adoption/Proactive assessment",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["workflow::tests::proactive_assessment"],
-      "decision": "unaffected",
-      "reason": "Only one text line is added after Linters. Opportunities and their ranking are unchanged.",
-      "test": "workflow::tests::proactive_assessment"
-    },
-    {
-      "path": "src/workflow/assessment.rs",
-      "requirement": "adoption/Project rules per language",
+      "path": "src/review.rs",
+      "requirement": "change-review/Static rule choice",
       "state": "new",
       "deleted": false,
-      "selectors": ["workflow::tests::project_rules_per_language"],
+      "selectors": ["review::tests::static_rule_choice"],
       "decision": "new",
-      "reason": "Renders the Project rules line from each linter row, asserted by the regression.",
-      "test": "workflow::tests::project_rules_per_language"
-    },
-    {
-      "path": "src/workflow/linters.rs",
-      "requirement": "adoption/Linter setup per language",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": [
-        "workflow::tests::assessment_ranks_missing_linters",
-        "workflow::tests::linter_setup_per_language"
-      ],
-      "decision": "unaffected",
-      "reason": "Status, evidence and setup are computed as before. Rows only gain a rules field.",
-      "test": "workflow::tests::assessment_ranks_missing_linters"
-    },
-    {
-      "path": "src/workflow/linters.rs",
-      "requirement": "adoption/Project rules per language",
-      "state": "new",
-      "deleted": false,
-      "selectors": ["workflow::tests::project_rules_per_language"],
-      "decision": "new",
-      "reason": "Each language rule and the fallback carry the AST rule mechanism, reported as rules and checked by the regression.",
-      "test": "workflow::tests::project_rules_per_language"
-    },
-    {
-      "path": "src/workflow/linters.rs",
-      "requirement": "gate/Required linters",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["checks::tests::linters_required_in_gate"],
-      "decision": "unaffected",
-      "reason": "The required check reads status and waivers only. The new rules field does not change gate problems.",
-      "test": "checks::tests::linters_required_in_gate"
+      "reason": "Review requires a staticRule rule and reason on new and changed rows and checks a named file exists.",
+      "test": "review::tests::static_rule_choice",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The rule checks JSON record values and files at review time, which a source lint rule cannot express."
+      }
     },
     {
       "path": "openspec/specs/product-direction/spec.md",
-      "requirement": "product-direction/Project properties as static checks",
+      "requirement": "product-direction/Recorded static rule choice",
       "state": "new",
       "contractOnly": true,
-      "selectors": ["workflow::tests::project_rules_per_language"],
+      "selectors": ["review::tests::static_rule_choice"],
       "decision": "new",
-      "reason": "Records Giulio's request for AST lint rule guidance, implemented by the guidance and inventory the regression checks.",
-      "test": "workflow::tests::project_rules_per_language"
+      "reason": "Records Giulio's request that agents choose a lint rule or justify none, kept with the change review.",
+      "test": "review::tests::static_rule_choice",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A product decision has no source structure to lint. The review check enforces it."
+      }
     }
   ]
 }

@@ -55,6 +55,8 @@ fn reconcile_changes() {
     record["rows"][1]["decision"] = json!("changed");
     record["rows"][1]["reason"] = json!("Counter replaces summary display");
     record["rows"][1]["test"] = json!("display");
+    record["rows"][1]["staticRule"] =
+        json!({"rule":"none","reason":"Display text needs a rendering test"});
     let check = |record: &V| {
         put(root, "formal/review.json", &record.to_string());
         review(root, &opts).unwrap().1
@@ -96,6 +98,7 @@ fn reconcile_changes() {
     record["rows"].as_array_mut().unwrap().truncate(1);
     record["digest"] = fresh["digest"].clone();
     record["rows"][0]["decision"] = json!("changed");
+    record["rows"][0]["staticRule"] = json!({"rule":"none","reason":"Run counts depend on state"});
     assert_eq!(check(&record), 0);
     put(root, "extra.swift", "Button(\"Cancel\") {}");
     let (result, exit) = review(root, &opts).unwrap();
@@ -423,4 +426,63 @@ echo '{{"rows":[{{"path":"job.rs","requirement":"{id}","decision":"fix","reason"
         r#"{"reviewRecords":"../reviews"}"#,
     );
     assert!(crate::common::config(root).is_err());
+}
+
+#[test]
+fn static_rule_choice() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let spec = "openspec/specs/jobs/spec.md";
+    put(root, spec, DOC);
+    put(
+        root,
+        "formal/specify.json",
+        r#"{"changeReview":true,"testReports":["tests.tap"]}"#,
+    );
+    put(root, "job.rs", "fn dispatch() {}\n");
+    commit(root);
+    put(root, "job.rs", "fn dispatch() { retry(); }\n");
+    put(root, spec, &DOC.replace("run once", "run once per key"));
+    put(
+        root,
+        "tests.tap",
+        "TAP version 13\n1..1\nok 1 - runs_once\n",
+    );
+    let opts = json!({"base":"HEAD"});
+    let (mut record, _) = review(root, &json!({"base":"HEAD","template":true})).unwrap();
+    // The template asks for the choice on the changed contract.
+    assert_eq!(
+        record["rows"][0]["staticRule"],
+        json!({"rule":"","reason":""})
+    );
+    record["rows"][0]["decision"] = json!("changed");
+    record["rows"][0]["reason"] = json!("Dispatch now runs once per key");
+    record["rows"][0]["test"] = json!("runs_once");
+    let check = |record: &V| {
+        put(root, "formal/review.json", &record.to_string());
+        review(root, &opts).unwrap()
+    };
+    let (result, exit) = check(&record);
+    assert_eq!(exit, 1);
+    assert!(result.to_string().contains("Record staticRule"), "{result}");
+    record["rows"][0]["staticRule"] =
+        json!({"rule":"lint/once.yml","reason":"ast-grep bans direct run calls"});
+    let (result, exit) = check(&record);
+    assert_eq!(exit, 1);
+    assert!(
+        result
+            .to_string()
+            .contains("Name an existing lint rule file"),
+        "{result}"
+    );
+    put(root, "lint/once.yml", "id: once\n");
+    assert_eq!(check(&record).1, 0);
+    // An agent may decide a linter is not a good fit, and the reason is recorded.
+    let none = json!({"rule":"none","reason":"Once per key depends on runtime state"});
+    record["rows"][0]["staticRule"] = none.clone();
+    let (result, exit) = check(&record);
+    assert_eq!(exit, 0);
+    assert_eq!(result["rows"][0]["staticRule"], none);
+    record["rows"][0]["staticRule"] = json!({"rule":"none","reason":"no"});
+    assert_eq!(check(&record).1, 1);
 }
