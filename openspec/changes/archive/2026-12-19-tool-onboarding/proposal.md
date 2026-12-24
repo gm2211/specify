@@ -11,6 +11,6 @@ the CLI puts on PATH. A first `init` in a GitHub repository adds the CI workflow
 install still leaves the checks enforced. Agent instructions say to keep requirements and policies
 unchanged when a local install is blocked.
 
-The release moves to 0.13.14, which changes the `Cargo.lock` dependency of the native implementation
+The release moves to 0.13.16, which changes the `Cargo.lock` dependency of the native implementation
 requirement. Setup reads linked tools through the CLI, so `src/actions/install.rs` keeps no
 dependency on the verification component.
