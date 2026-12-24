@@ -48,6 +48,22 @@ pub fn config(root: &Path) -> Result<Value, String> {
             "schemaVersion" => (),
             "changeReview" if v.is_boolean() => cfg[k] = v.clone(),
             "changeReview" => return Err(format!("{CONFIG}: changeReview must be boolean")),
+            "reviewRecords"
+                if v.as_str().is_some_and(|f| {
+                    !f.trim_matches('/').is_empty()
+                        && !f.starts_with('/')
+                        && !f.contains('\\')
+                        && f.split('/')
+                            .all(|p| p != ".." && !p.eq_ignore_ascii_case(".git"))
+                }) =>
+            {
+                cfg[k] = v.clone()
+            }
+            "reviewRecords" => {
+                return Err(format!(
+                    "{CONFIG}: reviewRecords must be a project-relative folder"
+                ));
+            }
             "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
             "linters" => {
                 validate_linters(v)?;

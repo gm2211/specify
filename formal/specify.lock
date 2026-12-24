@@ -398,6 +398,9 @@
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
     },
+    "product-direction/Review records as history": {
+      "waived": "product decision"
+    },
     "product-direction/Reviewable feature specs": {
       "waived": "reviewer comprehension requires human review"
     },
@@ -733,10 +736,11 @@
       "models": []
     },
     "change-review/Review as factory evidence": {
-      "intent": "67caa0248c4b24ee",
+      "intent": "db150bc48b25ab69",
       "tests": [
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
+        "review::tests::a_folder_keeps_one_record_per_change",
         "review::tests::reviewer_authors_a_record_outside_the_tree",
         "review::tests::unrelated_merges_keep_a_review_fresh"
       ],
@@ -1924,7 +1928,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 51247b068c6e1cfd45b48d69693c4b0763ee89d77bd9afc8b6baca2f2abf2eca",
+        "Dependency Cargo.lock 01bd7f19cebba44a4d23af89e4d98f39e64855d405925825398d76dfa4662652",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -1996,6 +2000,19 @@
         "gate_reports_counterexample",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Review records as history": {
+      "intent": "58c10183dad668ec",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::a_folder_keeps_one_record_per_change"
       ],
       "bindings": [
         "receipt: reports/receipt.json"
