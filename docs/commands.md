@@ -211,7 +211,8 @@ Set up OpenSpec, formal/, the gate policy, agent instructions and hooks
 - **When** After discovery, when the repository needs its first setup.
 - **Prerequisites** A writable root. Install OpenSpec or allow npx to run it for a new project.
 - **Examples** `specify init`
-- **Evidence** Reports setup paths and hook installation.
+- **Evidence** Reports setup paths, hook installation and required verification tools with their
+  install command.
 - **Limits** Writes project files. Existing specs still need coverage review.
 - **On failure** Check OpenSpec availability, file permissions and existing hooks before retrying.
 - `--root` — Project root containing openspec/ (default: current directory)
@@ -219,7 +220,8 @@ Set up OpenSpec, formal/, the gate policy, agent instructions and hooks
 - `--tools` — Tools passed to `openspec init --tools` (default claude,codex)
 - `--openspec-bin` — OpenSpec executable (default openspec on PATH, else npx)
 - `--skip-openspec` — Do not run openspec init
-- `--ci` — Install the pinned GitHub Actions workflow
+- `--ci` — Install the pinned GitHub Actions workflow (default when origin is on GitHub)
+- `--no-ci` — Do not install the GitHub Actions workflow on first setup
 
 ### specify design
 
@@ -642,7 +644,8 @@ Inspect the project’s Specify installation
 - **When** After setup, before upgrading or when agent instructions look outdated.
 - **Prerequisites** Read access to the project root.
 - **Examples** `specify doctor`
-- **Evidence** Diagnostics for managed instructions, skills, hooks, version pin and CI.
+- **Evidence** Diagnostics for managed instructions, skills, hooks, version pin, CI and required
+  verification tools.
 - **Limits** Healthy setup says nothing about requirement coverage or correctness.
 - **On failure** Use the new release CLI directly to preview an upgrade. Review changed files before
   applying it.
@@ -663,6 +666,7 @@ Refresh managed project guidance
 - `--root` — Project root containing openspec/ (default: current directory)
 - `--dry-run` — Preview changes without writing
 - `--allow-breaking` — Allow a breaking migration
+- `--ci` — Install the pinned GitHub Actions workflow, which installs verification tools
 
 ### specify baseline
 

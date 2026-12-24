@@ -18,12 +18,8 @@ fn start(root: &Path, o: &Value) -> Res<(Value, i32)> {
     } else {
         "strict"
     });
-    let (mut result, code) = crate::install::run(
-        "init",
-        root,
-        &options,
-        crate::architecture::inventory(root)?,
-    )?;
+    let (mut result, code) =
+        crate::install::run("init", root, &options, crate::setup_inputs(root)?)?;
     if code != 0 {
         return Ok((result, code));
     }

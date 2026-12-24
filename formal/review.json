@@ -1,6 +1,6 @@
 {
-  "base": "d8e2228f5460d391951f49d746a5c896008ba1b6",
-  "digest": "c6780acc4380c78fb5f0cbc47bc1224282b022d4dd49345ff78d5b41ef2b7b0d",
+  "base": "887a3414ebe5bdd267be1e9c00d0609e73562040",
+  "digest": "601c2c50d3e3ee0a588a6862671e34c1da10c3ddcaeb3c1af6a79b549a504eda",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.15. Base selection for change review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.16, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -32,11 +32,133 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version changes to 0.13.15. The tarball regression covers naming and contents.",
+      "reason": "Only the package version changes to 0.13.16. The tarball regression covers naming and contents.",
       "test": "ci-workflow/Release tarballs"
     },
     {
-      "path": "src/architecture.rs",
+      "path": "examples/linked-tools.rs",
+      "requirement": "ci-workflow/Reusable workflow",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Reusable workflow"],
+      "decision": "refactor",
+      "reason": "The tool selector now calls spec::linked_tools, which collects the same check tools from specs and active changes.",
+      "test": "ci-workflow/Reusable workflow"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "new",
+      "reason": "The generated installer copies the template for this repository; the pin and tampered download tests cover it.",
+      "test": "actions::tests::tool_installer_rejects_tampered_downloads"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The skill adds tool installation to the adoption step. Planning and audit steps are unchanged, as the history test shows.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The added sentence sits in the adoption step. The pr-spec step and its wording are unchanged.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "The instructions gain a paragraph on installing tools during onboarding. Assessment ranking and its next step are unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The new onboarding paragraph does not touch the start, review or audit guidance that the history test checks.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The pr-spec paragraph of the managed instructions is unchanged; only an onboarding paragraph is added.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "The managed region still holds one formal-workflow block with new tool guidance inside it, as the region test checks.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/install-tools.sh.in",
+      "requirement": "init/Verification tool installer",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "new",
+      "reason": "The installer template installs pinned tools into .specify/tools and rejects checksum mismatches, as both tests show.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Upgrade still ends with the assessment step; the tool install step is added before it only when tools are missing.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Setup maintenance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Installation drift", "init/Release integrity", "init/Upgrade safety"],
+      "decision": "unaffected",
+      "reason": "The record gains installToolsSha256 and the installer joins managed files. Drift, release and upgrade safety regressions still pass.",
+      "test": "init/Installation drift"
+    },
+    {
+      "path": "src/actions/install.rs",
       "requirement": "formal-check/Project architecture coverage",
       "state": "unchanged",
       "deleted": false,
@@ -48,22 +170,28 @@
         "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "Only a submodule declaration for the boundary export is added. Ownership inspection and contract coverage are unchanged.",
+      "reason": "The architecture scaffold and policy migration are unchanged. Toolchain detection only reads them, as the migration test shows.",
       "test": "actions::tests::architecture_migration"
     },
     {
-      "path": "src/architecture/lint.rs",
-      "requirement": "formal-check/Boundary lint export",
-      "state": "new",
+      "path": "src/actions/install.rs",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "architecture::lint::tests::boundary_exports_in_gate",
-        "architecture::lint::tests::boundary_lint_export",
-        "architecture::lint::tests::boundary_region_update"
-      ],
-      "decision": "new",
-      "reason": "New module that renders ESLint zones, depguard rules and import-linter contracts from ael map, writes marker regions and reports stale exports.",
-      "test": "architecture::lint::tests::boundary_lint_export"
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "agents_content and the managed region markers are unchanged; only the template text grows.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Pre-push hook",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Portable bootstrap"],
+      "decision": "unaffected",
+      "reason": "Pre-push hook detection and installation are untouched by the toolchain report and CI default.",
+      "test": "init/Portable bootstrap"
     },
     {
       "path": "src/checks.rs",
@@ -72,21 +200,21 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "The gate adds one more policy problem source. Change review enforcement runs before it and is unchanged.",
-      "test": "ci-workflow/Base ref and test reports"
+      "reason": "Only the unavailable tool message changes. Change review accounting is untouched.",
+      "test": "review::tests::reconcile_changes"
     },
     {
       "path": "src/checks.rs",
       "requirement": "formal-check/Boundary lint export",
-      "state": "new",
+      "state": "unchanged",
       "deleted": false,
       "selectors": [
         "architecture::lint::tests::boundary_exports_in_gate",
         "architecture::lint::tests::boundary_lint_export",
         "architecture::lint::tests::boundary_region_update"
       ],
-      "decision": "new",
-      "reason": "The gate reports architecture.lintExports entries whose files no longer match .ael, through the same problem macro as other architecture gaps.",
+      "decision": "unaffected",
+      "reason": "checks.rs only changes the message for an unavailable tool to name the installer. Boundary export in the gate is untouched.",
       "test": "architecture::lint::tests::boundary_exports_in_gate"
     },
     {
@@ -96,7 +224,7 @@
       "deleted": false,
       "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
       "decision": "unaffected",
-      "reason": "Outcome classification of check results is untouched. The new call adds only policy problems.",
+      "reason": "Unavailable checks still fail outside hooks; only the message now names the installer.",
       "test": "formal-check/Expected outcomes"
     },
     {
@@ -109,7 +237,7 @@
         "tests::parser_fences_bindings_and_invalid_links"
       ],
       "decision": "unaffected",
-      "reason": "Link parsing is untouched. The export reads formal/specify.json, not requirement links.",
+      "reason": "Link parsing is unchanged; the message text for unavailable tools is the only edit.",
       "test": "formal-check/OpenSpec change overlay"
     },
     {
@@ -125,7 +253,7 @@
         "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "The architecture assessment, ownership and negative control run as before. Lint exports are checked after them and only add problems.",
+      "reason": "Architecture checks still fail when AEL is unavailable; the failure now names the installer.",
       "test": "actions::tests::architecture_migration"
     },
     {
@@ -139,7 +267,7 @@
         "formal-check/Verus process exit"
       ],
       "decision": "unaffected",
-      "reason": "Exit status still follows failures and warnings. A stale export lands in those lists like any policy problem.",
+      "reason": "Exit statuses are unchanged. An unavailable tool still fails the gate with a longer message.",
       "test": "formal-check/Report and exit status"
     },
     {
@@ -149,7 +277,7 @@
       "deleted": false,
       "selectors": ["gate_checks_active_change"],
       "decision": "unaffected",
-      "reason": "Active change overlays are untouched by the boundary export.",
+      "reason": "Active change checking is untouched by the message change for unavailable tools.",
       "test": "gate_checks_active_change"
     },
     {
@@ -159,7 +287,7 @@
       "deleted": false,
       "selectors": ["waiver_evidence"],
       "decision": "unaffected",
-      "reason": "Coverage policy and waivers are untouched. Export problems are not waivable through coverage waivers.",
+      "reason": "Coverage policy and waivers are unchanged; unavailable tools are still failures.",
       "test": "waiver_evidence"
     },
     {
@@ -172,8 +300,8 @@
         "strict gate: closes on policy findings"
       ],
       "decision": "unaffected",
-      "reason": "Export problems go through the existing problem macro, so strict and incremental fail and warn reports them.",
-      "test": "Policy strictness puts invalid Verify links"
+      "reason": "Policy strictness is unchanged. Unavailable tools still close the strict gate.",
+      "test": "strict gate: closes on policy findings"
     },
     {
       "path": "src/checks.rs",
@@ -182,7 +310,7 @@
       "deleted": false,
       "selectors": ["checks::tests::linters_required_in_gate"],
       "decision": "unaffected",
-      "reason": "The required-linters check runs unchanged right after the export check.",
+      "reason": "Required linter findings are unchanged; only the unavailable tool message is longer.",
       "test": "checks::tests::linters_required_in_gate"
     },
     {
@@ -192,7 +320,7 @@
       "deleted": false,
       "selectors": ["the guide rejects stale options, commands and topics"],
       "decision": "unaffected",
-      "reason": "The new command entry carries description, examples and parameters that the guide test validates against the parser.",
+      "reason": "New --no-ci for init and --ci for upgrade are registered metadata, which the guide test validates.",
       "test": "the guide rejects stale options, commands and topics"
     },
     {
@@ -202,7 +330,7 @@
       "deleted": false,
       "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
-      "reason": "Proactive assessment content is untouched. Only a new command entry is added.",
+      "reason": "Assessment metadata is unchanged; only init, doctor and upgrade descriptions mention tools.",
       "test": "workflow::tests::proactive_assessment"
     },
     {
@@ -212,7 +340,7 @@
       "deleted": false,
       "selectors": ["feedback_issue"],
       "decision": "unaffected",
-      "reason": "The feedback command entry is untouched.",
+      "reason": "Feedback command metadata is unchanged.",
       "test": "feedback_issue"
     },
     {
@@ -222,7 +350,7 @@
       "deleted": false,
       "selectors": ["review::tests::history_and_context"],
       "decision": "unaffected",
-      "reason": "The start and review command entries are untouched.",
+      "reason": "Start, review and audit metadata are unchanged.",
       "test": "review::tests::history_and_context"
     },
     {
@@ -232,8 +360,57 @@
       "deleted": false,
       "selectors": ["shadow pilot replays frozen observations"],
       "decision": "unaffected",
-      "reason": "The shadow command entry is untouched.",
+      "reason": "Shadow command metadata is unchanged.",
       "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "common.rs only gains the installer path constants shared by setup and checks. Review accounting is unchanged.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "The shared constants live in the common component so setup and verification stay independent, as the architecture checks show.",
+      "test": "checks::tests::architecture_control_must_fail_at_injected_import"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "Configuration loading and policy handling are unchanged; only constants are added.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "common.rs only gains the installer path constants. Linter configuration is unchanged.",
+      "test": "checks::tests::linters_required_in_gate"
     },
     {
       "path": "src/main.rs",
@@ -242,7 +419,7 @@
       "deleted": false,
       "selectors": ["adoption/Greenfield"],
       "decision": "unaffected",
-      "reason": "Greenfield setup dispatch is untouched. Only a boundaries arm is added.",
+      "reason": "main.rs only prepends .specify/tools/bin to PATH when it exists. Greenfield setup is unchanged.",
       "test": "adoption/Greenfield"
     },
     {
@@ -252,7 +429,7 @@
       "deleted": false,
       "selectors": ["the guide rejects stale options, commands and topics"],
       "decision": "unaffected",
-      "reason": "The new dispatch arm matches the new command entry, which the guide test checks.",
+      "reason": "Command dispatch and option parsing are unchanged apart from the PATH setup.",
       "test": "the guide rejects stale options, commands and topics"
     },
     {
@@ -262,7 +439,7 @@
       "deleted": false,
       "selectors": ["feedback_issue"],
       "decision": "unaffected",
-      "reason": "Feedback dispatch is untouched.",
+      "reason": "Feedback dispatch is unchanged.",
       "test": "feedback_issue"
     },
     {
@@ -272,7 +449,7 @@
       "deleted": false,
       "selectors": ["agent-audit/Advisory handoff"],
       "decision": "unaffected",
-      "reason": "Audit dispatch is untouched.",
+      "reason": "Audit dispatch is unchanged; PATH setup runs only when .specify/tools/bin exists.",
       "test": "agent-audit/Advisory handoff"
     },
     {
@@ -282,7 +459,7 @@
       "deleted": false,
       "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
       "decision": "unaffected",
-      "reason": "Guide and walkthrough dispatch are untouched.",
+      "reason": "Walkthrough dispatch is unchanged.",
       "test": "agent-workflow/Brief an agent for a walkthrough"
     },
     {
@@ -292,8 +469,8 @@
       "deleted": false,
       "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
       "decision": "unaffected",
-      "reason": "Discover dispatch is untouched.",
-      "test": "agent-workflow/Inspect a project before adoption"
+      "reason": "Discovery dispatch is unchanged.",
+      "test": "discovery inventories"
     },
     {
       "path": "src/main.rs",
@@ -302,8 +479,8 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Start and review dispatch are untouched.",
-      "test": "ci-workflow/Base ref and test reports"
+      "reason": "Review dispatch is unchanged.",
+      "test": "review::tests::reconcile_changes"
     },
     {
       "path": "src/main.rs",
@@ -314,21 +491,21 @@
         "feature-design/Design iterations preserve history and evidence through acceptance"
       ],
       "decision": "unaffected",
-      "reason": "Design dispatch is untouched.",
+      "reason": "Design dispatch is unchanged.",
       "test": "feature-design/Design iterations preserve history and evidence through acceptance"
     },
     {
       "path": "src/main.rs",
       "requirement": "formal-check/Boundary lint export",
-      "state": "new",
+      "state": "unchanged",
       "deleted": false,
       "selectors": [
         "architecture::lint::tests::boundary_exports_in_gate",
         "architecture::lint::tests::boundary_lint_export",
         "architecture::lint::tests::boundary_region_update"
       ],
-      "decision": "new",
-      "reason": "Routes specify boundaries to the export module with the shared option parser.",
+      "decision": "unaffected",
+      "reason": "main.rs adds PATH setup for .specify/tools/bin and setup inputs. Lint export dispatch is unchanged.",
       "test": "architecture::lint::tests::boundary_lint_export"
     },
     {
@@ -344,7 +521,7 @@
         "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "Assessment and gate dispatch are untouched.",
+      "reason": "Architecture checks find AEL through the same PATH lookup, now including the local tool folder.",
       "test": "actions::tests::architecture_migration"
     },
     {
@@ -358,7 +535,7 @@
         "formal-check/Verus process exit"
       ],
       "decision": "unaffected",
-      "reason": "Output formatting is shared. The boundaries command returns its exit code through the same path.",
+      "reason": "Output formatting and exit codes are unchanged.",
       "test": "formal-check/Report and exit status"
     },
     {
@@ -368,7 +545,7 @@
       "deleted": false,
       "selectors": ["gate_hook_exit_contract"],
       "decision": "unaffected",
-      "reason": "Hook mode dispatch is untouched.",
+      "reason": "Hook exit handling is unchanged.",
       "test": "gate_hook_exit_contract"
     },
     {
@@ -378,7 +555,7 @@
       "deleted": false,
       "selectors": ["shadow pilot replays frozen observations"],
       "decision": "unaffected",
-      "reason": "Shadow dispatch is untouched.",
+      "reason": "Shadow dispatch is unchanged.",
       "test": "shadow pilot replays frozen observations"
     },
     {
@@ -388,7 +565,7 @@
       "deleted": false,
       "selectors": ["gate_reports_counterexample"],
       "decision": "unaffected",
-      "reason": "Gate report dispatch is untouched.",
+      "reason": "Traceability reporting is unchanged.",
       "test": "gate_reports_counterexample"
     },
     {
@@ -398,7 +575,7 @@
       "deleted": false,
       "selectors": ["impact detects"],
       "decision": "unaffected",
-      "reason": "Impact dispatch is untouched.",
+      "reason": "Impact dispatch is unchanged.",
       "test": "impact detects"
     },
     {
@@ -408,8 +585,8 @@
       "deleted": false,
       "selectors": ["gate checks bound evidence", "gate/Evidence receipt"],
       "decision": "unaffected",
-      "reason": "Receipt and evidence dispatch are untouched.",
-      "test": "gate checks bound evidence"
+      "reason": "Evidence and receipt dispatch are unchanged.",
+      "test": "gate/Evidence receipt"
     },
     {
       "path": "src/main.rs",
@@ -421,7 +598,7 @@
         "actions::tests::setup_failure_does_not_apply_installation"
       ],
       "decision": "unaffected",
-      "reason": "Init dispatch is untouched.",
+      "reason": "OpenSpec setup is unchanged.",
       "test": "actions::tests::openspec_setup_preserves_existing_project"
     },
     {
@@ -431,7 +608,7 @@
       "deleted": false,
       "selectors": ["mutation/Caller mutation evidence"],
       "decision": "unaffected",
-      "reason": "Mutate dispatch is untouched.",
+      "reason": "Mutation dispatch is unchanged.",
       "test": "mutation/Caller mutation evidence"
     },
     {
@@ -441,7 +618,7 @@
       "deleted": false,
       "selectors": ["observations/Observed conformance"],
       "decision": "unaffected",
-      "reason": "Conform dispatch is untouched.",
+      "reason": "Observation dispatch is unchanged.",
       "test": "observations/Observed conformance"
     },
     {
@@ -451,8 +628,8 @@
       "deleted": false,
       "selectors": ["formal-check/Verus process exit", "gate_hook_exit_contract"],
       "decision": "unaffected",
-      "reason": "The CLI stays native Rust. The new command keeps the shared output formats and exit statuses.",
-      "test": "formal-check/Verus process exit"
+      "reason": "The CLI stays native Rust; the PATH setup uses std::env only.",
+      "test": "gate_hook_exit_contract"
     },
     {
       "path": "src/main.rs",
@@ -461,18 +638,185 @@
       "deleted": false,
       "selectors": ["refinement/Evidence identity"],
       "decision": "unaffected",
-      "reason": "Refine dispatch is untouched.",
+      "reason": "Refinement dispatch is unchanged.",
       "test": "refinement/Evidence identity"
     },
     {
-      "path": "openspec/specs/product-direction/spec.md",
-      "requirement": "product-direction/Boundaries in native linters",
+      "path": "src/spec.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "linked_tools reads the existing parsed references without changing how Formal lines are parsed or linked.",
+      "test": "tests::parser_fences_bindings_and_invalid_links"
+    },
+    {
+      "path": "src/spec.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Coverage and waiver parsing are untouched; the new helper only lists linked tools.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Linter setup per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "decision": "unaffected",
+      "reason": "The managed installer no longer counts as a Shell source, so Specify's own script never asks for a Shell linter. Other languages are unchanged.",
+      "test": "workflow::tests::linter_setup_per_language"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Only formal/install-tools.sh leaves the source inventory, like the formal/specify launcher. Assessment ranking is unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "adoption/Read-only discovery",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "discovery ranks inferred properties and distinguishes evidence across subsystems"
+      ],
+      "decision": "unaffected",
+      "reason": "Discovery skips the managed installer and otherwise classifies files as before.",
+      "test": "discovery ranks inferred properties and distinguishes evidence across subsystems"
+    },
+    {
+      "path": "src/workflow/inventory.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
+      "decision": "unaffected",
+      "reason": "Inventory output is unchanged for project files; the managed installer is not a project source.",
+      "test": "discovery inventories"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "adoption/Impact",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Impact"],
+      "decision": "unaffected",
+      "reason": "reports.rs only passes setup inputs to init. Impact reporting is unchanged.",
+      "test": "adoption/Impact"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Init still runs through the start report with the same options; only its setup inputs include linked tools.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
+      "decision": "unaffected",
+      "reason": "Walkthrough reports are unchanged by the init call signature.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Capture a candidate and inspect native regression evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "agent-workflow/Capture a candidate and inspect native regression evidence",
+        "agent-workflow/Capture a candidate with a falsifiable formal model"
+      ],
+      "decision": "unaffected",
+      "reason": "Capture reporting is unchanged by the init call signature.",
+      "test": "agent-workflow/Capture a candidate and inspect native regression evidence"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Investigate Git drift for changed requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Investigate Git drift for changed requirements"],
+      "decision": "unaffected",
+      "reason": "Drift reporting is unchanged by the init call signature.",
+      "test": "agent-workflow/Investigate Git drift for changed requirements"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "Init still passes the same architecture inventory, now inside setup inputs, as the migration test shows.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Impact detection is unchanged by the init call signature.",
+      "test": "impact detects"
+    },
+    {
+      "path": "openspec/specs/init/spec.md",
+      "requirement": "init/CI for GitHub projects",
       "state": "new",
       "contractOnly": true,
-      "selectors": ["architecture::lint::tests::boundary_lint_export"],
+      "selectors": ["actions::tests::github_projects_get_ci"],
       "decision": "new",
-      "reason": "Records Giulio's request to bring per-project boundary lint rules into Specify, with .ael as their single source.",
-      "test": "architecture::lint::tests::boundary_lint_export"
+      "reason": "A first init in a repository whose origin is on GitHub installs the workflow unless --no-ci is passed.",
+      "test": "actions::tests::github_projects_get_ci"
+    },
+    {
+      "path": "openspec/specs/init/spec.md",
+      "requirement": "init/Verification tool report",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["actions::tests::verification_tool_setup"],
+      "decision": "new",
+      "reason": "Init, upgrade and doctor report required tools, local installs and CI coverage; doctor fails when neither installs one.",
+      "test": "actions::tests::verification_tool_setup"
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Tools installed during onboarding",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["actions::tests::verification_tool_setup"],
+      "decision": "new",
+      "reason": "Onboarding names the installer and the guidance keeps requirements when a local install is blocked.",
+      "test": "actions::tests::verification_tool_setup"
     }
   ]
 }

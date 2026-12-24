@@ -33,7 +33,11 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    local hooks and PR previews. Model components in `.ael/`, bind production files, declare
    forbidden dependencies and add a negative control in `.ael/control.json`. Ensure CI runs AEL.
    Record a reason and reviewer for any unsupported language waiver. A scaffold alone is incomplete.
-   Run the full gate as described below and report excluded features, reasons and remaining gaps.
+   Install every tool that `doctor` lists under `toolchain` with `bash formal/install-tools.sh`
+   (pinned, checksum-verified, project-local, no package manager). If a local install is blocked,
+   keep requirements and policies unchanged, make sure CI installs the tools and report the blocked
+   command. Never make a check optional because a tool is missing locally. Run the full gate as
+   described below and report excluded features, reasons and remaining gaps.
 3. Run `assess` with the current release. On upgrade compare old and new capabilities against
    existing evidence. Prioritize contradictions, undocumented invariants and production paths that
    can bypass a verified function. In an empty project start with contrasting examples. Set up a

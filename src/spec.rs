@@ -86,6 +86,24 @@ pub fn parse(root: &Path) -> Result<V, String> {
         directory(root, &dir)
     }
 }
+/// Verification tools that the specs and active changes link, each with its first requirement.
+pub fn linked_tools(root: &Path) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let mut tools = std::collections::BTreeMap::new();
+    let mut scans = vec![parse(root)?];
+    for name in changes(root) {
+        scans.push(overlay(root, &name)?)
+    }
+    for scan in scans {
+        for r in scan["references"].as_array().into_iter().flatten() {
+            if let Some(t) = r["check"]["tool"].as_str() {
+                tools
+                    .entry(t.to_owned())
+                    .or_insert_with(|| r["requirementId"].as_str().unwrap_or_default().to_owned());
+            }
+        }
+    }
+    Ok(tools)
+}
 pub fn overlay(root: &Path, change: &str) -> Result<V, String> {
     let mut main = parse(root)?;
     if !valid_change(change) {

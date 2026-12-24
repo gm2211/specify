@@ -3,6 +3,10 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::Path};
 type R<T> = Result<T, String>;
 const CONFIG: &str = "formal/specify.json";
+/// Managed installer for verification tools.
+pub(crate) const TOOLS_SCRIPT: &str = "formal/install-tools.sh";
+/// Project-local tool folder that the installer fills and the CLI puts on PATH.
+pub(crate) const TOOLS_BIN: &str = ".specify/tools/bin";
 pub(crate) fn sha(s: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(s))
 }
