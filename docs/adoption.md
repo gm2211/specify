@@ -132,6 +132,41 @@ carry the same waiver. A waiver added in the change under review does not count.
 }
 ```
 
+### Project properties as lint rules
+
+Common rules catch common mistakes. A project's own structural properties, such as "handlers never
+call the database directly", "only `clock` reads system time" or "library code never panics", can
+usually be checked from the syntax tree too. Encode each one as a rule in the linter the project
+already runs, so the editor and CI report a break on the line that causes it. Use an AST-based rule
+rather than grep, which misses aliases and matches comments.
+
+`assess` prints the mechanism for each language on its Project rules line, and `discover` reports it
+as `rules`. Reach for the linter's own configuration first, then a custom rule:
+
+| Language   | Configuration                                          | Custom rule                                    |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------- |
+| Rust       | Clippy `disallowed-methods`, `disallowed-types`        | Dylint library                                 |
+| Go         | gocritic ruleguard                                     | go/analysis analyzer as a golangci-lint plugin |
+| TypeScript | ESLint `no-restricted-syntax`, `no-restricted-imports` | local ESLint plugin tested with RuleTester     |
+| Python     | Ruff `flake8-tidy-imports.banned-api`                  | Pylint or Flake8 plugin                        |
+| Any        | ast-grep or Semgrep rule                               | ast-grep or Semgrep rule                       |
+
+For example, a Rust project that reads time only through its clock module:
+
+```toml
+# clippy.toml — requirement: Deterministic replay
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "Read time through clock::now (Deterministic replay)" },
+]
+```
+
+Allow the one caller with `#[allow(clippy::disallowed_methods)]` in the clock module. For each rule,
+name the requirement in its message, add a fixture that must fail and one that must pass
+(`ast-grep test`, `semgrep --test`, RuleTester, a Dylint UI test), and run the rules with the linter
+in CI and a hook. Keep the requirement's own tests and formal links, because Specify does not read
+lint results. Generate import boundaries from `.ael` with `specify boundaries` rather than writing
+them by hand. Leave behavior that depends on values or state to tests and models.
+
 ## Start read-only
 
 Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project

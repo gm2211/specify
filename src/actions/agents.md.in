@@ -22,6 +22,18 @@ Every production language needs a linter that CI and a hook run. `${command} ass
 Set it up and read the linter's output before finishing. Specify does not run linters or read their
 output.
 
+Beyond common rules, encode project properties as static checks where the property is structural,
+such as "handlers never call the database directly", "only the clock module reads system time" or
+"library code never panics". Prefer an AST-based rule over grep: the language's linter
+configuration first (Clippy `disallowed-methods`, ESLint `no-restricted-syntax`, Ruff `banned-api`),
+then a custom rule (Dylint, a go/analysis analyzer for golangci-lint, an ESLint plugin) or
+ast-grep and Semgrep for any language. `${command} assess` lists the mechanism per language under
+Project rules. Name the requirement in the rule's message, add a fixture that must fail and one that
+must pass, and run the rules with the linter in CI and a hook. Keep the requirement's tests and
+formal links: Specify does not read lint results. Generate import boundaries from `.ael` with
+`${command} boundaries` rather than writing them by hand. Leave behavior that depends on values or
+state to tests and models.
+
 Review architecture separately with `${command} assess`. Model boundaries in `.ael/`, bind
 production sources, declare forbidden dependencies and add a negative control in `.ael/control.json`.
 Check AEL in CI. For unsupported languages record a reviewed waiver with a reason.
