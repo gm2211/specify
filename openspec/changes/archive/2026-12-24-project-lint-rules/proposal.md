@@ -7,3 +7,5 @@ for Rust, a go/analysis analyzer for Go, ast-grep or Semgrep for any language). 
 instructions, the skill, the `implement` guide and the adoption guide say when to write such a rule
 and how to test it. Specify still does not run linters or read their output, and lint rules are not
 requirement evidence.
+
+`Cargo.lock` records the version bump.

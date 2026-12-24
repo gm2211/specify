@@ -28,6 +28,9 @@
     "adoption/Proactive assessment": {
       "waived": "read-only inventory and finite report composition"
     },
+    "adoption/Project rules per language": {
+      "waived": "static guidance and read-only inventory"
+    },
     "adoption/Read-only discovery": {
       "waived": "filesystem and history heuristics"
     },
@@ -398,6 +401,9 @@
     "product-direction/Proactive adoption": {
       "waived": "agent guidance and reporting"
     },
+    "product-direction/Project properties as static checks": {
+      "waived": "product decision"
+    },
     "product-direction/Proof review and conformance": {
       "waived": "product decision"
     },
@@ -541,6 +547,24 @@
         "Implementation src/workflow/inventory.rs",
         "Implementation src/workflow/prompts.json",
         "Implementation src/workflow/reports.rs",
+        "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Project rules per language": {
+      "intent": "959a0a28ce044c6e",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::project_rules_per_language"
+      ],
+      "bindings": [
+        "Implementation src/actions/agents.md.in",
+        "Implementation src/commands.json",
+        "Implementation src/workflow/assessment.rs",
+        "Implementation src/workflow/linters.rs",
         "Test-source src/workflow/tests.rs",
         "receipt: reports/receipt.json"
       ],
@@ -1978,7 +2002,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 01bd7f19cebba44a4d23af89e4d98f39e64855d405925825398d76dfa4662652",
+        "Dependency Cargo.lock 4a1255b532ae328d211863d57f84c1d91e5edba9b27ca926609880d621b8d0cd",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2008,6 +2032,19 @@
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
         "workflow::tests::proactive_assessment"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Project properties as static checks": {
+      "intent": "dc59f01c0f6005df",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "workflow::tests::project_rules_per_language"
       ],
       "bindings": [
         "receipt: reports/receipt.json"
