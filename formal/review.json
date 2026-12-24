@@ -1,6 +1,6 @@
 {
-  "base": "804d6ba0f87af08e412bbfda59d74bb35386d5de",
-  "digest": "614c98c83dd34633cc9af97bccdf3420919765f22c345428d5a1617e851d5047",
+  "base": "16828e03f2fe5ddf281e01693af787ebc9089366",
+  "digest": "47785f6a21978138376c1936d3b704b4a07cbda0731e3e19397d4b10bdda13cc",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.17, so base selection for review is untouched, as the workflow regression shows.",
+      "reason": "Only the default release pin moves to 0.13.18, so base selection for review is untouched, as the workflow regression shows.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -32,7 +32,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version moves to 0.13.17. Tarball naming and contents follow the version as before.",
+      "reason": "Only the package version moves to 0.13.18. Tarball naming and contents follow the version as before.",
       "test": "ci-workflow/Release tarballs"
     },
     {
