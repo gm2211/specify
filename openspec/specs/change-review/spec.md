@@ -46,7 +46,8 @@ claims of passing tests. Independent findings SHALL remain advisory.
 A review record SHALL stay valid while the compared file contents and affected requirements are
 unchanged, whatever the base commit. The gate SHALL validate a record the caller names outside the
 tree exactly as a committed one. A trusted reviewer MAY author every decision, and its record SHALL
-be written only after passing the same validation.
+be written only after passing the same validation. A project MAY keep one record per change in a
+configured folder.
 
 - Formal: none (Git snapshots, native reports and reviewer integration)
 
@@ -70,9 +71,17 @@ be written only after passing the same validation.
 - **AND** Specify writes the record only if every row passes validation
 - **AND** a comparison with no rows needs no reviewer call
 
+#### Scenario: A folder of records
+
+- **WHEN** `reviewRecords` names a folder and a change is reviewed
+- **THEN** review and the gate use the record in that folder whose digest matches the comparison
+- **AND** records of earlier changes stay in place and approve nothing else
+- **AND** a reviewer-authored record is written there under its digest
+
 - Implementation: src/review.rs
 - Test-source: src/review/tests.rs
 - Verify: test review::tests::unrelated_merges_keep_a_review_fresh
+- Verify: test review::tests::a_folder_keeps_one_record_per_change
 - Verify: test review::tests::reviewer_authors_a_record_outside_the_tree
 
 ### Requirement: Plan and audit changes
