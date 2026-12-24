@@ -140,8 +140,10 @@ rule (Dylint, a go/analysis analyzer for golangci-lint, an ESLint plugin) or ast
 for any language. `./specify assess` lists the mechanism per language under Project rules. Name the
 requirement in the rule's message, add a fixture that must fail and one that must pass, and run the
 rules with the linter in CI and a hook. Keep the requirement's tests and formal links: Specify does
-not read lint results. Generate import boundaries from `.ael` with `./specify boundaries` rather
-than writing them by hand. Leave behavior that depends on values or state to tests and models.
+not read lint results. Record the rule, or `none` with a reason when a linter is not a good fit, as
+`staticRule` on each new or changed row of the change review. Generate import boundaries from `.ael`
+with `./specify boundaries` rather than writing them by hand. Leave behavior that depends on values
+or state to tests and models.
 
 Review architecture separately with `./specify assess`. Model boundaries in `.ael/`, bind production
 sources, declare forbidden dependencies and add a negative control in `.ael/control.json`. Check AEL

@@ -30,7 +30,8 @@ then a custom rule (Dylint, a go/analysis analyzer for golangci-lint, an ESLint 
 ast-grep and Semgrep for any language. `${command} assess` lists the mechanism per language under
 Project rules. Name the requirement in the rule's message, add a fixture that must fail and one that
 must pass, and run the rules with the linter in CI and a hook. Keep the requirement's tests and
-formal links: Specify does not read lint results. Generate import boundaries from `.ael` with
+formal links: Specify does not read lint results. Record the rule, or `none` with a reason when a
+linter is not a good fit, as `staticRule` on each new or changed row of the change review. Generate import boundaries from `.ael` with
 `${command} boundaries` rather than writing them by hand. Leave behavior that depends on values or
 state to tests and models.
 

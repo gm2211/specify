@@ -70,6 +70,9 @@
     "change-review/Review as factory evidence": {
       "waived": "Git snapshots, native reports and reviewer integration"
     },
+    "change-review/Static rule choice": {
+      "waived": "presence and file checks on the review record"
+    },
     "ci-workflow/Base ref and test reports": {
       "waived": "GitHub workflow behavior, exercised by CI itself"
     },
@@ -409,6 +412,9 @@
     },
     "product-direction/README stays current": {
       "waived": "Markdown consistency and presentation are checked by tests and visual review"
+    },
+    "product-direction/Recorded static rule choice": {
+      "waived": "product decision"
     },
     "product-direction/Results visible in a UI": {
       "waived": "product decision"
@@ -779,6 +785,21 @@
         "review::tests::a_folder_keeps_one_record_per_change",
         "review::tests::reviewer_authors_a_record_outside_the_tree",
         "review::tests::unrelated_merges_keep_a_review_fresh"
+      ],
+      "bindings": [
+        "Implementation src/review.rs",
+        "Test-source src/review/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "change-review/Static rule choice": {
+      "intent": "74d223434a8608c1",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::static_rule_choice"
       ],
       "bindings": [
         "Implementation src/review.rs",
@@ -2006,7 +2027,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 7338f3b693637ead5ac2cc99796aaae1c19904eef0a0b7af9f72ca20f6e3d298",
+        "Dependency Cargo.lock 85cc9718847dc151e5134326bee0a93a25744189203749e378a43da3150f919b",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2077,6 +2098,19 @@
         "product-direction/README stays current",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Recorded static rule choice": {
+      "intent": "acb29a2a48f2270a",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "review::tests::static_rule_choice"
       ],
       "bindings": [
         "receipt: reports/receipt.json"

@@ -35,6 +35,16 @@ Fill in these fields for each row.
 - `test` names a linked selector with exactly one passing result. For a fix, choose a regression
   test and check that it fails before the fix. Use `--test-report reports/tests.xml` to override
   configured reports. Configure receipts in the gate to check report freshness.
+- `staticRule` is required for `new` and `changed`. Set `rule` to the project lint rule file that
+  enforces the requirement, such as `clippy.toml` or `lint/no-db-in-api.yml`, or to `none` when a
+  linter is not a good fit, and explain the choice in `reason`. Specify checks that a named file
+  exists. Whether the rule matches the requirement is the reviewer's call.
+
+```json
+{
+  "staticRule": { "rule": "none", "reason": "Retry order depends on runtime state, tested instead" }
+}
+```
 
 The digest binds each changed file's content on both sides and every affected requirement. It
 ignores the base commit, so a record survives merges that touch neither. A target edit to a reviewed

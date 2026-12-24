@@ -93,7 +93,9 @@ Related commands include `specify assess`, `specify discover`, `specify investig
    then a custom rule (Dylint, a go/analysis analyzer, an ESLint plugin) or ast-grep and Semgrep.
    Name the requirement in the rule message, add a failing and a passing fixture and run the rule
    with the linter in CI and a hook. Keep the requirement's tests: Specify does not read lint
-   results. Generate import boundaries from `.ael` with `specify boundaries`.
+   results. Record the rule file, or `none` with a reason when a linter is not a good fit, as
+   `staticRule` on each new or changed row of formal/review.json. Generate import boundaries from
+   `.ael` with `specify boundaries`.
 6. Map the requirement to the real path with `- Implementation: src/queue.py`. Record related files
    under Test-source, Caller, Dependency and Decision as applicable. Inspect how the checked
    decision reaches users.
