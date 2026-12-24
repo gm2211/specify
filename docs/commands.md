@@ -384,8 +384,8 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 - `--no-cache` — Re-run every check instead of reusing cached passing results
 - `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)
-- `--decisions` — Change review record: project-relative, or absolute for one kept outside the tree
-  (default formal/review.json)
+- `--decisions` — Change review record or folder of records: project-relative, or absolute for one
+  kept outside the tree (default reviewRecords, else formal/review.json)
 - `--hook` — stop or pre-push: report on stderr; a missing tool does not block
 - `--tool` — Filter by tool (quint, lean, lemmascript, verus, ael)
 - `--timeout-ms` — Deadline per check, 1–600000 milliseconds (default 60000)
@@ -754,8 +754,8 @@ Reconcile changed production files with requirements and test results
 - `--spec` — Legacy .spec directory relative to the project root
 - `--base` — Fetched Git target or commit
 - `--template` — Emit a blank decision record for the current comparison
-- `--decisions` — Review record: project-relative, or absolute for one kept outside the tree
-  (default formal/review.json)
+- `--decisions` — Review record or folder of records: project-relative, or absolute for one kept
+  outside the tree (default reviewRecords, else formal/review.json)
 - `--test-report` — Comma-separated native test reports
 - `--reviewer` — Absolute executable for independent review: advisory findings, or decisions with
   --decide

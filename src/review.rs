@@ -97,16 +97,71 @@ fn identity(r: Option<&Requirement>) -> V {
         json!([r.id, r.text, r.paths, r.tests, r.models])
     })
 }
-/// A record may sit outside the tree when the caller names it by absolute path.
-fn record_path(root: &Path, file: &str) -> Result<Option<std::path::PathBuf>, String> {
+/// A record may sit outside the tree when the caller names it by absolute path. A folder keeps
+/// one record per change, and the comparison digest selects among them.
+fn record_path(
+    root: &Path,
+    file: &str,
+    digest: &str,
+) -> Result<Option<std::path::PathBuf>, String> {
     let path = Path::new(file);
-    if path.is_absolute() {
-        return Ok(path.is_file().then(|| path.to_path_buf()));
+    let folder = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        root.join(file)
+    };
+    if !folder.is_dir() {
+        if path.is_absolute() {
+            return Ok(path.is_file().then(|| path.to_path_buf()));
+        }
+        if !folder.exists() {
+            return Ok(None);
+        }
+        return checks::bound(root, file).map(Some);
     }
-    if !root.join(file).exists() {
-        return Ok(None);
+    let inside = |name: &std::ffi::OsStr| -> Result<std::path::PathBuf, String> {
+        if path.is_absolute() {
+            return Ok(folder.join(name));
+        }
+        let name = name.to_str().ok_or("Invalid review record name")?;
+        checks::bound(root, &format!("{}/{name}", file.trim_end_matches('/')))
+    };
+    let named = folder.join(record_name(digest));
+    if fs::symlink_metadata(&named).is_ok_and(|m| m.is_file()) {
+        return inside(named.file_name().unwrap()).map(Some);
     }
-    checks::bound(root, file).map(Some)
+    // Hand-named records are found by their digest. Other files in the folder are history.
+    let mut names: Vec<_> = fs::read_dir(&folder)
+        .map_err(|e| format!("{file}: {e}"))?
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.file_name())
+        .filter(|n| Path::new(n).extension().is_some_and(|x| x == "json"))
+        .collect();
+    names.sort();
+    for name in names {
+        let candidate = inside(&name)?;
+        let matches = fs::read_to_string(&candidate)
+            .ok()
+            .and_then(|body| serde_json::from_str::<V>(&body).ok())
+            .is_some_and(|record| record["digest"] == digest);
+        if matches {
+            return Ok(Some(candidate));
+        }
+    }
+    Ok(None)
+}
+fn record_name(digest: &str) -> String {
+    format!("{}.json", &digest[..digest.len().min(16)])
+}
+/// The caller's `--decisions`, else the project's record folder, else the single committed record.
+fn decisions(root: &Path, o: &V) -> Result<Option<String>, String> {
+    if let Some(path) = o["decisions"].as_str() {
+        return Ok(Some(path.to_owned()));
+    }
+    Ok(crate::common::config(root)?["reviewRecords"]
+        .as_str()
+        .map(|folder| format!("{}/", folder.trim_end_matches('/'))))
 }
 fn linked(r: &Requirement, path: &str) -> bool {
     r.paths.iter().chain(&r.models).any(|p| p == path)
@@ -331,16 +386,16 @@ fn decision_error(c: &Comparison, row: &V, d: &V) -> Option<&'static str> {
     }
     None
 }
-fn stored(root: &Path, o: &V) -> Result<(String, V), String> {
-    let path = o["decisions"].as_str().unwrap_or("formal/review.json");
-    let record = match record_path(root, path)? {
+fn stored(root: &Path, o: &V, digest: &str) -> Result<(String, V), String> {
+    let path = decisions(root, o)?.unwrap_or_else(|| "formal/review.json".into());
+    let record = match record_path(root, &path, digest)? {
         Some(file) => fs::read_to_string(file)
             .map_err(|e| e.to_string())
             .and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
             .map_err(|e| format!("{path}: {e}"))?,
         None => V::Null,
     };
-    Ok((path.to_owned(), record))
+    Ok((path, record))
 }
 fn validate(
     root: &Path,
@@ -469,6 +524,28 @@ fn consult(root: &Path, o: &V, exe: &str, c: &Comparison, decide: bool) -> Resul
 }
 /// Write an accepted reviewer record where the caller asked, inside the project or by absolute path.
 fn save(root: &Path, file: &str, record: &V) -> Result<(), String> {
+    let given = Path::new(file);
+    let folder = file.ends_with('/')
+        || if given.is_absolute() {
+            given.is_dir()
+        } else {
+            root.join(file).is_dir()
+        };
+    // A record folder is history. An unchanged comparison adds nothing to it.
+    if folder && record["rows"].as_array().is_some_and(Vec::is_empty) {
+        return Ok(());
+    }
+    let named;
+    let file = if folder {
+        named = format!(
+            "{}/{}",
+            file.trim_end_matches('/'),
+            record_name(text(&record["digest"]))
+        );
+        named.as_str()
+    } else {
+        file
+    };
     let path = Path::new(file);
     let target = if path.is_absolute() {
         path.to_path_buf()
@@ -512,9 +589,8 @@ fn review(root: &Path, o: &V) -> Result<(V, i32), String> {
         let exe = o["reviewer"]
             .as_str()
             .ok_or("--decide requires --reviewer")?;
-        let path = o["decisions"]
-            .as_str()
-            .ok_or("--decide requires an explicit --decisions output path")?;
+        let path = decisions(root, o)?
+            .ok_or("--decide requires --decisions or a configured reviewRecords folder")?;
         // Nothing to decide needs no reviewer call.
         let answer = if c.rows.is_empty() {
             json!({"rows":[]})
@@ -534,7 +610,7 @@ fn review(root: &Path, o: &V) -> Result<(V, i32), String> {
             json!({"base":base,"digest":c.digest,"source":"reviewer","rows":rows}),
         )
     } else {
-        stored(root, o)?
+        stored(root, o, &c.digest.clone())?
     };
     let problems = validate(root, o, &mut c, &path, &record)?;
     if decide && problems.is_empty() {

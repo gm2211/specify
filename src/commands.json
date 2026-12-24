@@ -453,7 +453,7 @@
         },
         {
           "name": "--decisions",
-          "description": "Change review record: project-relative, or absolute for one kept outside the tree (default formal/review.json)",
+          "description": "Change review record or folder of records: project-relative, or absolute for one kept outside the tree (default reviewRecords, else formal/review.json)",
           "required": false,
           "type": "string"
         },
@@ -1304,7 +1304,7 @@
         },
         {
           "name": "--decisions",
-          "description": "Review record: project-relative, or absolute for one kept outside the tree (default formal/review.json)",
+          "description": "Review record or folder of records: project-relative, or absolute for one kept outside the tree (default reviewRecords, else formal/review.json)",
           "required": false,
           "type": "string"
         },

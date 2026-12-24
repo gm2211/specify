@@ -102,6 +102,17 @@ after merging it into the branch, as `--base`. Reuse a record while its digest s
 review again when it does not. Specify cannot tell who ran the adapter. Keep the reviewer separate
 from the implementer and trust the record only from the system that produced it.
 
+## A folder of records
+
+Set `"reviewRecords": "openspec/reviews"` in `formal/specify.json` to keep one record per change
+beside the specs. Review and the gate then use the JSON file in that folder whose digest matches the
+comparison. Name a hand-written record as you like, for example `2026-12-24-retry.json`. A
+reviewer-authored record is saved under the first 16 characters of its digest. Commit the record
+with the change and leave earlier ones in place. They approve nothing else and remain as the history
+of decisions and reasons. Parallel branches add different files, so they never conflict. A
+comparison with no rows adds no file. `--decisions` still overrides the folder for one run and may
+itself name a folder.
+
 ## Historical audit
 
 `specify audit --last 100 --format json` walks first parents from HEAD or `--base`. For an exact PR

@@ -339,3 +339,88 @@ echo '{{"rows":[{{"path":"job.rs","requirement":"{id}","decision":"{decision}","
         json!({"base":"HEAD","reviewer":reviewer,"decide":true,"decisions":"../review.json"});
     assert!(review(root, &escape).is_err());
 }
+
+#[test]
+fn a_folder_keeps_one_record_per_change() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    put(root, "openspec/specs/jobs/spec.md", DOC);
+    put(
+        root,
+        "formal/specify.json",
+        r#"{"changeReview":true,"reviewRecords":"openspec/reviews","testReports":["tests.tap"]}"#,
+    );
+    put(root, "job.rs", "fn run() {}\n");
+    // Earlier changes left their records and a note behind.
+    put(
+        root,
+        "openspec/reviews/2026-01-01-earlier.json",
+        r#"{"digest":"old","rows":[]}"#,
+    );
+    put(
+        root,
+        "openspec/reviews/README.md",
+        "One record per change.\n",
+    );
+    commit(root);
+    put(root, "job.rs", "fn run() { dispatch(); }\n");
+    put(
+        root,
+        "tests.tap",
+        "TAP version 13\n1..1\nok 1 - runs_once\n",
+    );
+    let cfg = crate::common::config(root).unwrap();
+    let gate = || enforce(root, "HEAD", &cfg, &json!({"base":"HEAD"})).unwrap();
+    assert!(!gate().is_empty(), "no record for this change yet");
+
+    // A hand-named record is found by its digest.
+    let (mut record, _) = review(root, &json!({"base":"HEAD","template":true})).unwrap();
+    assert_eq!(record["rows"].as_array().unwrap().len(), 1, "{record}");
+    let id = record["rows"][0]["requirement"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    record["rows"][0]["decision"] = json!("fix");
+    record["rows"][0]["reason"] = json!("Run still dispatches once");
+    record["rows"][0]["test"] = json!("runs_once");
+    let named = "openspec/reviews/2026-12-24-dispatch.json";
+    put(root, named, &record.to_string());
+    assert!(gate().is_empty(), "{:?}", gate());
+
+    // The next change needs its own record. The earlier ones stay as history.
+    put(root, "job.rs", "fn run() { dispatch_twice(); }\n");
+    assert!(!gate().is_empty(), "stale");
+    let reviewer = outside.path().join("adapter");
+    fs::write(
+        &reviewer,
+        format!(
+            r#"#!/bin/sh
+echo '{{"rows":[{{"path":"job.rs","requirement":"{id}","decision":"fix","reason":"Run dispatches once more","test":"runs_once"}}]}}'
+"#
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&reviewer, fs::Permissions::from_mode(0o700)).unwrap();
+    let (report, code) = review(
+        root,
+        &json!({"base":"HEAD","reviewer":reviewer,"decide":true}),
+    )
+    .unwrap();
+    assert_eq!(code, 0, "{report}");
+    let digest = report["digest"].as_str().unwrap();
+    assert!(
+        root.join(format!("openspec/reviews/{}.json", &digest[..16]))
+            .is_file()
+    );
+    assert!(root.join(named).is_file());
+    assert!(gate().is_empty(), "{:?}", gate());
+
+    put(
+        root,
+        "formal/specify.json",
+        r#"{"reviewRecords":"../reviews"}"#,
+    );
+    assert!(crate::common::config(root).is_err());
+}

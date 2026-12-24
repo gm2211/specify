@@ -438,6 +438,22 @@ Source (2026-12-18)
 - **WHEN** a factory reviews a branch whose spec delta is committed with the code
 - **THEN** its own reviewer can supply validated decisions without committing the record
 
+### Requirement: Review records as history
+
+Specify SHALL let a project keep each change review in its repository as a lasting record.
+
+Source (2026-12-24), on where the review record lives for the long term
+
+> both the task + ADR-style folder in the repo (near the spec folder?)
+
+- Formal: none (product decision)
+- Verify: test review::tests::a_folder_keeps_one_record_per_change
+
+#### Scenario: Look back at a change
+
+- **WHEN** a change merges in a project that keeps a record folder
+- **THEN** its decisions and reasons remain in the repository beside the specs
+
 ### Requirement: Architecture by default
 
 Specify SHALL require project architecture verification independently of behavioral check selection.
