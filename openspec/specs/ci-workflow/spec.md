@@ -191,6 +191,7 @@ Maintainers SHALL be able to pack and smoke-test a host release with a checksum 
 - Implementation: examples/snooze/worker.mjs
 
 - Implementation: scripts/lint-all.sh
+- Implementation: eslint.config.mjs
 - Test-source: scripts/rust.test.mjs
 - Dependency: scripts/rust-tests.json
 

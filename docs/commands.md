@@ -409,6 +409,32 @@ Snapshot requirements, links and reviewed inputs in formal/specify.lock
   lock.
 - `--root` — Project root containing openspec/ (default: current directory)
 
+### specify boundaries
+
+Export the forbidden dependencies in .ael as rules for ESLint, golangci-lint depguard or
+import-linter
+
+- **When** Surfacing architecture boundaries in the editor and the project's own lint run, so a
+  forbidden import fails before the gate.
+- **Prerequisites** Model components and forbids in .ael/ and install AEL. For depguard, declare the
+  module in go.mod at the root.
+- **Examples** `specify boundaries --linter eslint --write .ael/boundaries.eslint.json`
+  `specify boundaries --linter depguard --write .golangci.yml`
+  `specify boundaries --linter import-linter --check .importlinter`
+- **Evidence** Linter rules derived from AEL's map: one zone, depguard rule or forbidden contract
+  per component and forbidden component. Rust is never exported and stays on AEL.
+- **Limits** Only direct imports are forbidden, as in AEL, so a permitted gateway component stays
+  allowed. Globs without a literal package or module prefix are skipped with a reason. Specify does
+  not run the linter.
+- **On failure** With --check, exit 1 means the file is stale: run the same command with --write and
+  review the diff. List the file under architecture.lintExports so the gate catches drift.
+- `--root` — Project root containing .ael/ (default: current directory)
+- `--linter` — eslint (import/no-restricted-paths zones), depguard or import-linter
+- `--write` — Write the rules: a .json file whole, any other file between # specify:begin:boundaries
+  and # specify:end:boundaries lines
+- `--check` — Exit 1 when the file differs from the rules .ael implies
+- `--ael-bin` — AEL executable (default: ael)
+
 ### specify trace export
 
 Write ITF traces of the Quint models for conformance tests to replay

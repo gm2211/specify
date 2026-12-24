@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.14/specify-0.13.14.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.13.15/specify-0.13.15.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -98,7 +98,13 @@ project's pinned `./formal/specify` in place of `specify`. Run `specify capabili
 Empty projects start with `strict`. Existing work starts with `incremental`, which keeps historical
 coverage gaps visible while requiring coverage for new work. Setup preserves existing configuration.
 For supported production code, [model architecture boundaries](docs/adoption.md#architecture) and
-add a forbidden import that AEL must catch. Run `specify assess` to see gaps.
+add a forbidden import that AEL must catch. Run `specify assess` to see gaps. Export those
+boundaries to [your own linter](docs/adoption.md#boundaries-in-your-linters) so the editor flags a
+forbidden import too:
+
+```sh
+specify boundaries --linter depguard --write .golangci.yml  # or eslint, import-linter
+```
 
 Setup lists the verification tools the project needs (Quint, Lean, Verus, LemmaScript or AEL) and
 writes `formal/install-tools.sh`, which installs pinned, checksum-verified copies into
@@ -199,7 +205,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.14
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.15
     with:
       policy: strict
       test-reports-artifact: test-reports

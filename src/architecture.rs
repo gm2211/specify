@@ -1,5 +1,6 @@
 //! Ask the AEL compiler for ownership. Parsing KCL as text would count comments,
 //! ignored paths, and inactive declarations as enforced boundaries.
+pub(crate) mod lint;
 use crate::{checks, workflow};
 use serde_json::{Value, json};
 use std::{path::Path, time::Instant};

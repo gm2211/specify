@@ -53,6 +53,10 @@ pub fn config(root: &Path) -> Result<Value, String> {
             "changeReview" if v.is_boolean() => cfg[k] = v.clone(),
             "changeReview" => return Err(format!("{CONFIG}: changeReview must be boolean")),
             "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
+            "linters" => {
+                validate_linters(v)?;
+                cfg[k] = v.clone()
+            }
             _ => extra.push(k.as_str()),
         }
     }
@@ -105,4 +109,32 @@ pub fn config(root: &Path) -> Result<Value, String> {
         }
     }
     Ok(cfg)
+}
+
+/// Validates the `linters` section of formal/specify.json.
+fn validate_linters(v: &Value) -> Result<(), String> {
+    let bad = || {
+        Err("formal/specify.json: linters takes required (boolean) and waivers, each with language, reason and reviewedBy".to_owned())
+    };
+    let Some(obj) = v.as_object() else {
+        return bad();
+    };
+    for (k, x) in obj {
+        let ok = match k.as_str() {
+            "required" => x.is_boolean(),
+            "waivers" => x.as_array().is_some_and(|ws| {
+                ws.iter().all(|w| {
+                    w.as_object().is_some_and(|o| o.len() == 3)
+                        && ["language", "reason", "reviewedBy"]
+                            .iter()
+                            .all(|f| !s(&w[*f]).trim().is_empty())
+                })
+            }),
+            _ => false,
+        };
+        if !ok {
+            return bad();
+        }
+    }
+    Ok(())
 }

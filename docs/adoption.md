@@ -82,6 +82,56 @@ with nonempty `reason` and `reviewedBy`. The waiver applies only to unsupported 
 language detection and omissions manually, especially generated code and unusual extensions.
 Ownership alone cannot establish runtime behavior.
 
+### Boundaries in your linters
+
+Export the same forbids to the project's own linter so the editor flags a forbidden import before
+the gate does. `.ael` stays the source. Each rule forbids only direct imports, so a gateway such as
+a store package that alone may reach the database stays allowed.
+
+```sh
+./formal/specify boundaries --linter depguard --write .golangci.yml
+./formal/specify boundaries --linter eslint --write .ael/boundaries.eslint.json
+./formal/specify boundaries --linter import-linter --write .importlinter
+```
+
+A JSON file is written whole. Load it as the options of `import/no-restricted-paths` (or
+`import-x/no-restricted-paths`) in `eslint.config.mjs`. Any other file changes only between a
+`# specify:begin:boundaries` and a `# specify:end:boundaries` line, indented where the rules belong,
+for example under `linters.settings.depguard` in `.golangci.yml`. Go package paths come from the
+root `go.mod`. Globs without a literal package or module prefix are skipped and listed. Rust is
+never exported: Clippy cannot express module boundaries inside a crate, so AEL enforces them alone.
+
+List each export under `architecture.lintExports` so the gate reports one that drifted from `.ael`.
+`--check` gives the same answer locally and exits 1 when the file is stale.
+
+```json
+{
+  "architecture": {
+    "lintExports": [{ "linter": "depguard", "path": ".golangci.yml" }]
+  }
+}
+```
+
+## Linters
+
+`assess` and `discover` report each production language as missing, configured or enforced. A linter
+is enforced when a CI workflow or a Git hook reaches it, directly or through package and project
+scripts. Specify does not run linters or read their output. Agents read it.
+
+To make the gate require them, set `linters.required`. Under strict and incremental policies a
+language without an enforced linter closes the gate. Warn reports it. A language with no usable
+linter needs a waiver with a nonempty `reason` and `reviewedBy`, and the target branch must already
+carry the same waiver. A waiver added in the change under review does not count.
+
+```json
+{
+  "linters": {
+    "required": true,
+    "waivers": [{ "language": "Zig", "reason": "No maintained linter", "reviewedBy": "owner" }]
+  }
+}
+```
+
 ## Start read-only
 
 Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project

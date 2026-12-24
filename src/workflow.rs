@@ -62,6 +62,7 @@ mod debt;
 pub use debt::*;
 mod inventory;
 mod linters;
+pub(crate) use linters::required as required_linters;
 pub mod pr_spec;
 pub use inventory::*;
 mod finding;

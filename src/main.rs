@@ -153,6 +153,7 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
             review::run(name, root, o, topic)
         }
         "feedback" => feedback::run(o),
+        "boundaries" => architecture::lint::run(root, o),
         "capabilities" => Ok((guide::capabilities(o), 0)),
         "guide" if topic.is_some() || o.get("workflow").is_some() || o.get("root").is_some() => {
             Ok((guide::report(root, o, topic)?, 0))

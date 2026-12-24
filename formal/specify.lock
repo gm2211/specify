@@ -120,9 +120,12 @@
         {
           "link": "ael .ael",
           "expect": "holds",
-          "definition": "tree:6ab0c3c7e83d6899"
+          "definition": "tree:680d971f708f270c"
         }
       ]
+    },
+    "formal-check/Boundary lint export": {
+      "waived": "rendering of an external tool's report, covered by native tests"
     },
     "formal-check/Caller-owned tools": {
       "waived": "input/output behavior, covered by unit tests"
@@ -258,6 +261,9 @@
         }
       ]
     },
+    "gate/Required linters": {
+      "waived": "read-only inventory of configuration and CI text, covered by a gate test"
+    },
     "gate/Rust trace replay": {
       "waived": "trace sampling checks the Rust implementation"
     },
@@ -286,9 +292,6 @@
       "waived": "file setup behavior, covered by unit tests"
     },
     "init/Agent Stop hook": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/CI for GitHub projects": {
       "waived": "file setup behavior, covered by unit tests"
     },
     "init/Claude Code skill": {
@@ -320,12 +323,6 @@
     "init/Set up OpenSpec": {
       "waived": "file setup behavior, covered by unit tests"
     },
-    "init/Verification tool installer": {
-      "waived": "installer behavior, covered by unit tests"
-    },
-    "init/Verification tool report": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
     "mutation/Caller mutation evidence": {
       "waived": "evidence validation and process boundary"
     },
@@ -355,6 +352,9 @@
     },
     "product-direction/Architecture by default": {
       "waived": "the adoption policy is tested through the project gate"
+    },
+    "product-direction/Boundaries in native linters": {
+      "waived": "product decision"
     },
     "product-direction/Check production behavior": {
       "waived": "product decision"
@@ -406,9 +406,6 @@
     },
     "product-direction/Short assessment request": {
       "waived": "agent behavior requires scenario evaluation"
-    },
-    "product-direction/Tools installed during onboarding": {
-      "waived": "product decision"
     },
     "refinement/Evidence identity": {
       "waived": "filesystem and report checks"
@@ -813,6 +810,7 @@
       ],
       "bindings": [
         "Dependency scripts/rust-tests.json 45e73add84af09aeae33869d67c8afc56680a652c63f5ac4a156c6c2c1e37436",
+        "Implementation eslint.config.mjs",
         "Implementation examples/snooze/demo.mjs",
         "Implementation examples/snooze/worker.mjs",
         "Implementation scripts/bump-version.sh",
@@ -998,6 +996,25 @@
       "bindings": [
         "Decision .ael/system.k",
         "Implementation src/checks/adapters.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "formal-check/Boundary lint export": {
+      "intent": "861a932df6bfb5df",
+      "tests": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/architecture/lint.rs",
+        "Implementation src/checks.rs",
+        "Implementation src/main.rs",
+        "Test-source src/architecture/lint.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1377,6 +1394,23 @@
       "bounds": [],
       "models": []
     },
+    "gate/Required linters": {
+      "intent": "c2186692d5775976",
+      "tests": [
+        "checks::tests::linters_required_in_gate",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks.rs",
+        "Implementation src/common.rs",
+        "Implementation src/workflow/linters.rs",
+        "Test-source src/checks/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "gate/Rust trace replay": {
       "intent": "a15d4b357d365cb7",
       "tests": [
@@ -1524,19 +1558,6 @@
       "bounds": [],
       "models": []
     },
-    "init/CI for GitHub projects": {
-      "intent": "755ccb5a447674c8",
-      "tests": [
-        "actions::tests::github_projects_get_ci",
-        "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
-      ],
-      "bindings": [
-        "receipt: reports/receipt.json"
-      ],
-      "bounds": [],
-      "models": []
-    },
     "init/Claude Code skill": {
       "intent": "afc9aabef2c61a8a",
       "tests": [
@@ -1621,35 +1642,6 @@
       ],
       "bindings": [
         "Implementation src/main.rs",
-        "receipt: reports/receipt.json"
-      ],
-      "bounds": [],
-      "models": []
-    },
-    "init/Verification tool installer": {
-      "intent": "5e7ae0515b76d27a",
-      "tests": [
-        "actions::tests::tool_installer_matches_ci_pins",
-        "actions::tests::tool_installer_rejects_tampered_downloads",
-        "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
-      ],
-      "bindings": [
-        "Implementation formal/install-tools.sh",
-        "Implementation src/actions/install-tools.sh.in",
-        "receipt: reports/receipt.json"
-      ],
-      "bounds": [],
-      "models": []
-    },
-    "init/Verification tool report": {
-      "intent": "87609a6ec8d2c668",
-      "tests": [
-        "actions::tests::verification_tool_setup",
-        "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
-      ],
-      "bindings": [
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1799,6 +1791,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Boundaries in native linters": {
+      "intent": "1af6baa8b4931c18",
+      "tests": [
+        "architecture::lint::tests::boundary_lint_export",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Check production behavior": {
       "intent": "ac34c4fc58efa62f",
       "tests": [
@@ -1919,7 +1924,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock d41302eb76c8e167bd9b336e723b1514d86a15b457d47904d71fe5297ba2dc74",
+        "Dependency Cargo.lock 51247b068c6e1cfd45b48d69693c4b0763ee89d77bd9afc8b6baca2f2abf2eca",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2029,19 +2034,6 @@
       "intent": "ec75467be0da84b2",
       "tests": [
         "actions::tests::architecture_migration",
-        "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
-      ],
-      "bindings": [
-        "receipt: reports/receipt.json"
-      ],
-      "bounds": [],
-      "models": []
-    },
-    "product-direction/Tools installed during onboarding": {
-      "intent": "0f6f5dce02e18714",
-      "tests": [
-        "actions::tests::verification_tool_setup",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
