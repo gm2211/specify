@@ -468,6 +468,49 @@ fn gate_requires_delta_for_weakening() {
 
 #[test]
 #[cfg(unix)]
+fn gate_requires_delta_for_retargeted_test_selector() {
+    let spec = |verify: &str| {
+        format!("### Requirement: Safety\n- Formal: none (test fixture)\n- Verify: test {verify}\n")
+    };
+    let dir = project("- Formal: none (test fixture)\n- Verify: test worker/Start a job");
+    let root = dir.path();
+    fs::write(
+        root.join("formal/specify.json"),
+        r#"{"testReports":["tests.tap"]}"#,
+    )
+    .unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - worker/Start a job\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    commit_fixture(root);
+    let gate = || run("gate", root, &json!({"policy": "strict"})).unwrap();
+    let (v, code) = gate();
+    assert_eq!(code, 0, "{v}");
+    fs::write(root.join("tests.tap"), "ok 1 - worker/Other\n").unwrap();
+    let (v, code) = gate();
+    assert_eq!((code, s(&v["verify"][0]["status"])), (1, "missing"), "{v}");
+    // A broader selector passes on unrelated evidence, even after the local lock is refreshed.
+    fs::write(root.join("openspec/specs/sample/spec.md"), spec("worker")).unwrap();
+    run("lock", root, &json!({})).unwrap();
+    let (v, code) = gate();
+    assert_eq!((code, s(&v["verify"][0]["status"])), (1, "passed"), "{v}");
+    assert!(
+        arr(&v["lock"]["weakenings"])
+            .iter()
+            .any(|w| w["kind"] == "tests-changed" && w["covered"] == false),
+        "{v}"
+    );
+    let delta = root.join("openspec/changes/swap/specs/sample");
+    fs::create_dir_all(&delta).unwrap();
+    fs::write(
+        delta.join("spec.md"),
+        format!("## MODIFIED Requirements\n\n{}", spec("worker")),
+    )
+    .unwrap();
+    let (v, code) = gate();
+    assert_eq!(code, 0, "{v}");
+}
+#[test]
+#[cfg(unix)]
 fn gate_checks_active_change() {
     let dir = project("- Formal: none (fixture)\n- Verify: test behavior");
     let root = dir.path();
