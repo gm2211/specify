@@ -1565,8 +1565,9 @@
       "models": []
     },
     "gate/Weakening needs a change proposal": {
-      "intent": "a162e10ba54a94f2",
+      "intent": "4cf74f323fc79d49",
       "tests": [
+        "gate_requires_delta_for_retargeted_test_selector",
         "gate_requires_delta_for_weakening",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
