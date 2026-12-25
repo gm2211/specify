@@ -299,6 +299,14 @@ specs, and compares the specs with the lock at the base ref. Each of these is a 
 [Lock v2](impact.md) also tracks changes to intent, tests, reviewed plans, bindings, declared
 dependencies, whole Quint files and exploration parameters. Review and regenerate v1 locks once.
 
+A Quint link covers its file and every file that one reaches through `import ... from "path"`, so
+helpers, initialization and transitions are included. Files outside the project root are recorded as
+`missing` and their edits go unnoticed; vendor them inside the project. A model that gains these
+entries on upgrade reports `model-changed` once, so name its requirements in an OpenSpec delta.
+
+To upgrade a version 1 lock, review the models, bounds, tests and intent by hand, run `specify lock`
+and merge it. Until the base has a version 2 lock, the gate warns that it cannot compare them.
+
 A weakening requires an active or archived OpenSpec delta that names the requirement and changes in
 the same diff. Locally the default base is `HEAD`. Use `--base origin/main` to include committed
 changes. For pull requests the reusable workflow compares the proposed merge against its first

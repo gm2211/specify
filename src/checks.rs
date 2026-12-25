@@ -610,6 +610,11 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             warnings.push(label)
         }
     }
+    if base_lock["version"] == 1 {
+        warnings.push(format!(
+            "{LOCK} at {base} is version 1, so changes to model files, bounds, tests and intent cannot be compared. Review them by hand; comparisons start once a version 2 lock is on the base."
+        ))
+    }
     match status {
         "missing" => problem!(format!(
             "{LOCK} is missing; run \"specify lock\" and commit it"

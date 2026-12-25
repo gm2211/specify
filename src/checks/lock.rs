@@ -45,6 +45,50 @@ fn definition(source: &str, c: &Value) -> Option<String> {
     }
     (!body.is_empty()).then(|| squash(&body.join(" ")))
 }
+/// The files a Quint model imports with `from`, followed through their own imports.
+fn imports(root: &Path, model: &str) -> BTreeSet<String> {
+    let token = re(r#"//[^\n]*|(?s:/\*.*?\*/)|"(?:[^"\\]|\\.)*"|\w+|\S"#);
+    let mut found = BTreeSet::new();
+    let mut queue = vec![model.to_owned()];
+    while let Some(file) = queue.pop() {
+        let Ok(source) = bound(root, &file).and_then(|p| read(&p)) else {
+            continue;
+        };
+        let mut from = false;
+        for t in token.find_iter(&source).map(|m| m.as_str()) {
+            if t.starts_with("//") || t.starts_with("/*") {
+                continue;
+            }
+            if from && t.starts_with('"') {
+                let dep = import_path(&file, t.trim_matches('"'));
+                if dep != model && found.insert(dep.clone()) {
+                    queue.push(dep);
+                }
+            }
+            from = t == "from";
+        }
+    }
+    found
+}
+fn import_path(importer: &str, import: &str) -> String {
+    let mut parts: Vec<&str> = importer.split('/').collect();
+    parts.pop();
+    for part in import.split('/') {
+        match part {
+            "" | "." => (),
+            ".." if parts.last().is_some_and(|p| *p != "..") => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    let path = parts.join("/");
+    if path.ends_with(".qnt") {
+        path
+    } else {
+        path + ".qnt"
+    }
+}
 fn hash(root: &Path, c: &Value) -> Result<String, String> {
     if c["tool"] == "ael" {
         let dir = root.join(s(&c["file"]));
@@ -140,6 +184,9 @@ pub fn build_lock(root: &Path, scan: &Value) -> Result<Value, String> {
             if c["tool"] == "quint" {
                 let f = s(&c["file"]);
                 models.insert(format!("{f} {}", binding_hash(root, f)));
+                for dep in imports(root, f) {
+                    models.insert(format!("{dep} {}", binding_hash(root, &dep)));
+                }
                 let b = subset(c, &["maxSteps", "samples", "seed"]);
                 if b != json!({}) {
                     bounds.push(format!("{} {b}", key(c)))

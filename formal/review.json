@@ -1,240 +1,190 @@
 {
-  "base": "9518f8ad3cfb2b38355f9db18348f67adb7f3880",
-  "digest": "94a7e8077a59c763a00c4887cf79bf3ccc9a52c9dbd042fe109d8db2a6cee101",
+  "base": "5970ba3c00ba6accc11e865a71d9dfc7123e1ffe",
+  "digest": "dd89afbcb69748f013fed51b09cbbc4e895c11ae55878d9e80db3e09ce6bcbcc",
   "rows": [
     {
-      "path": ".github/workflows/formal.yml",
+      "path": "src/checks.rs",
       "requirement": "change-review/Account for changed behavior",
       "state": "unchanged",
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "Only the default release pin moves to 0.13.19, so base selection for review is untouched, as the workflow regression shows.",
-      "test": "ci-workflow/Base ref and test reports"
+      "reason": "The only edit in checks.rs adds a warning about old base locks; review enforcement is untouched.",
+      "test": "review::tests::reconcile_changes"
     },
     {
-      "path": ".github/workflows/formal.yml",
-      "requirement": "ci-workflow/Pull request spec preview",
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "ci-workflow/Local pull request description",
-        "ci-workflow/Pull request spec preview"
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
       ],
       "decision": "unaffected",
-      "reason": "The pin bump leaves the preview job and its inputs alone. The preview regression still renders the managed section.",
-      "test": "ci-workflow/Local pull request description"
+      "reason": "Stale boundary rule detection is not touched by the new base lock warning.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
     },
     {
-      "path": "Cargo.toml",
-      "requirement": "ci-workflow/Release tarballs",
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["ci-workflow/Release tarballs"],
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
       "decision": "unaffected",
-      "reason": "Only the package version moves to 0.13.19. Tarball naming and contents follow the version as before.",
-      "test": "ci-workflow/Release tarballs"
+      "reason": "Check execution and expected outcome comparison are unchanged; only a warning was added.",
+      "test": "formal-check/Verdict outcome matrix"
     },
     {
-      "path": "formal/install-tools.sh",
-      "requirement": "init/Verification tool installer",
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "actions::tests::tool_installer_matches_ci_pins",
-        "actions::tests::tool_installer_rejects_tampered_downloads"
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
       ],
       "decision": "unaffected",
-      "reason": "Upgrade rewrote only the comment naming the workflow tag. Pins and checksums are unchanged, which the pin test compares against CI.",
-      "test": "actions::tests::tool_installer_matches_ci_pins"
+      "reason": "Parsing and linking of Formal lines is not part of this edit.",
+      "test": "formal-check/OpenSpec change overlay"
     },
     {
-      "path": "skills/specify-sdd/SKILL.md",
-      "requirement": "change-review/Plan and audit changes",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["review::tests::history_and_context"],
-      "decision": "unaffected",
-      "reason": "The linter step adds one sentence about recording staticRule. The planning and audit steps are unchanged.",
-      "test": "review::tests::history_and_context"
-    },
-    {
-      "path": "skills/specify-sdd/SKILL.md",
-      "requirement": "ci-workflow/Pull request spec preview",
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "ci-workflow/Local pull request description",
-        "ci-workflow/Pull request spec preview"
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
       ],
       "decision": "unaffected",
-      "reason": "The pr-spec step of the skill is unchanged.",
-      "test": "ci-workflow/Local pull request description"
+      "reason": "Architecture assessment and its negative control run exactly as before.",
+      "test": "checks::tests::architecture_without_links"
     },
     {
-      "path": "src/actions/agents.md.in",
-      "requirement": "adoption/Proactive assessment",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["workflow::tests::proactive_assessment"],
-      "decision": "unaffected",
-      "reason": "Only the lint rule paragraph gains a sentence. The assessment instructions are unchanged.",
-      "test": "workflow::tests::proactive_assessment"
-    },
-    {
-      "path": "src/actions/agents.md.in",
-      "requirement": "adoption/Project rules per language",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["workflow::tests::project_rules_per_language"],
-      "decision": "unaffected",
-      "reason": "The project rules guidance still says AST and boundaries and now also says to record the choice, which the regression reads.",
-      "test": "workflow::tests::project_rules_per_language"
-    },
-    {
-      "path": "src/actions/agents.md.in",
-      "requirement": "change-review/Plan and audit changes",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["review::tests::history_and_context"],
-      "decision": "unaffected",
-      "reason": "The start and review paragraphs are unchanged.",
-      "test": "review::tests::history_and_context"
-    },
-    {
-      "path": "src/actions/agents.md.in",
-      "requirement": "ci-workflow/Pull request spec preview",
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
       "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "ci-workflow/Local pull request description",
-        "ci-workflow/Pull request spec preview"
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
       ],
       "decision": "unaffected",
-      "reason": "The pr-spec paragraph is unchanged by the added sentence.",
-      "test": "ci-workflow/Local pull request description"
+      "reason": "Exit status still depends only on failures, and the new message is a warning.",
+      "test": "formal-check/Report and exit status"
     },
     {
-      "path": "src/actions/agents.md.in",
-      "requirement": "init/Managed agent instructions",
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["init/Managed agent instructions"],
+      "selectors": ["gate_checks_active_change"],
       "decision": "unaffected",
-      "reason": "The template renders between the same managed markers, and upgrade refreshed this repository's region.",
-      "test": "init/Managed agent instructions"
+      "reason": "Active change overlays are selected and run as before.",
+      "test": "gate_checks_active_change"
     },
     {
-      "path": "src/commands.json",
-      "requirement": "adoption/Guidance stays current",
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
       "state": "unchanged",
       "deleted": false,
-      "selectors": ["the guide rejects stale options, commands and topics"],
+      "selectors": ["waiver_evidence"],
       "decision": "unaffected",
-      "reason": "The implement step gains a sentence naming formal/review.json, with no new command or option for the stale guide check.",
-      "test": "the guide rejects stale options, commands and topics"
+      "reason": "Waiver and coverage rules are unchanged; lock entries gain only imported model files.",
+      "test": "waiver_evidence"
     },
     {
-      "path": "src/commands.json",
-      "requirement": "adoption/Proactive assessment",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["workflow::tests::proactive_assessment"],
-      "decision": "unaffected",
-      "reason": "The assess metadata is unchanged. Only the implement topic step grows.",
-      "test": "workflow::tests::proactive_assessment"
-    },
-    {
-      "path": "src/commands.json",
-      "requirement": "adoption/Project rules per language",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["workflow::tests::project_rules_per_language"],
-      "decision": "unaffected",
-      "reason": "The implement step keeps its AST rule guidance and adds the staticRule record, still read by the regression.",
-      "test": "workflow::tests::project_rules_per_language"
-    },
-    {
-      "path": "src/commands.json",
-      "requirement": "adoption/Submit feedback",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["feedback_issue"],
-      "decision": "unaffected",
-      "reason": "The feedback command and its guide step are unchanged.",
-      "test": "feedback_issue"
-    },
-    {
-      "path": "src/commands.json",
-      "requirement": "change-review/Plan and audit changes",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["review::tests::history_and_context"],
-      "decision": "unaffected",
-      "reason": "The review step in the implement topic is unchanged.",
-      "test": "review::tests::history_and_context"
-    },
-    {
-      "path": "src/commands.json",
-      "requirement": "gate/Shadow verification replay",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["shadow pilot replays frozen observations"],
-      "decision": "unaffected",
-      "reason": "The shadow command metadata is unchanged.",
-      "test": "shadow pilot replays frozen observations"
-    },
-    {
-      "path": "src/review.rs",
-      "requirement": "change-review/Account for changed behavior",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
-      "decision": "unaffected",
-      "reason": "Decisions, digests and test checks behave as before. New and changed rows additionally need staticRule, which reconcile_changes now supplies.",
-      "test": "ci-workflow/Base ref and test reports"
-    },
-    {
-      "path": "src/review.rs",
-      "requirement": "change-review/Review as factory evidence",
-      "state": "unchanged",
-      "deleted": false,
-      "selectors": [
-        "review::tests::a_folder_keeps_one_record_per_change",
-        "review::tests::reviewer_authors_a_record_outside_the_tree",
-        "review::tests::unrelated_merges_keep_a_review_fresh"
-      ],
-      "decision": "unaffected",
-      "reason": "Records stay valid across unrelated merges and reviewer-authored records pass the same validation, now carrying staticRule through.",
-      "test": "review::tests::a_folder_keeps_one_record_per_change"
-    },
-    {
-      "path": "src/review.rs",
-      "requirement": "change-review/Static rule choice",
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
       "state": "new",
       "deleted": false,
-      "selectors": ["review::tests::static_rule_choice"],
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
       "decision": "new",
-      "reason": "Review requires a staticRule rule and reason on new and changed rows and checks a named file exists.",
-      "test": "review::tests::static_rule_choice",
+      "reason": "The lock now hashes files a Quint model imports, and the gate warns when a version 1 base lock leaves reviewed inputs uncompared.",
+      "test": "gate_requires_delta_for_model_and_bound_changes",
       "staticRule": {
         "rule": "none",
-        "reason": "The rule checks JSON record values and files at review time, which a source lint rule cannot express."
+        "reason": "The rule compares model files across revisions at run time, which a source lint cannot check."
       }
     },
     {
-      "path": "openspec/specs/product-direction/spec.md",
-      "requirement": "product-direction/Recorded static rule choice",
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "Which findings block under each policy is unchanged.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "Linter requirements are evaluated exactly as before.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Waiver and coverage rules are unchanged; lock entries gain only imported model files.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Drift lock",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_detects_stale_lock"],
+      "decision": "unaffected",
+      "reason": "Property, file and architecture hashes are computed as before and the stale lock check is unchanged.",
+      "test": "gate_detects_stale_lock"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
       "state": "new",
-      "contractOnly": true,
-      "selectors": ["review::tests::static_rule_choice"],
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
       "decision": "new",
-      "reason": "Records Giulio's request that agents choose a lint rule or justify none, kept with the change review.",
-      "test": "review::tests::static_rule_choice",
+      "reason": "The lock now hashes files a Quint model imports, and the gate warns when a version 1 base lock leaves reviewed inputs uncompared.",
+      "test": "gate_requires_delta_for_model_and_bound_changes",
       "staticRule": {
         "rule": "none",
-        "reason": "A product decision has no source structure to lint. The review check enforces it."
+        "reason": "The rule compares model files across revisions at run time, which a source lint cannot check."
       }
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Impact reads the same lock fields; models simply lists imported files as well.",
+      "test": "impact detects"
     }
   ]
 }
