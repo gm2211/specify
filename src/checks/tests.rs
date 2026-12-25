@@ -195,6 +195,136 @@ fn report_failure_beats_pass_and_skips() {
     );
 }
 #[test]
+fn report_completeness_and_token_boundaries() {
+    let dir = project("");
+    let root = dir.path();
+    let links = [json!({"test":"name","requirementId":"sample/Safety"})];
+    let status = |file: &str, text: &str| {
+        fs::write(root.join(file), text).unwrap();
+        verify(root, &links, &[json!(file)])[0]["status"].clone()
+    };
+    for (text, expected) in [
+        (
+            "ok 1 - name\nBail out! database gone\n",
+            "incomplete-report",
+        ),
+        ("ok 1 - name\n    Bail out!\n1..1\n", "incomplete-report"),
+        ("1..2\nok 1 - name\n", "incomplete-report"),
+        ("ok 1 - name\nok 2 - other\n1..1\n", "incomplete-report"),
+        ("TAP version 13\nok 1 - name\n", "incomplete-report"),
+        (
+            "TAP version 13\n# Subtest: suite\n    ok 1 - name\n",
+            "incomplete-report",
+        ),
+        (
+            "TAP version 13\n    ok 1 - name\n    1..2\nok 1 - suite\n1..1\n",
+            "incomplete-report",
+        ),
+        (
+            "ok 1 - name\n  ---\n  duration_ms: 1\n",
+            "incomplete-report",
+        ),
+        ("", "incomplete-report"),
+        ("okay name\nnot okname\n", "missing"),
+        (
+            "TAP version 13\n# Subtest: suite\n    ok 1 - name\n    1..1\nnot ok 1 - suite\n1..1\n",
+            "passed",
+        ),
+        (
+            "TAP version 13\n# Subtest: suite\n    not ok 1 - name\n    1..1\nnot ok 1 - suite\n1..1\n",
+            "failed",
+        ),
+        (
+            "TAP version 13\nok 1 - name\n  ---\n  error: |-\n    Bail out!\n    not ok 9 - name\n  ...\n1..1\nTAP version 13\nok 1 - two\n1..1\n",
+            "passed",
+        ),
+        ("ok 1 - name\nnot ok 2 - name\n1..2\n", "failed"),
+        ("ok 1 - name # SKIP later\n1..1\n", "skipped"),
+        ("ok - name\n1..1 # all\n", "passed"),
+    ] {
+        assert_eq!(status("report.tap", text), expected, "{text:?}");
+    }
+    for (text, expected) in [
+        (
+            "<testsuite><testcase classname='a' name='name'><failure/></testcase></testsuite>",
+            "failed",
+        ),
+        (
+            "<testsuite><testcase classname='a' name='name'/></testsuite>",
+            "passed",
+        ),
+        (
+            "<testsuite><testcase name = \"a>b name\" ><error message='x'/></testcase></testsuite>",
+            "failed",
+        ),
+        (
+            "<testsuite><testcase name='name'><system-out><![CDATA[</testcase>]]></system-out><failure/></testcase></testsuite>",
+            "failed",
+        ),
+        (
+            "<testsuite><testcase name='name'><system-out><![CDATA[<failure>]]></system-out></testcase></testsuite>\n<!-- done -->\n",
+            "passed",
+        ),
+        (
+            "<testsuite><testcase name='name'/><testcase name='name'><failure/>",
+            "incomplete-report",
+        ),
+        (
+            "<testsuite><testcase name='name'><testcase name='x'></testcase></testsuite>",
+            "incomplete-report",
+        ),
+        (
+            "<testsuites><testsuite><testcase name='name'/>",
+            "incomplete-report",
+        ),
+        ("<testsuites>\n</testsuites>", "missing"),
+    ] {
+        assert_eq!(status("report.xml", text), expected, "{text:?}");
+    }
+    // A passing report cannot make up for another one that stopped early.
+    fs::write(root.join("report.tap"), "ok 1 - name\n1..1\n").unwrap();
+    fs::write(root.join("report.xml"), "<testsuite><testcase name='name'>").unwrap();
+    let v = verify(root, &links, &[json!("report.tap"), json!("report.xml")]);
+    assert_eq!(v[0]["status"], "incomplete-report");
+    assert!(s(&v[0]["message"]).starts_with("report.xml: "), "{v:?}");
+}
+#[test]
+fn strict_gate_rejects_incomplete_and_single_quoted_reports() {
+    let dir = project("- Formal: none (test fixture)\n- Verify: test behavior");
+    let root = dir.path();
+    let gate = |reports: &[(&str, &str)]| {
+        for (file, text) in reports {
+            fs::write(root.join(file), text).unwrap();
+        }
+        let names: Vec<_> = reports.iter().map(|r| r.0).collect();
+        let opts = json!({"policy":"strict","test-report":names.join(",")});
+        run("gate", root, &opts).unwrap().0
+    };
+    let pass = ("pass.tap", "TAP version 13\nok 1 - behavior\n1..1\n");
+    assert_eq!(gate(&[pass])["verify"][0]["status"], "passed");
+    for (file, text, status) in [
+        (
+            "cut.tap",
+            "TAP version 13\nok 1 - behavior\n",
+            "incomplete-report",
+        ),
+        (
+            "bail.tap",
+            "ok 1 - behavior\nBail out!\n",
+            "incomplete-report",
+        ),
+        (
+            "fail.xml",
+            "<testsuite><testcase name='behavior'><failure/></testcase></testsuite>",
+            "failed",
+        ),
+    ] {
+        let v = gate(&[pass, (file, text)]);
+        assert_eq!(v["verify"][0]["status"], status, "{v}");
+        assert_eq!(v["valid"], false, "{v}");
+    }
+}
+#[test]
 #[cfg(unix)]
 fn process_stops_on_timeout_and_combined_limit() {
     let d = tempfile::tempdir().unwrap();
