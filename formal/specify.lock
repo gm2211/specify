@@ -255,6 +255,9 @@
     "gate/Hook mode": {
       "waived": "input/output behavior, covered by unit tests"
     },
+    "gate/Lock covers Quint model inputs": {
+      "waived": "input/output behavior, covered by unit tests"
+    },
     "gate/Passing checks are cached": {
       "waived": "input/output behavior, covered by unit tests"
     },
@@ -1421,6 +1424,22 @@
       ],
       "bindings": [
         "Implementation src/main.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "gate/Lock covers Quint model inputs": {
+      "intent": "c12104117dc81268",
+      "tests": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks.rs",
+        "Implementation src/checks/lock.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],

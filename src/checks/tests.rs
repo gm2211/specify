@@ -598,6 +598,90 @@ fn gate_requires_delta_for_weakening() {
 
 #[test]
 #[cfg(unix)]
+fn gate_requires_delta_for_model_and_bound_changes() {
+    let spec = |steps: u32| {
+        format!(
+            "### Requirement: Safety\n- Formal: quint spec/model.qnt safe mode=simulate samples=1 seed=3 max-steps={steps}\n- Verify: test behavior\n"
+        )
+    };
+    let dir = project(
+        "- Formal: quint spec/model.qnt safe mode=simulate samples=1 seed=3 max-steps=4\n- Verify: test behavior",
+    );
+    let root = dir.path();
+    fs::create_dir_all(root.join("spec/lib")).unwrap();
+    let model = "module model {\n  // import old.* from \"./gone\"\n  import helpers.* from \"./lib/helpers\"\n  action step = awake\n  val safe = true\n}\n";
+    fs::write(root.join("spec/model.qnt"), model).unwrap();
+    fs::write(
+        root.join("spec/lib/helpers.qnt"),
+        "module helpers {\n  import base(N = 1).* from \"../base\"\n  action awake = true\n}\n",
+    )
+    .unwrap();
+    fs::write(root.join("spec/base.qnt"), "module base { const N: int }\n").unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    commit_fixture(root);
+    let tool = fixture(root, "echo '[ok] No violation found'");
+    let gate = || {
+        run("lock", root, &json!({})).unwrap();
+        let opts = json!({"policy": "strict", "quint-bin": tool, "test-report": "tests.tap", "no-cache": true});
+        let v = run("gate", root, &opts).unwrap().0;
+        arr(&v["lock"]["weakenings"])
+            .iter()
+            .filter(|w| w["covered"] == false)
+            .map(|w| s(&w["kind"]).to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(gate(), Vec::<String>::new());
+    // A transition, a helper in an imported file, a file that one imports, and a bound.
+    for (file, from, to) in [
+        (
+            "spec/model.qnt",
+            "step = awake",
+            "step = all { awake, false }",
+        ),
+        ("spec/lib/helpers.qnt", "awake = true", "awake = false"),
+        ("spec/base.qnt", "const N: int", "const N: int\n  val M = 0"),
+    ] {
+        let original = fs::read_to_string(root.join(file)).unwrap();
+        fs::write(root.join(file), original.replace(from, to)).unwrap();
+        assert_eq!(gate(), ["model-changed"], "{file}");
+        fs::write(root.join(file), original).unwrap();
+    }
+    let delta = root.join("openspec/changes/fix/specs/sample");
+    fs::write(root.join("openspec/specs/sample/spec.md"), spec(2)).unwrap();
+    assert_eq!(gate(), ["bounds-changed"]);
+    fs::create_dir_all(&delta).unwrap();
+    fs::write(
+        delta.join("spec.md"),
+        format!("## MODIFIED Requirements\n\n{}", spec(2)),
+    )
+    .unwrap();
+    assert_eq!(gate(), Vec::<String>::new());
+}
+#[test]
+fn gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs() {
+    let dir = project("- Formal: none (test fixture)\n- Verify: test behavior");
+    let root = dir.path();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
+    fs::write(
+        root.join("formal/specify.lock"),
+        r#"{"version":1,"requirements":{}}"#,
+    )
+    .unwrap();
+    commit_fixture(root);
+    run("lock", root, &json!({})).unwrap();
+    let opts = json!({"policy": "strict", "test-report": "tests.tap"});
+    let (v, code) = run("gate", root, &opts).unwrap();
+    assert_eq!(code, 0, "{v}");
+    assert!(
+        arr(&v["warnings"])
+            .iter()
+            .any(|w| s(w).contains("version 1")),
+        "{v}"
+    );
+}
+#[test]
+#[cfg(unix)]
 fn gate_requires_delta_for_retargeted_test_selector() {
     let spec = |verify: &str| {
         format!("### Requirement: Safety\n- Formal: none (test fixture)\n- Verify: test {verify}\n")

@@ -1,23 +1,190 @@
 {
-  "base": "c07c9ed9d244d5c5a12ad3dc99f96f36de5839da",
-  "digest": "c2a7c0cbfc2a091e2d2daead2548a8e553368fba43e65077430311579b8dda25",
+  "base": "8baf62be8dd920289241f1c51a4cebfe3dfbef1a",
+  "digest": "dd89afbcb69748f013fed51b09cbbc4e895c11ae55878d9e80db3e09ce6bcbcc",
   "rows": [
     {
-      "path": "openspec/specs/gate/spec.md",
-      "requirement": "gate/Weakening needs a change proposal",
-      "state": "changed",
-      "contractOnly": true,
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "The only edit in checks.rs adds a warning about old base locks; review enforcement is untouched.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
       "selectors": [
-        "gate_requires_delta_for_retargeted_test_selector",
-        "gate_requires_delta_for_weakening"
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
       ],
-      "decision": "changed",
-      "reason": "States the existing tests-changed weakening for Verify selectors and adds a gate regression for a retargeted selector. No production code changes.",
-      "test": "gate_requires_delta_for_retargeted_test_selector",
+      "decision": "unaffected",
+      "reason": "Stale boundary rule detection is not touched by the new base lock warning.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "Check execution and expected outcome comparison are unchanged; only a warning was added.",
+      "test": "formal-check/Verdict outcome matrix"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "Parsing and linking of Formal lines is not part of this edit.",
+      "test": "formal-check/OpenSpec change overlay"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "Architecture assessment and its negative control run exactly as before.",
+      "test": "checks::tests::architecture_without_links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "Exit status still depends only on failures, and the new message is a warning.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "Active change overlays are selected and run as before.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Waiver and coverage rules are unchanged; lock entries gain only imported model files.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "new",
+      "reason": "The lock now hashes files a Quint model imports, and the gate warns when a version 1 base lock leaves reviewed inputs uncompared.",
+      "test": "gate_requires_delta_for_model_and_bound_changes",
       "staticRule": {
         "rule": "none",
-        "reason": "The rule compares two locks at run time, which a source lint cannot check."
+        "reason": "The rule compares model files across revisions at run time, which a source lint cannot check."
       }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "Which findings block under each policy is unchanged.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "Linter requirements are evaluated exactly as before.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Waiver and coverage rules are unchanged; lock entries gain only imported model files.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Drift lock",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_detects_stale_lock"],
+      "decision": "unaffected",
+      "reason": "Property, file and architecture hashes are computed as before and the stale lock check is unchanged.",
+      "test": "gate_detects_stale_lock"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "new",
+      "reason": "The lock now hashes files a Quint model imports, and the gate warns when a version 1 base lock leaves reviewed inputs uncompared.",
+      "test": "gate_requires_delta_for_model_and_bound_changes",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The rule compares model files across revisions at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Impact reads the same lock fields; models simply lists imported files as well.",
+      "test": "impact detects"
     }
   ]
 }
