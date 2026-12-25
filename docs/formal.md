@@ -241,6 +241,10 @@ name. Specify never runs your tests: have the test run write a report first (for
 `node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml`; the directory
 must exist).
 
+A report from a run that did not finish fails every `Verify:` link as `incomplete-report`: an empty
+or unreadable file, a TAP `Bail out!`, a plan that does not match its results, a `TAP version`
+stream without its plan, or unterminated JUnit XML. Write each run's report to a fresh file.
+
 A conformance test should replay what the model does. `specify trace export` samples traces from
 every Quint model that a requirement expects to hold and writes them as
 [ITF](https://apalache-mc.org/docs/adr/015adr-trace.html) JSON under `formal/traces/<module>/`. The
