@@ -103,6 +103,35 @@ Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of th
 
 - Implementation: src/checks/evidence.rs
 
+### Requirement: Unfinished test reports fail verification
+
+A report that shows its run did not finish SHALL fail every `Verify:` link as `incomplete-report`,
+whatever other reports hold. `ok` and `not ok` SHALL count only as whole words, and JUnit attributes
+SHALL be read in single or double quotes.
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test report_completeness_and_token_boundaries
+- Verify: test strict_gate_rejects_incomplete_and_single_quoted_reports
+- Implementation: src/checks/evidence.rs
+
+#### Scenario: Signs of an unfinished run
+
+- **WHEN** a report is empty or unreadable, holds a TAP `Bail out!`, a plan that does not match its
+  results at some subtest level, a `TAP version` stream without a top-level plan or an open
+  diagnostic block, or is JUnit XML with an unterminated testcase, testsuite, comment or CDATA
+  section
+- **THEN** every link is reported as `incomplete-report`
+
+#### Scenario: The test run stopped early
+
+- **WHEN** one report passes the linked test and another ends in `Bail out!` or short of its plan
+- **THEN** the link is reported as `incomplete-report`
+
+#### Scenario: Single-quoted failure
+
+- **WHEN** a JUnit testcase with single-quoted attributes holds a failure
+- **THEN** that link is reported as `failed`
+
 ### Requirement: Drift lock
 
 `specify lock` SHALL record each main requirement's waiver or links, expectations and hashes in
@@ -156,9 +185,9 @@ lock SHALL be a weakening unless an OpenSpec delta names the requirement.
 ### Requirement: Weakening needs a change proposal
 
 The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
-requirement or link, links replaced by a waiver, a flipped expectation, or an edited property SHALL
-be a weakening unless an active or archived OpenSpec delta changed in the same diff names that
-requirement.
+requirement or link, a waiver replacing links, a flipped expectation, an edited property or a
+changed `Verify:` selector SHALL be a weakening unless an active or archived OpenSpec delta changed
+in the same diff names that requirement.
 
 - Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_requires_delta_for_weakening
@@ -172,6 +201,14 @@ requirement.
 
 - **WHEN** an active change's delta spec names the requirement whose property was edited
 - **THEN** the gate reports the change as covered and does not fail for it
+
+#### Scenario: Retargeted test selector
+
+- **WHEN** a waived or linked requirement's `Verify:` name is changed and the local lock is
+  refreshed, with no change proposal
+- **THEN** the strict gate fails with `tests-changed` against the base lock
+
+- Verify: test gate_requires_delta_for_retargeted_test_selector
 
 ### Requirement: Passing checks are cached
 

@@ -236,10 +236,16 @@ human reviewer. If no trusted exemption exists, supply test evidence.
 ```
 
 The link passes when a test case whose name contains that text passed, and none with that text
-failed, in the JUnit XML or TAP files listed in `testReports`. Put the requirement id in the test
-name. Specify never runs your tests: have the test run write a report first (for Node's runner,
+failed, in the JUnit XML or TAP files listed in `testReports`. The name is a substring match, so use
+one that only the intended test carries: if that test is deleted, another whose name contains the
+same text still satisfies the link. Put the requirement id in the test name. Specify never runs your
+tests: have the test run write a report first (for Node's runner,
 `node --test --test-reporter=junit --test-reporter-destination=reports/junit.xml`; the directory
 must exist).
+
+A report from a run that did not finish fails every `Verify:` link as `incomplete-report`: an empty
+or unreadable file, a TAP `Bail out!`, a plan that does not match its results, a `TAP version`
+stream without its plan, or unterminated JUnit XML. Write each run's report to a fresh file.
 
 A conformance test should replay what the model does. `specify trace export` samples traces from
 every Quint model that a requirement expects to hold and writes them as
@@ -294,7 +300,8 @@ specs, and compares the specs with the lock at the base ref. Each of these is a 
 - a requirement or link that had a check is removed (`requirement-removed`, `link-removed`),
 - links are replaced by a waiver (`waived`),
 - `expect` changes (`expect-flipped`),
-- the property's text changes (`definition-changed`; an edit cannot be told apart from a weakening).
+- the property's text changes (`definition-changed`; an edit cannot be told apart from a weakening),
+- a `Verify:` selector or test report path is removed or changed (`tests-changed`).
 
 [Lock v2](impact.md) also tracks changes to intent, tests, reviewed plans, bindings, declared
 dependencies, whole Quint files and exploration parameters. Review and regenerate v1 locks once.

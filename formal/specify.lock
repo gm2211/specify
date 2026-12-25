@@ -285,6 +285,9 @@
     "gate/Traceability report": {
       "waived": "input/output behavior, covered by unit tests"
     },
+    "gate/Unfinished test reports fail verification": {
+      "waived": "input/output behavior, covered by unit tests"
+    },
     "gate/Verify links read test reports": {
       "waived": "input/output behavior, covered by unit tests"
     },
@@ -1551,6 +1554,21 @@
       "bounds": [],
       "models": []
     },
+    "gate/Unfinished test reports fail verification": {
+      "intent": "f5112746a9420424",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "report_completeness_and_token_boundaries",
+        "strict_gate_rejects_incomplete_and_single_quoted_reports"
+      ],
+      "bindings": [
+        "Implementation src/checks/evidence.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "gate/Verify links read test reports": {
       "intent": "f3dbdb7b58afc501",
       "tests": [
@@ -1566,8 +1584,9 @@
       "models": []
     },
     "gate/Weakening needs a change proposal": {
-      "intent": "a162e10ba54a94f2",
+      "intent": "4cf74f323fc79d49",
       "tests": [
+        "gate_requires_delta_for_retargeted_test_selector",
         "gate_requires_delta_for_weakening",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
