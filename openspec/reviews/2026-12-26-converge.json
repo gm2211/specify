@@ -1,6 +1,6 @@
 {
   "base": "fd8b716e277ea5a4fe7c4ec39ff44495f81712e4",
-  "digest": "37e034e1efe7b13ed6782d1f37c2d9e3e3f55d7ee5453fe9e3860ed82d5304f8",
+  "digest": "b4d8292bef35ff9fd115ee12050f140a28615ba4509ab4d636671d73fffd3a4c",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",

@@ -14,8 +14,7 @@ fn vals(v: &Value) -> Vec<&str> {
 
 const CONFIG: &str = "formal/specify.json";
 const REVIEW: &str = "formal/review.json";
-/// Where change review records go when a project has not chosen a folder.
-pub(crate) const REVIEW_RECORDS: &str = "openspec/reviews";
+use crate::install::REVIEW_RECORDS;
 /// Folders that hold several independent surfaces, such as `packages/web`.
 const CONTAINERS: [&str; 8] = [
     "packages", "apps", "services", "crates", "libs", "modules", "plugins", "cmd",
