@@ -293,7 +293,7 @@ Run the new release's `converge` from the project root and repeat until it exits
 idempotent: on a project that already follows the release's guidance it changes nothing and reports
 `"converged": true`. Before the project pins the new version, run the release directly, for example
 after
-`npm install --global https://github.com/gm2211/specify/releases/download/v0.14.0/specify-0.14.0.tgz`
+`npm install --global https://github.com/gm2211/specify/releases/download/v0.14.1/specify-0.14.1.tgz`
 run `specify converge`. The first run moves the pin, so later runs can use
 `./formal/specify converge`. `--dry-run` reports what it would apply without writing.
 
