@@ -1,7 +1,53 @@
 {
-  "base": "8697231609ffca3ce4f8f4a00790f77cd100dbfe",
-  "digest": "7cf97169edf518260a2b1ab9837ed55379473854b2a1a36bfe961bb132730d83",
+  "base": "727c0b3b78003afe91260c310b1e2b760c82dccd",
+  "digest": "23c28daea183314464be7eece2735728e101f5fd6728ca5d824b0a3e5b2af8c3",
   "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin in formal.yml moves to v0.14.1; change accounting is not part of that edit.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin moves to v0.14.1; the PR preview job steps and inputs are unchanged.",
+      "test": "ci-workflow/Pull request spec preview"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "Only the package version moves to 0.14.1; tarball names follow the version and packaging is unchanged.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the pin comment moves to v0.14.1; tool versions, checksums and install steps are unchanged.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
     {
       "path": "src/architecture.rs",
       "requirement": "formal-check/Project architecture coverage",
