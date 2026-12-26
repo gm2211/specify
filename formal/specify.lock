@@ -4,6 +4,12 @@
     "adoption/Agent evaluations": {
       "waived": "fixture and agent evaluation"
     },
+    "adoption/Convergence": {
+      "waived": "composes upgrade with read-only inventory; idempotence is tested on fixtures"
+    },
+    "adoption/Convergence checklist": {
+      "waived": "finite report composition, tested on fixtures"
+    },
     "adoption/Greenfield": {
       "waived": "setup and migration"
     },
@@ -395,6 +401,9 @@
     "product-direction/Factory change review": {
       "waived": "product decision"
     },
+    "product-direction/Idempotent convergence": {
+      "waived": "product decision"
+    },
     "product-direction/Language-independent self-verification": {
       "waived": "product decision enforced by the self-gate workflow"
     },
@@ -458,6 +467,40 @@
       "bindings": [
         "Implementation scripts/eval-adoption.sh",
         "Test-source src/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Convergence": {
+      "intent": "cc318c00ad6642ae",
+      "tests": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/actions/converge.rs",
+        "Implementation src/commands.json",
+        "Implementation src/main.rs",
+        "Test-source src/actions/converge.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Convergence checklist": {
+      "intent": "476940574a260efd",
+      "tests": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/actions/converge.rs",
+        "Test-source src/actions/converge.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1697,9 +1740,10 @@
       "models": []
     },
     "init/Gate policy file": {
-      "intent": "75babbcd37a8c6e6",
+      "intent": "05ccea4564142d3b",
       "tests": [
         "adoption/Greenfield",
+        "converge::tests::converge_is_idempotent",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
@@ -2028,6 +2072,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Idempotent convergence": {
+      "intent": "7e9b82404f8fac1f",
+      "tests": [
+        "converge::tests::converge_is_idempotent",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Language-independent self-verification": {
       "intent": "e0528d60782ca696",
       "tests": [
@@ -2065,7 +2122,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 85cc9718847dc151e5134326bee0a93a25744189203749e378a43da3150f919b",
+        "Dependency Cargo.lock 4fc07e8239f629ca1d897e1fcaeb729d5753ad64fa464b3e7fa1b99c2d6c4ffc",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
