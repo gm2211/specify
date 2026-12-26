@@ -68,6 +68,18 @@ pub fn config(root: &Path) -> Result<Value, String> {
                     "{CONFIG}: reviewRecords must be a project-relative folder"
                 ));
             }
+            "ratchet"
+                if v.as_object().is_some_and(|o| {
+                    o.len() == 1 && matches!(o["floor"].as_str(), Some("incremental" | "strict"))
+                }) =>
+            {
+                cfg[k] = v.clone()
+            }
+            "ratchet" => {
+                return Err(format!(
+                    "{CONFIG}: ratchet takes floor \"incremental\" or \"strict\""
+                ));
+            }
             "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
             "linters" => {
                 validate_linters(v)?;

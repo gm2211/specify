@@ -1,0 +1,660 @@
+{
+  "base": "fd8b716e277ea5a4fe7c4ec39ff44495f81712e4",
+  "digest": "9182f9239c16f880de135e70d7249b4c8be47c3c18894f4b5ee0561c7de83ee9",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin moves to v0.14.0; base ref, report and preview handling are unchanged, so the behavior of Account for changed behavior is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin moves to v0.14.0; base ref, report and preview handling are unchanged, so the behavior of Pull request spec preview is not touched.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "Only the package version moves to 0.14.0; release packaging is unchanged, so the behavior of Release tarballs is not touched.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the pin comment moves to v0.14.0; the tool versions, checksums and install steps are unchanged, so the behavior of Verification tool installer is not touched.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The skill gains a paragraph about converge; the planning, audit and preview steps are unchanged, so the behavior of Plan and audit changes is not touched.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The skill gains a paragraph about converge; the planning, audit and preview steps are unchanged, so the behavior of Pull request spec preview is not touched.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "The managed region gains a converge paragraph and names the reviewRecords folder; the other guidance and the markers are unchanged, so the behavior of Proactive assessment is not touched.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "The managed region gains a converge paragraph and names the reviewRecords folder; the other guidance and the markers are unchanged, so the behavior of Project rules per language is not touched.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "The managed region gains a converge paragraph and names the reviewRecords folder; the other guidance and the markers are unchanged, so the behavior of Plan and audit changes is not touched.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "The managed region gains a converge paragraph and names the reviewRecords folder; the other guidance and the markers are unchanged, so the behavior of Pull request spec preview is not touched.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "The managed region gains a converge paragraph and names the reviewRecords folder; the other guidance and the markers are unchanged, so the behavior of Managed agent instructions is not touched.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "new",
+      "reason": "New converge command applies upgrade and configuration defaults and exits 0 only when converged, with a no-op second run.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence checklist",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "new",
+      "reason": "New checklist items with stable ids, statuses, next commands and guides for remaining and advisory work.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "New ratchet runs the gate on --verify, moves failing projects without a floor to warn, records clean policies as the floor and tightens only with --tighten.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Init now adds reviewRecords to a new configuration only; upgrade, hooks, architecture scaffolding and tool reports are unchanged, so the behavior of Proactive assessment is not touched.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Setup maintenance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Installation drift", "init/Release integrity", "init/Upgrade safety"],
+      "decision": "unaffected",
+      "reason": "Init now adds reviewRecords to a new configuration only; upgrade, hooks, architecture scaffolding and tool reports are unchanged, so the behavior of Setup maintenance is not touched.",
+      "test": "init/Installation drift"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "Init now adds reviewRecords to a new configuration only; upgrade, hooks, architecture scaffolding and tool reports are unchanged, so the behavior of Project architecture coverage is not touched.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "Init now adds reviewRecords to a new configuration only; upgrade, hooks, architecture scaffolding and tool reports are unchanged, so the behavior of Managed agent instructions is not touched.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Pre-push hook",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Portable bootstrap"],
+      "decision": "unaffected",
+      "reason": "Init now adds reviewRecords to a new configuration only; upgrade, hooks, architecture scaffolding and tool reports are unchanged, so the behavior of Pre-push hook is not touched.",
+      "test": "init/Portable bootstrap"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Convergence",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "new",
+      "reason": "Registers converge with its parameters, examples and guide topics.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Guidance stays current is not touched.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Proactive assessment is not touched.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Project rules per language is not touched.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Submit feedback is not touched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Plan and audit changes is not touched.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Shadow verification replay is not touched.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "The configuration accepts ratchet with a floor of incremental or strict and rejects any other shape.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; changeReview and reviewRecords parsing are unchanged, so review accounting is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; the architecture policy fields parse as before.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; the gate still reads policy alone, so strictness is unchanged.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; linters parsing and the required-linters check are unchanged.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Convergence",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "new",
+      "reason": "Dispatches converge and renders its text report.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Greenfield",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Greenfield"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Greenfield is not touched.",
+      "test": "adoption/Greenfield"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Guidance stays current is not touched.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Submit feedback is not touched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-audit/Advisory handoff",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-audit/Advisory handoff"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Advisory handoff is not touched.",
+      "test": "agent-audit/Advisory handoff"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Brief an agent for a walkthrough is not touched.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Inspect a project before adoption is not touched.",
+      "test": "agent-workflow/Inspect a project before adoption"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Account for changed behavior is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "feature-design/Design iterations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "feature-design/Design iterations preserve history and evidence through acceptance"
+      ],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Design iterations is not touched.",
+      "test": "feature-design/Design iterations preserve history and evidence through acceptance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Boundary lint export is not touched.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Project architecture coverage is not touched.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Report and exit status is not touched.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Hook mode",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_hook_exit_contract"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Hook mode is not touched.",
+      "test": "gate_hook_exit_contract"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Shadow verification replay is not touched.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Traceability report",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_reports_counterexample"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Traceability report is not touched.",
+      "test": "gate_reports_counterexample"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Detect changed obligations is not touched.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Fresh native evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate checks bound evidence", "gate/Evidence receipt"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Fresh native evidence is not touched.",
+      "test": "gate checks bound evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "init/Set up OpenSpec",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::openspec_setup_preserves_existing_project",
+        "actions::tests::setup_failure_does_not_apply_installation"
+      ],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Set up OpenSpec is not touched.",
+      "test": "actions::tests::openspec_setup_preserves_existing_project"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "mutation/Caller mutation evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["mutation/Caller mutation evidence"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Caller mutation evidence is not touched.",
+      "test": "mutation/Caller mutation evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "observations/Observed conformance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["observations/Observed conformance"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Observed conformance is not touched.",
+      "test": "observations/Observed conformance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "product-direction/Native Rust implementation",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Verus process exit", "gate_hook_exit_contract"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Native Rust implementation is not touched.",
+      "test": "formal-check/Verus process exit"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "refinement/Evidence identity",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["refinement/Evidence identity"],
+      "decision": "unaffected",
+      "reason": "Adds the converge module and dispatch arm; every other command dispatches as before, so the behavior of Evidence identity is not touched.",
+      "test": "refinement/Evidence identity"
+    },
+    {
+      "path": "openspec/specs/init/spec.md",
+      "requirement": "init/Gate policy file",
+      "state": "changed",
+      "contractOnly": true,
+      "selectors": ["adoption/Greenfield", "converge::tests::converge_is_idempotent"],
+      "decision": "changed",
+      "reason": "New configurations now set reviewRecords to openspec/reviews.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Idempotent convergence",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["converge::tests::converge_is_idempotent"],
+      "decision": "new",
+      "reason": "Records the request for one idempotent agent-driven command across projects.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Ratchet to strict",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "Records the decision to start onboarded projects on warn and ratchet each to strict.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
+      }
+    }
+  ]
+}

@@ -117,7 +117,10 @@ Use `./specify capabilities` and `./specify guide` for current commands and exam
 SHA256SUMS, compare capabilities and use that release to preview `upgrade --dry-run`, review and
 apply `upgrade`, or run `init` for a new project. Preserve customizations. Adopt applicable features
 including CI, hooks and PR previews. Check the installed version and run `doctor`, the full gate
-below and report any exclusions with reasons.
+below and report any exclusions with reasons. To bring the project to the current guidance in one
+step, run the release's `converge` and repeat until it exits 0. It applies upgrades and
+configuration defaults and lists each remaining item with an id and a next command. Use
+`converge --verify` to move the gate policy toward strict and `--tighten` once it runs clean.
 
 Install verification tools during onboarding, not later. `init`, `upgrade` and `doctor` list each
 required tool under `toolchain`. Run `bash formal/install-tools.sh` to install pinned,
@@ -179,8 +182,9 @@ Propose them for review before accepting an agreed revision with its decision so
 
 Run `./specify start "task description"` before editing. Reconcile each affected behavior with
 `./specify review --base origin/main` using the fetched target. Generate a draft with `--template`
-and complete formal/review.json with specific reasons and passing test selectors. Investigate new
-symbols even in linked files. Treat unresolved rows as open work. Never edit intent to clear review.
+and complete the review record (in the reviewRecords folder, else formal/review.json) with specific
+reasons and passing test selectors. Investigate new symbols even in linked files. Treat unresolved
+rows as open work. Never edit intent to clear review.
 
 Review inferred properties with the owner. Update OpenSpec requirements before changing behavior.
 Use `./specify impact --base origin/main` with the project's target branch to find affected

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "policy": "strict",
   "changeReview": true,
+  "reviewRecords": "openspec/reviews",
   "testReports": ["reports/junit.xml", "reports/quint-connect.tap"],
   "receipt": "reports/receipt.json",
   "architecture": {

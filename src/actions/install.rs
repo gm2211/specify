@@ -13,6 +13,8 @@ use std::{
 };
 pub(crate) const ASSESS_NEXT: &str = "Run specify assess --format text. Investigate one important gap through a production caller and report what improved or remains unknown.";
 const CONFIG: &str = "formal/specify.json";
+/// Where change review records go when a project has not chosen a folder.
+pub(crate) const REVIEW_RECORDS: &str = "openspec/reviews";
 const RECORD: &str = "formal/specify.install.json";
 const WORKFLOW: &str = ".github/workflows/specify.yml";
 const UPDATES: &str = ".github/workflows/specify-updates.yml";
@@ -739,7 +741,7 @@ fn execute(cmd: &str, root: &Path, o: &Value, inputs: &Inputs) -> R<(Value, i32)
             create(
                 &config,
                 &pretty(
-                    &json!({"schemaVersion":1,"architecture":architecture_policy(),"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"])}),
+                    &json!({"schemaVersion":1,"architecture":architecture_policy(),"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"]),"reviewRecords":REVIEW_RECORDS}),
                 ),
             )?
         }

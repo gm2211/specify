@@ -1042,6 +1042,70 @@
       ]
     },
     {
+      "name": "converge",
+      "description": "Bring the project to the current Specify guidance and list what still needs an agent",
+      "when": "After a Specify release, when adopting Specify, or to check that a project follows current guidance. Rerun until it reports converged.",
+      "prerequisites": "Read access to the project root. Run the release you want to converge to, such as the pinned ./formal/specify after bumping its version.",
+      "examples": [
+        "specify converge",
+        "specify converge --dry-run --format text",
+        "specify converge --verify --tighten --base origin/main"
+      ],
+      "evidence": "The files it updated (managed instructions, skills, hooks, version pin, configuration defaults) and a checklist of remaining and advisory items, each with a stable id, status, next command and guide. With --verify, the ratchet stage and whether the strict and incremental gates run clean.",
+      "limits": "It applies only mechanical steps. Migrating legacy contracts, binding surfaces, linters, architecture models and invariants stay with the agent. Converged does not mean requirements are complete or correct.",
+      "failure": "Exit 1 lists remaining items. Do the first item's next step, then rerun. A blocked upgrade names the conflict to resolve or the migration to review.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root (default: current directory)",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--dry-run",
+          "description": "Report what would be applied without writing",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--allow-breaking",
+          "description": "Allow a breaking upgrade after reviewing its migration",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--verify",
+          "description": "Run the gate to place the project on the policy ratchet: a failing strict project without a strict floor moves to warn with its debt in the baseline",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--tighten",
+          "description": "With --verify, move the policy up to the tightest level whose gate runs clean and record it as the floor",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "--base",
+          "description": "Git ref the verification gate compares against (default: origin/main)",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--test-report",
+          "description": "Test report for the verification gate, in addition to configured testReports",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--no-cache",
+          "description": "Rerun every check in the verification gate",
+          "required": false,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
       "name": "upgrade",
       "description": "Refresh managed project guidance",
       "when": "The installed CLI has changed or managed instructions are stale.",
@@ -1408,13 +1472,14 @@
         "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
         "Check the Linters line of `specify assess`. Every production language needs a linter that CI and a hook run. For each language listed as missing or configured, set one up with the suggested step and read its output before finishing. Specify does not run linters or read their output.",
         "Start read-only with `specify discover`. Map the whole project, then choose one behavior to improve. Run `specify guide discover` to compare existing evidence and identify gaps.",
+        "To bring a project to the current guidance, run the release's `specify converge` and repeat until it reports converged. It applies upgrades and configuration defaults itself and lists each remaining step with an id and a next command. Work through `remaining` first, then review `advisory`.",
         "If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof and CI workflows. For an initialized project, check `specify doctor`.",
         "Use `specify guide implement` before changing behavior, `specify guide verify` before merging and `specify guide improve` to reduce coverage gaps over time.",
         "For guidance based on this checkout, use a project workflow such as `specify guide --workflow design`. Choose a topic or a workflow in each invocation.",
         "Report the intended behavior, production path, checks actually run, assumptions and missing evidence. Include the next highest-risk gap.",
         "Agents, did something in Specify work especially well, feel awkward or seem missing? Run `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private details."
       ],
-      "commands": ["assess", "discover", "doctor", "guide", "capabilities", "feedback"]
+      "commands": ["assess", "discover", "doctor", "guide", "capabilities", "feedback", "converge"]
     },
     {
       "topic": "discover",
@@ -1503,14 +1568,15 @@
         "Missing or failing Verify results and failed formal checks still block a full incremental gate. Check report paths and exact test names, rerun native tests and fix failures. The baseline cannot excuse them.",
         "Run `specify baseline --refresh` after resolving debt. Inspect and commit the reduction. If refresh rejects growth, fix each new gap and retry. Preserve the previous baseline for comparison.",
         "Before pushing, run native tests locally, refresh configured receipts and run specify gate --base <ref> --no-cache. Quick hooks skip reports. CI is optional. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
-        "For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`, preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the pinned launcher and rerun verification."
+        "For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`, preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the pinned launcher and rerun verification. Then run `specify converge` until it exits 0, working through each remaining item it lists. Run `specify converge --verify` to place the gate policy on the ratchet toward strict, and `--tighten` once `ratchet.ready` is tighter than the policy."
       ],
-      "commands": ["status", "drift", "baseline", "gate", "doctor", "upgrade"]
+      "commands": ["status", "drift", "baseline", "gate", "doctor", "upgrade", "converge"]
     }
   ],
   "guidance": {
     "adopt": [
       "Run `specify discover` and `specify status`. Start from the user’s requested outcome and inspect the existing project before proposing a structure.",
+      "To bring a project to the current guidance, run the release's `specify converge` and repeat until it reports converged. It applies upgrades and configuration defaults itself and lists each remaining step with an id and a next command. Work through `remaining` first, then review `advisory`.",
       "Run `specify assess` before setup and after upgrades. Investigate one high-impact gap in specification coverage, correctness or production behavior. Inspect authorized logs, metrics, traces and incidents. Use `specify assess --observations events.jsonl` with sanitized exports. Add `--rules rules.json` for linked events with independent rules. Report intended, inferred, observed and verified behavior separately and show what improved or remains unknown.",
       "Check the Linters line of `specify assess`. Every production language needs a linter that CI and a hook run. For each language listed as missing or configured, set one up with the suggested step and read its output before finishing. Specify does not run linters or read their output.",
       "Preserve its language, conventions, build, and test commands. Identify where requirements and verification already live.",

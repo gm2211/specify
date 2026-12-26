@@ -289,6 +289,68 @@ records a claim about a path. Review the path and test its return value independ
 
 ## Keep installations current
 
+Run the new release's `converge` from the project root and repeat until it exits 0. It is
+idempotent: on a project that already follows the release's guidance it changes nothing and reports
+`"converged": true`. Before the project pins the new version, run the release directly, for example
+after
+`npm install --global https://github.com/gm2211/specify/releases/download/v0.14.0/specify-0.14.0.tgz`
+run `specify converge`. The first run moves the pin, so later runs can use
+`./formal/specify converge`. `--dry-run` reports what it would apply without writing.
+
+It applies the mechanical steps itself: managed instructions, skills, hooks, the launcher and
+workflow pins through `upgrade`, and configuration defaults such as
+`"reviewRecords": "openspec/reviews"`. Everything else is a checklist item with a stable `id`, a
+`status` (`todo` or `blocked`), a `summary`, the exact `next` command and a `guide` reference:
+
+```json
+{
+  "version": "0.14.0",
+  "installed": true,
+  "command": "./formal/specify",
+  "converged": false,
+  "dryRun": false,
+  "applied": [{ "id": "managed-files", "files": ["AGENTS.md"], "from": "0.13.19", "to": "0.14.0" }],
+  "remaining": [
+    {
+      "id": "bind-surface:ios",
+      "status": "todo",
+      "summary": "No requirement binds any of the 12 production sources under ios.",
+      "next": "./formal/specify impact --file <path> for a consequential source under ios, …",
+      "guide": "specify guide implement"
+    }
+  ],
+  "advisory": [],
+  "next": "./formal/specify impact --file <path> …"
+}
+```
+
+`remaining` items block convergence: `adopt` when Specify is absent (converge then writes nothing),
+`upgrade` or `config` when blocked, `openspec`, `legacy-spec:<path>` for a pre-0.8 `.spec` contract
+(see [the 0.8 migration](migration-0.8.md)), `define-requirements`, `bind-surface:<folder>` for a
+top folder such as `ios/` or `macos/` that no requirement binds, `linter:<language>`,
+`architecture`, `boundaries` for a stale export, `tools` when neither the machine nor CI installs a
+required tool, `ci-pins` and `review-records` for a single `formal/review.json`. `advisory` items do
+not block: `project-rules:<language>` for AST lint rules, `boundaries-export`, `linters-required`,
+`invariants` from inferred properties, `coverage` for unbound files in bound surfaces and `tools`
+that CI already installs. Exit 0 means converged, exit 1 means items remain.
+
+### Ratchet to strict
+
+`converge` reports the gate policy under `ratchet` with its `stage` and `floor`. `--verify` runs the
+gate against `--base` (default `origin/main`) and places the project on the ratchet `warn` →
+`incremental` → `strict`. A project whose gate fails at its policy moves to `warn`, which reports
+without blocking, and its debt goes into the baseline. A policy whose gate runs clean becomes the
+floor, stored as `"ratchet": { "floor": "strict" }` in `formal/specify.json`, and converge never
+loosens a policy at or below its floor: a failing gate becomes a required `gate` item instead.
+`ratchet.ready` names the tightest policy that runs clean, and `--verify --tighten` moves to it.
+Every run also retires fixed debt from an existing baseline, as `baseline --refresh` does. Refresh
+native test reports before `--verify` so missing reports do not read as debt.
+
+```sh
+./formal/specify converge --verify --base origin/main            # place on the ratchet
+./formal/specify converge --verify --tighten --base origin/main  # move up once clean
+```
+
 After cloning, run `init` to restore a missing local pre-push hook. For a project with `AGENTS.md`
 symlinked to `CLAUDE.md`, use `init --agents CLAUDE.md`. Run `doctor` to check the installed copy
 against the running CLI. For an update, run the desired new release's `upgrade --dry-run` from the
