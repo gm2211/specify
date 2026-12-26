@@ -470,7 +470,14 @@ fn impact(root: &Path, base: &str, files: &HashSet<String>, scans: &[Value], o: 
     let drift = if previous.is_null() {
         vec![]
     } else {
-        checks::diff_locks(&previous, &lock, &deltas.keys().cloned().collect())
+        let drift = checks::diff_locks(&previous, &lock, &deltas.keys().cloned().collect());
+        match fork_point(root, base)
+            .and_then(|f| file_at(root, &f, LOCK))
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        {
+            Some(fork) => checks::own_weakenings(drift, &fork, &lock),
+            None => drift,
+        }
     };
     let mut tests: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut reasons: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();

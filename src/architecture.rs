@@ -73,6 +73,29 @@ pub(crate) fn inspect_with(root: &Path, model_root: &Path, bin: &str, ms: u64) -
     result
 }
 
+// Each `ael contract` call compiles the whole model first, so its cost barely
+// depends on how many files it is asked about. Fixed 128-file batches made a
+// project with about 950 sources pay that compile eight times on every gate.
+// Batch by argument bytes instead; 1024 items stay well under the 1 MiB
+// output limit (about 300 bytes per item).
+const BATCH_FILES: usize = 1024;
+const BATCH_BYTES: usize = 128 * 1024;
+fn batches(sources: &[String]) -> Vec<&[String]> {
+    let mut out = vec![];
+    let (mut start, mut bytes) = (0, 0);
+    for (i, f) in sources.iter().enumerate() {
+        if i > start && (i - start == BATCH_FILES || bytes + f.len() + 1 > BATCH_BYTES) {
+            out.push(&sources[start..i]);
+            (start, bytes) = (i, 0);
+        }
+        bytes += f.len() + 1;
+    }
+    if start < sources.len() {
+        out.push(&sources[start..]);
+    }
+    out
+}
+
 fn contracts<'a>(
     root: &Path,
     bin: &str,
@@ -92,7 +115,7 @@ fn contracts<'a>(
     let mut uncovered = vec![];
     let mut restricted = false;
     // Bound both argv and captured output. Share the timeout across batches.
-    for batch in sources.chunks(128) {
+    for batch in batches(sources) {
         let mut args = vec!["contract", "--root", ".", "--no-daemon", "--json", "--"];
         args.extend(batch.iter().map(String::as_str));
         let remaining = ms.saturating_sub(start.elapsed().as_millis() as u64);
@@ -174,4 +197,31 @@ fn contract_coverage() {
     assert_eq!(result["sources"], json!(["a.go", "b.go"]));
     assert_eq!(result["uncovered"], json!(["b.go"]));
     assert_eq!(result["unsupported"], json!(["d.swift"]));
+}
+
+#[test]
+fn contract_batches_bound_argv_not_file_count() {
+    // A repository the size of Argos (about 950 sources) needs one AEL compile, not eight.
+    let files: Vec<String> = (0..950)
+        .map(|i| format!("src/module/file_{i}.rs"))
+        .collect();
+    assert_eq!(batches(&files).len(), 1);
+    let many: Vec<String> = (0..2500).map(|i| format!("{i}.rs")).collect();
+    let split = batches(&many);
+    assert_eq!(
+        split.iter().map(|b| b.len()).collect::<Vec<_>>(),
+        [1024, 1024, 452]
+    );
+    let long: Vec<String> = (0..100)
+        .map(|i| format!("{i:04}{}", "x".repeat(4000)))
+        .collect();
+    let split = batches(&long);
+    assert!(split.len() > 1);
+    assert!(
+        split
+            .iter()
+            .all(|b| b.iter().map(|f| f.len() + 1).sum::<usize>() <= BATCH_BYTES)
+    );
+    assert_eq!(split.concat(), long);
+    assert!(batches(&[]).is_empty());
 }

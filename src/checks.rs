@@ -447,6 +447,12 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
                     && (v["version"] == 1 || v["version"] == 2 && v["review"].is_object()) =>
             {
                 weakenings = diff_locks(&v, &current, &workflow::covered(root, files));
+                if let Some(fork) = workflow::fork_point(root, base)
+                    .and_then(|f| workflow::file_at(root, &f, LOCK))
+                    .and_then(|t| parse(&t).ok())
+                {
+                    weakenings = own_weakenings(weakenings, &fork, &current);
+                }
                 base_lock = v;
             }
             _ => status = "invalid",
