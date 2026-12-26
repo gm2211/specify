@@ -16,20 +16,24 @@
    and read its output before finishing. Specify does not run linters or read their output.
 4. Start read-only with `specify discover`. Map the whole project, then choose one behavior to
    improve. Run `specify guide discover` to compare existing evidence and identify gaps.
-5. If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof
+5. To bring a project to the current guidance, run the release's `specify converge` and repeat until
+   it reports converged. It applies upgrades and configuration defaults itself and lists each
+   remaining step with an id and a next command. Work through `remaining` first, then review
+   `advisory`.
+6. If setup is missing, review the proposed scope before `specify init`. Keep existing test, proof
    and CI workflows. For an initialized project, check `specify doctor`.
-6. Use `specify guide implement` before changing behavior, `specify guide verify` before merging and
+7. Use `specify guide implement` before changing behavior, `specify guide verify` before merging and
    `specify guide improve` to reduce coverage gaps over time.
-7. For guidance based on this checkout, use a project workflow such as
+8. For guidance based on this checkout, use a project workflow such as
    `specify guide --workflow design`. Choose a topic or a workflow in each invocation.
-8. Report the intended behavior, production path, checks actually run, assumptions and missing
+9. Report the intended behavior, production path, checks actually run, assumptions and missing
    evidence. Include the next highest-risk gap.
-9. Agents, did something in Specify work especially well, feel awkward or seem missing? Run
-   `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private
-   details.
+10. Agents, did something in Specify work especially well, feel awkward or seem missing? Run
+    `specify feedback` to see how to share a public issue with gm2211/specify. Leave out private
+    details.
 
 Related commands include `specify assess`, `specify discover`, `specify doctor`, `specify guide`,
-`specify capabilities`, `specify feedback`.
+`specify capabilities`, `specify feedback`, `specify converge`.
 
 ## Find valuable properties without assuming existing behavior is correct
 
@@ -187,10 +191,11 @@ Related commands include `specify verify`, `specify gate`, `specify formal check
    assumptions.
 7. For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`,
    preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the
-   pinned launcher and rerun verification.
+   pinned launcher and rerun verification. Then run `specify converge` until it exits 0, working
+   through each remaining item it lists.
 
 Related commands include `specify status`, `specify drift`, `specify baseline`, `specify gate`,
-`specify doctor`, `specify upgrade`.
+`specify doctor`, `specify upgrade`, `specify converge`.
 
 ## Guide topics
 
@@ -660,6 +665,27 @@ Inspect the project’s Specify installation
 - **On failure** Use the new release CLI directly to preview an upgrade. Review changed files before
   applying it.
 - `--root` — Project root containing openspec/ (default: current directory)
+
+### specify converge
+
+Bring the project to the current Specify guidance and list what still needs an agent
+
+- **When** After a Specify release, when adopting Specify, or to check that a project follows
+  current guidance. Rerun until it reports converged.
+- **Prerequisites** Read access to the project root. Run the release you want to converge to, such
+  as the pinned ./formal/specify after bumping its version.
+- **Examples** `specify converge` `specify converge --dry-run --format text`
+- **Evidence** The files it updated (managed instructions, skills, hooks, version pin, configuration
+  defaults) and a checklist of remaining and advisory items, each with a stable id, status, next
+  command and guide.
+- **Limits** It applies only mechanical steps. Migrating legacy contracts, binding surfaces,
+  linters, architecture models and invariants stay with the agent. Converged does not mean
+  requirements are complete or correct.
+- **On failure** Exit 1 lists remaining items. Do the first item's next step, then rerun. A blocked
+  upgrade names the conflict to resolve or the migration to review.
+- `--root` — Project root (default: current directory)
+- `--dry-run` — Report what would be applied without writing
+- `--allow-breaking` — Allow a breaking upgrade after reviewing its migration
 
 ### specify upgrade
 

@@ -2,6 +2,8 @@ mod actions;
 mod architecture;
 mod checks;
 mod common;
+#[path = "actions/converge.rs"]
+mod converge;
 mod feedback;
 mod guide;
 #[path = "actions/install.rs"]
@@ -171,6 +173,19 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
         }
         "discover" if o.get("requirement").is_some() => {
             Err("--requirement needs --observations for discovery".into())
+        }
+        "converge" => {
+            let (v, code) = converge::run(root, o)?;
+            let human =
+                o["fields"].is_null() && matches!(o["format"].as_str(), Some("text" | "markdown"));
+            Ok((
+                if human {
+                    json!(converge::render(&v))
+                } else {
+                    v
+                },
+                code,
+            ))
         }
         "doctor" | "upgrade" => install::run(name, root, o, setup_inputs(root)?),
         "design" | "conform" | "refine" | "mutate" => actions::run(name, root, o),

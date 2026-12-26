@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.13.19/specify-0.13.19.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.14.0/specify-0.14.0.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -116,7 +116,9 @@ setup step. Agents read the linter's output. Specify does not run it.
 
 **Already using Specify?** Ask your agent “Assess this repo using Specify” to upgrade and adopt
 applicable features. Add “read-only” for a review without edits. The
-[agent skill](skills/specify-sdd/SKILL.md) explains the workflow.
+[agent skill](skills/specify-sdd/SKILL.md) explains the workflow. To bring any project to the
+current guidance, run the release's `specify converge` until it reports converged. It applies safe
+updates and lists the rest, each with a next command.
 
 **Give feedback**
 
@@ -205,7 +207,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.13.19
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.0
     with:
       policy: strict
       test-reports-artifact: test-reports

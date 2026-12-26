@@ -739,7 +739,7 @@ fn execute(cmd: &str, root: &Path, o: &Value, inputs: &Inputs) -> R<(Value, i32)
             create(
                 &config,
                 &pretty(
-                    &json!({"schemaVersion":1,"architecture":architecture_policy(),"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"])}),
+                    &json!({"schemaVersion":1,"architecture":architecture_policy(),"policy":o["policy"].as_str().unwrap_or(if had{"warn"}else{"strict"}),"testReports":arr(&o["testReports"]),"reviewRecords":crate::converge::REVIEW_RECORDS}),
                 ),
             )?
         }
