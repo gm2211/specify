@@ -1,0 +1,355 @@
+{
+  "base": "8697231609ffca3ce4f8f4a00790f77cd100dbfe",
+  "digest": "7cf97169edf518260a2b1ab9837ed55379473854b2a1a36bfe961bb132730d83",
+  "rows": [
+    {
+      "path": "src/architecture.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "AEL contract runs are batched by argument bytes, up to 1024 files, instead of 128 files, so a large project compiles the model once per gate.",
+      "test": "architecture::contract_batches_bound_argv_not_file_count",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Batch sizes are a runtime property of the AEL invocation, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "checks.rs only filters lock weakenings by the fork-point lock; review enforcement is called exactly as before.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "unaffected",
+      "reason": "The lintExports staleness call in the gate is unchanged; only the lock weakening list is filtered.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "Check outcomes and expect matching are untouched; the edit only filters which lock weakenings are reported.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "Parsing of Formal lines and their links to requirements is not touched by the fork-point filter.",
+      "test": "tests::parser_fences_bindings_and_invalid_links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "The requirement gained a large-project scenario; the gate's architecture inspection itself is untouched in checks.rs.",
+      "test": "architecture::contract_coverage",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The scenario is about how many AEL runs happen at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "Report fields and the exit status rule are unchanged; a filtered weakening simply no longer becomes a failure.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "Active change overlays are still selected and run the same way; the fork-point filter applies only to lock weakenings.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Coverage findings and baseline gap warnings are evaluated by unchanged code paths in checks.rs.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "Model hashes in the lock are still compared; with HEAD as base there is no fork point, so behavior is identical.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "Which problems block under strict versus warn is unchanged; the same problem macro handles weakenings.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "The required-linters step is called with the same inputs and its problems are reported as before.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "lock.rs only gains own_weakenings; build_lock and waiver entries in the lock are unchanged.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Drift lock",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_detects_stale_lock"],
+      "decision": "unaffected",
+      "reason": "Lock construction and serialization are unchanged, so stale-lock detection behaves the same.",
+      "test": "gate_detects_stale_lock"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "Quint model and import hashing in build_lock is untouched; own_weakenings is a filter added after diff_locks.",
+      "test": "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "diff_locks still detects every changed obligation; the new filter only drops target-only changes when a fork point exists.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "adoption/Source budget",
+      "state": "changed",
+      "deleted": false,
+      "selectors": ["adoption/Source budget", "resolved_debt_only_warns"],
+      "decision": "changed",
+      "reason": "Resolved baseline debt now warns to run baseline --refresh instead of failing the gate; new or edited unbound sources still fail.",
+      "test": "resolved_debt_only_warns",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Debt comparison depends on file digests and the committed baseline, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "debt.rs adds fork_point and turns one baseline error into a warning; review accounting does not use either.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "The requirement gained a large-project scenario; debt.rs only gains the fork-point helper and the resolved-debt warning.",
+      "test": "workflow::tests::architecture_debt",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Architecture debt comparison depends on Git history and AEL output, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "adoption/Impact",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Impact"],
+      "decision": "unaffected",
+      "reason": "Impact still traces requirements to bindings and tests; only its lock drift list skips target-only changes.",
+      "test": "adoption/Impact"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "The assess command's observation and rule handling in reports.rs is not touched.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
+      "decision": "unaffected",
+      "reason": "Walkthrough briefs are built by unchanged code; they read drift rows but not the lock weakening list.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Capture a candidate and inspect native regression evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "agent-workflow/Capture a candidate and inspect native regression evidence",
+        "agent-workflow/Capture a candidate with a falsifiable formal model"
+      ],
+      "decision": "unaffected",
+      "reason": "Capture and native regression evidence inspection do not involve the impact lock comparison.",
+      "test": "agent-workflow/Capture a candidate and inspect native regression evidence"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "agent-workflow/Investigate Git drift for changed requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Investigate Git drift for changed requirements"],
+      "decision": "unaffected",
+      "reason": "Git drift per requirement comes from changed files and specs, which are computed as before.",
+      "test": "agent-workflow/Investigate Git drift for changed requirements"
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "The requirement gained a large-project scenario; reports.rs only filters impact drift to requirements changed since the fork point.",
+      "test": "checks::tests::architecture_without_links",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Architecture reporting depends on project inventory at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/workflow/reports.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "Changed obligations are still found from the diff against the base; with no fork point the drift list is identical.",
+      "test": "impact detects"
+    },
+    {
+      "path": "openspec/specs/gate/spec.md",
+      "requirement": "gate/Weakening needs a change proposal",
+      "state": "changed",
+      "contractOnly": true,
+      "selectors": [
+        "gate_ignores_target_spec_changes_the_branch_did_not_make",
+        "gate_requires_delta_for_retargeted_test_selector",
+        "gate_requires_delta_for_weakening"
+      ],
+      "decision": "changed",
+      "reason": "Lock weakenings now count only for requirements whose lock entries differ from the lock at the fork point, so target-only spec changes no longer fail a branch.",
+      "test": "gate_ignores_target_spec_changes_the_branch_did_not_make",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Which requirements a branch changed depends on Git history and two locks, which a source lint cannot check."
+      }
+    }
+  ]
+}
