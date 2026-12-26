@@ -414,6 +414,156 @@ fn coverage(root: &Path, assess: &Value, cmd: &str, list: &mut Checklist) {
     }
 }
 
+const POLICIES: [&str; 3] = ["warn", "incremental", "strict"];
+fn rank(policy: &str) -> usize {
+    POLICIES.iter().position(|p| *p == policy).unwrap_or(0)
+}
+/// Write `policy` and, when given, the ratchet floor that converge never loosens below.
+fn set_policy(root: &Path, policy: &str, floor: Option<&str>) -> R<()> {
+    let path = crate::install::project_file(root, CONFIG)?;
+    let mut cfg: Value =
+        serde_json::from_str(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
+    cfg["policy"] = json!(policy);
+    if let Some(floor) = floor {
+        cfg["ratchet"] = json!({"floor": floor});
+    }
+    fs::write(&path, pretty(&cfg)).map_err(err)
+}
+/// Run the gate under `policy` without changing the configuration. Returns whether it passed and
+/// its first problems.
+fn probe(root: &Path, o: &Value, policy: &str) -> (bool, Vec<String>) {
+    let mut opts =
+        json!({"policy":policy,"format":"json","base":o["base"].as_str().unwrap_or("origin/main")});
+    for k in ["test-report", "no-cache"] {
+        if !o[k].is_null() {
+            opts[k] = o[k].clone()
+        }
+    }
+    match crate::checks::run("gate", root, &opts) {
+        Ok((v, code)) => (
+            code == 0,
+            arr(&v["failures"])
+                .iter()
+                .take(5)
+                .map(|p| {
+                    p.as_str()
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| p.to_string())
+                })
+                .collect(),
+        ),
+        Err(e) => (false, vec![e]),
+    }
+}
+/// The gate policy ratchet: warn while debt is paid down, then incremental, then strict. Converge
+/// never loosens a policy at or below its recorded floor, and only `--tighten` moves it up.
+fn ratchet(root: &Path, o: &Value, dry: bool, cmd: &str, list: &mut Checklist) -> R<Value> {
+    let cfg = crate::common::config(root)?;
+    let mut policy = s(&cfg["policy"]).to_owned();
+    let floor = cfg["ratchet"]["floor"]
+        .as_str()
+        .unwrap_or("warn")
+        .to_owned();
+    let base = o["base"].as_str().unwrap_or("origin/main");
+    let verify = format!("{cmd} converge --verify --base {base}");
+    let mut v = json!({"policy":policy,"floor":floor,"target":"strict"});
+    if o["verify"] != true {
+        v["stage"] = json!(policy);
+        v["next"] = json!(if policy == "strict" {
+            format!("{verify} to confirm the strict gate runs clean")
+        } else {
+            format!("{verify} to check whether the gate can tighten")
+        });
+        return Ok(v);
+    }
+    let (strict, problems) = probe(root, o, "strict");
+    v["strictClean"] = json!(strict);
+    let (clean, current) = if policy == "strict" || policy == "warn" {
+        (strict || policy == "warn", problems.clone())
+    } else {
+        probe(root, o, &policy)
+    };
+    if policy != "warn" {
+        if clean {
+            // A passing policy becomes the floor: converge never loosens it again.
+            if rank(&floor) < rank(&policy) {
+                if !dry {
+                    set_policy(root, &policy, Some(&policy))?;
+                }
+                list.applied
+                    .push(json!({"id":"ratchet:floor","files":[CONFIG],"value":policy}));
+                v["floor"] = json!(policy);
+            }
+        } else if rank(&floor) >= rank(&policy) {
+            let mut item = item(
+                "gate",
+                format!("The {policy} gate fails on a project whose ratchet floor is {floor}."),
+                format!("{cmd} gate --base {base} --no-cache, then fix each failure"),
+                "specify guide verify",
+            );
+            item["detail"] = json!(current);
+            list.require(item);
+        } else {
+            // Onboarding: a project whose gate fails starts on warn with its debt recorded.
+            if !dry {
+                set_policy(root, "warn", None)?;
+            }
+            list.applied.push(json!({"id":"ratchet:warn","files":[CONFIG],"value":"warn","from":policy,"reason":"The gate failed; the project reports problems without blocking while debt is paid down."}));
+            policy = "warn".into();
+            v["policy"] = json!("warn");
+        }
+    }
+    if !root.join("formal/specify.baseline.json").exists()
+        && !dry
+        && crate::workflow::baseline(root, false).is_ok()
+    {
+        list.applied
+            .push(json!({"id":"baseline","files":["formal/specify.baseline.json"]}));
+    }
+    let (incremental, inc_problems) = if root.join("formal/specify.baseline.json").exists() {
+        probe(root, o, "incremental")
+    } else {
+        (false, vec!["No baseline".into()])
+    };
+    v["incrementalClean"] = json!(incremental);
+    let ready = if strict {
+        "strict"
+    } else if incremental {
+        "incremental"
+    } else {
+        policy.as_str()
+    };
+    let ready = if rank(ready) > rank(&policy) {
+        ready
+    } else {
+        policy.as_str()
+    }
+    .to_owned();
+    if ready != policy && o["tighten"] == true {
+        if !dry {
+            set_policy(root, &ready, Some(&ready))?;
+        }
+        list.applied
+            .push(json!({"id":format!("ratchet:{ready}"),"files":[CONFIG],"value":ready}));
+        v["policy"] = json!(ready);
+        v["floor"] = json!(ready);
+        policy = ready.clone();
+    }
+    v["stage"] = json!(policy);
+    v["ready"] = json!(ready);
+    v["problems"] = json!(if incremental { problems } else { inc_problems });
+    v["next"] = json!(if policy == "strict" {
+        "Keep the strict gate clean.".to_owned()
+    } else if ready != policy {
+        format!("{cmd} converge --verify --tighten --base {base} to move to {ready}")
+    } else {
+        format!(
+            "Pay down gate problems (see problems) and retire fixed debt with {cmd} baseline --refresh, then rerun {verify}"
+        )
+    });
+    Ok(v)
+}
+
 pub(crate) fn run(root: &Path, o: &Value) -> R<(Value, i32)> {
     if !root.is_dir() {
         return Err(format!(
@@ -448,6 +598,21 @@ pub(crate) fn run(root: &Path, o: &Value) -> R<(Value, i32)> {
     linters(&assess, &cfg, &cmd, &mut list);
     architecture(root, &assess, &cfg, &cmd, &mut list);
     coverage(root, &assess, &cmd, &mut list);
+    let ratchet = if installed && list.remaining.iter().all(|i| i["status"] != "blocked") {
+        // Fixed debt never fails the gate: retire it from the baseline.
+        if !dry && root.join("formal/specify.baseline.json").exists() {
+            let file = root.join("formal/specify.baseline.json");
+            let before = fs::read(&file).ok();
+            if crate::workflow::baseline(root, true).is_ok() && fs::read(&file).ok() != before {
+                list.applied.push(
+                    json!({"id":"baseline:refresh","files":["formal/specify.baseline.json"]}),
+                );
+            }
+        }
+        ratchet(root, o, dry, &cmd, &mut list)?
+    } else {
+        Value::Null
+    };
     let key = |v: &Value| s(&v["id"]).to_owned();
     list.remaining.sort_by_key(key);
     list.remaining.dedup_by_key(|v| key(v));
@@ -468,6 +633,7 @@ pub(crate) fn run(root: &Path, o: &Value) -> R<(Value, i32)> {
         "installed": installed,
         "command": cmd,
         "converged": converged,
+        "ratchet": ratchet,
         "dryRun": dry,
         "remaining": list.remaining,
         "advisory": list.advisory,
@@ -634,6 +800,92 @@ mod tests {
         assert_eq!(code, 0);
         assert_eq!(again, v);
         assert_eq!(snapshot(root), settled);
+    }
+
+    #[test]
+    fn converge_ratchets_policy() {
+        crate::install::SEARCH_PATH.with(|p| *p.borrow_mut() = Some("/nonexistent".into()));
+        let dir = tempdir().unwrap();
+        let root = dir.path();
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .current_dir(root)
+                .args(["-c", "user.email=t@example.com", "-c", "user.name=t"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+        };
+        git(&["init", "-q"]);
+        write(root, "openspec/specs/counter/spec.md", SPEC);
+        let inputs = crate::setup_inputs(root).unwrap();
+        crate::install::run(
+            "init",
+            root,
+            &json!({"skip-openspec":true,"no-ci":true}),
+            inputs,
+        )
+        .unwrap();
+        let policy = || {
+            let cfg: Value =
+                serde_json::from_str(&fs::read_to_string(root.join(CONFIG)).unwrap()).unwrap();
+            (
+                s(&cfg["policy"]).to_owned(),
+                cfg["ratchet"]["floor"].clone(),
+            )
+        };
+        let mut cfg: Value =
+            serde_json::from_str(&fs::read_to_string(root.join(CONFIG)).unwrap()).unwrap();
+        cfg["policy"] = json!("strict");
+        fs::write(root.join(CONFIG), pretty(&cfg)).unwrap();
+        git(&["add", "-A"]);
+        git(&["commit", "-qm", "init"]);
+        let verify = |extra: Value| {
+            let mut o = json!({"verify":true,"base":"HEAD"});
+            o.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            run(root, &o).unwrap()
+        };
+        // Without --verify the stage is reported and nothing changes.
+        let (v, _) = converge(root);
+        assert_eq!(v["ratchet"]["stage"], "strict");
+        assert!(s(&v["ratchet"]["next"]).contains("--verify"));
+        // A failing strict gate without a floor starts on warn and stays there on reruns.
+        let (v, code) = verify(json!({}));
+        assert_eq!(code, 0, "{v}");
+        assert_eq!(ids(&v, "applied"), ["ratchet:warn", "baseline"]);
+        assert_eq!(v["ratchet"]["strictClean"], false);
+        assert!(!arr(&v["ratchet"]["problems"]).is_empty());
+        assert_eq!(policy(), ("warn".into(), Value::Null));
+        let settled = snapshot(root);
+        let (v, _) = verify(json!({}));
+        assert!(ids(&v, "applied").is_empty(), "{v}");
+        assert_eq!(snapshot(root), settled);
+        // Once the gate runs clean, --tighten moves to strict and records the floor.
+        write(
+            root,
+            "reports/junit.xml",
+            "<testsuites><testsuite name=\"s\" tests=\"1\"><testcase name=\"counter bounded\" classname=\"c\"/></testsuite></testsuites>\n",
+        );
+        cfg["policy"] = json!("warn");
+        cfg["testReports"] = json!(["reports/junit.xml"]);
+        fs::write(root.join(CONFIG), pretty(&cfg)).unwrap();
+        crate::checks::run("lock", root, &json!({"format":"json"})).unwrap();
+        git(&["add", "-A"]);
+        git(&["commit", "-qm", "reports"]);
+        let (v, _) = verify(json!({}));
+        assert_eq!(v["ratchet"]["ready"], "strict", "{v}");
+        assert_eq!(policy().0, "warn");
+        let (v, _) = verify(json!({"tighten":true}));
+        assert_eq!(ids(&v, "applied"), ["ratchet:strict"], "{v}");
+        assert_eq!(policy(), ("strict".into(), json!("strict")));
+        // A strict floor never loosens: a failing gate becomes a required item instead.
+        fs::remove_file(root.join("reports/junit.xml")).unwrap();
+        let (v, code) = verify(json!({}));
+        assert_eq!(code, 1);
+        assert_eq!(ids(&v, "remaining"), ["gate"], "{v}");
+        assert_eq!(policy(), ("strict".into(), json!("strict")));
     }
 
     #[test]

@@ -607,3 +607,22 @@ Source (2026-12-26)
 
 - **WHEN** an agent runs `converge` on a project that already follows the current guidance
 - **THEN** nothing changes and the project reports converged
+
+### Requirement: Ratchet to strict
+
+Projects onboarded by a fleet upgrade SHALL start on the `warn` policy, and agents SHALL tighten
+each one toward `strict` as its gate runs clean, without loosening it again.
+
+Source (2026-12-26), choosing "Warn only" on a card asking how the upgrade across projects should
+treat the strict gate, then
+
+> how do we ratchet it up so we can have strict everywhere? feels like your agents could own make
+> that happen for all repos in the screenshot I had shared
+
+#### Scenario: Debt paid down
+
+- **WHEN** an onboarded project's strict gate runs clean
+- **THEN** the agent moves it to strict and later runs keep it there
+
+- Formal: none (product decision)
+- Verify: test converge::tests::converge_ratchets_policy

@@ -41,7 +41,10 @@ blocked, name the missing decision or evidence and the smallest useful next chec
    the current guidance, run the verified release's `converge` and repeat until it exits 0. It
    applies the upgrade and configuration defaults and lists `remaining` and `advisory` items, each
    with an `id` and a `next` command, such as migrating a legacy `.spec` contract, binding an
-   unbound surface or setting up a linter. Work through `remaining` before finishing.
+   unbound surface or setting up a linter. Work through `remaining` before finishing. Use
+   `converge --verify` to place the gate policy on the ratchet toward strict, pay down the listed
+   problems and pass `--tighten` once `ratchet.ready` is tighter than the policy. Never loosen a
+   policy by hand.
 3. Run `assess` with the current release. On upgrade compare old and new capabilities against
    existing evidence. Prioritize contradictions, undocumented invariants and production paths that
    can bypass a verified function. In an empty project start with contrasting examples. Set up a

@@ -13,3 +13,9 @@ moves its own review record into that folder.
 `.ael/system.k` assigns `src/actions/converge.rs` to the CLI component, which may depend on both
 setup and verification. The review folder default lives in setup so setup does not depend on the
 CLI.
+
+`converge --verify` runs the gate and places the project on a policy ratchet: a project whose gate
+fails moves to `warn` with its debt in the baseline, a policy whose gate runs clean becomes
+`ratchet.floor` in `formal/specify.json`, and `--tighten` moves up to the tightest clean policy.
+Converge never loosens a policy at or below its floor. Each run also retires fixed debt from an
+existing baseline.

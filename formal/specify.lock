@@ -31,6 +31,9 @@
     "adoption/Linter setup per language": {
       "waived": "read-only inventory of configuration and CI text"
     },
+    "adoption/Policy ratchet": {
+      "waived": "policy transitions are tested on a fixture repository"
+    },
     "adoption/Proactive assessment": {
       "waived": "read-only inventory and finite report composition"
     },
@@ -425,6 +428,9 @@
     "product-direction/Proof review and conformance": {
       "waived": "product decision"
     },
+    "product-direction/Ratchet to strict": {
+      "waived": "product decision"
+    },
     "product-direction/README stays current": {
       "waived": "Markdown consistency and presentation are checked by tests and visual review"
     },
@@ -584,6 +590,22 @@
         "Implementation src/workflow/inventory.rs",
         "Implementation src/workflow/linters.rs",
         "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Policy ratchet": {
+      "intent": "e8746f61ff9a6294",
+      "tests": [
+        "converge::tests::converge_ratchets_policy",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/actions/converge.rs",
+        "Implementation src/common.rs",
+        "Test-source src/actions/converge.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -2178,6 +2200,19 @@
         "formal-check/Approved theorem comparison",
         "formal-check/Mutation controls",
         "gate/Rust trace replay",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Ratchet to strict": {
+      "intent": "99fb8ba02d87f898",
+      "tests": [
+        "converge::tests::converge_ratchets_policy",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],

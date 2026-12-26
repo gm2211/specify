@@ -119,7 +119,8 @@ apply `upgrade`, or run `init` for a new project. Preserve customizations. Adopt
 including CI, hooks and PR previews. Check the installed version and run `doctor`, the full gate
 below and report any exclusions with reasons. To bring the project to the current guidance in one
 step, run the release's `converge` and repeat until it exits 0. It applies upgrades and
-configuration defaults and lists each remaining item with an id and a next command.
+configuration defaults and lists each remaining item with an id and a next command. Use
+`converge --verify` to move the gate policy toward strict and `--tighten` once it runs clean.
 
 Install verification tools during onboarding, not later. `init`, `upgrade` and `doctor` list each
 required tool under `toolchain`. Run `bash formal/install-tools.sh` to install pinned,

@@ -1,6 +1,6 @@
 {
   "base": "fd8b716e277ea5a4fe7c4ec39ff44495f81712e4",
-  "digest": "b4d8292bef35ff9fd115ee12050f140a28615ba4509ab4d636671d73fffd3a4c",
+  "digest": "9182f9239c16f880de135e70d7249b4c8be47c3c18894f4b5ee0561c7de83ee9",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -159,6 +159,20 @@
       }
     },
     {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "New ratchet runs the gate on --verify, moves failing projects without a floor to warn, records clean policies as the floor and tightens only with --tighten.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
+      }
+    },
+    {
       "path": "src/actions/install.rs",
       "requirement": "adoption/Proactive assessment",
       "state": "unchanged",
@@ -290,6 +304,69 @@
       "decision": "unaffected",
       "reason": "Adds the converge command and guide steps; existing commands, parameters and topics keep their behavior, so the behavior of Shadow verification replay is not touched.",
       "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "The configuration accepts ratchet with a floor of incremental or strict and rejects any other shape.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; changeReview and reviewRecords parsing are unchanged, so review accounting is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; the architecture policy fields parse as before.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; the gate still reads policy alone, so strictness is unchanged.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "The configuration reader only gains the ratchet key; linters parsing and the required-linters check are unchanged.",
+      "test": "checks::tests::linters_required_in_gate"
     },
     {
       "path": "src/main.rs",
@@ -563,6 +640,20 @@
       "staticRule": {
         "rule": "none",
         "reason": "Convergence depends on the files and inventory of a whole project at run time, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Ratchet to strict",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "new",
+      "reason": "Records the decision to start onboarded projects on warn and ratchet each to strict.",
+      "test": "converge::tests::converge_ratchets_policy",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Ratchet transitions depend on gate results and configuration at run time, which a source lint cannot check."
       }
     }
   ]

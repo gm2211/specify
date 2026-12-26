@@ -192,7 +192,8 @@ Related commands include `specify verify`, `specify gate`, `specify formal check
 7. For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`,
    preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the
    pinned launcher and rerun verification. Then run `specify converge` until it exits 0, working
-   through each remaining item it lists.
+   through each remaining item it lists. Run `specify converge --verify` to place the gate policy on
+   the ratchet toward strict, and `--tighten` once `ratchet.ready` is tighter than the policy.
 
 Related commands include `specify status`, `specify drift`, `specify baseline`, `specify gate`,
 `specify doctor`, `specify upgrade`, `specify converge`.
@@ -675,9 +676,11 @@ Bring the project to the current Specify guidance and list what still needs an a
 - **Prerequisites** Read access to the project root. Run the release you want to converge to, such
   as the pinned ./formal/specify after bumping its version.
 - **Examples** `specify converge` `specify converge --dry-run --format text`
+  `specify converge --verify --tighten --base origin/main`
 - **Evidence** The files it updated (managed instructions, skills, hooks, version pin, configuration
   defaults) and a checklist of remaining and advisory items, each with a stable id, status, next
-  command and guide.
+  command and guide. With --verify, the ratchet stage and whether the strict and incremental gates
+  run clean.
 - **Limits** It applies only mechanical steps. Migrating legacy contracts, binding surfaces,
   linters, architecture models and invariants stay with the agent. Converged does not mean
   requirements are complete or correct.
@@ -686,6 +689,13 @@ Bring the project to the current Specify guidance and list what still needs an a
 - `--root` — Project root (default: current directory)
 - `--dry-run` — Report what would be applied without writing
 - `--allow-breaking` — Allow a breaking upgrade after reviewing its migration
+- `--verify` — Run the gate to place the project on the policy ratchet: a failing strict project
+  without a strict floor moves to warn with its debt in the baseline
+- `--tighten` — With --verify, move the policy up to the tightest level whose gate runs clean and
+  record it as the floor
+- `--base` — Git ref the verification gate compares against (default: origin/main)
+- `--test-report` — Test report for the verification gate, in addition to configured testReports
+- `--no-cache` — Rerun every check in the verification gate
 
 ### specify upgrade
 

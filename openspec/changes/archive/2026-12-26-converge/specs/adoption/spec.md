@@ -56,3 +56,32 @@ SHALL be advisory and SHALL NOT block convergence.
 - Test-source: src/actions/converge.rs
 - Verify: test converge::tests::converge_reports_adoption
 - Verify: test converge::tests::converge_is_idempotent
+
+### Requirement: Policy ratchet
+
+`converge --verify` SHALL run the gate and place the project on a policy ratchet from `warn` through
+`incremental` to `strict`. A project whose gate fails at its current policy SHALL move to `warn`
+with its debt in the baseline unless its `ratchet.floor` is at least that policy. A policy whose
+gate runs clean SHALL become the floor. `--tighten` SHALL move to the tightest clean policy.
+Converge SHALL never loosen a policy at or below its floor and SHALL report the stage in `ratchet`.
+
+#### Scenario: Failing strict project
+
+- **WHEN** a strict project without a floor fails the gate during `converge --verify`
+- **THEN** its policy becomes `warn`, its debt is recorded and reruns change nothing
+
+#### Scenario: Clean gate
+
+- **WHEN** the strict gate runs clean and the agent passes `--tighten`
+- **THEN** the policy becomes `strict` with `ratchet.floor` set to `strict`
+
+#### Scenario: Regression after reaching strict
+
+- **WHEN** a project with a strict floor fails the gate
+- **THEN** the policy stays strict and a required `gate` item names the failures
+
+- Formal: none (policy transitions are tested on a fixture repository)
+- Implementation: src/actions/converge.rs
+- Implementation: src/common.rs
+- Test-source: src/actions/converge.rs
+- Verify: test converge::tests::converge_ratchets_policy

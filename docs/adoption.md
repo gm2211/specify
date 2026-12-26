@@ -334,6 +334,23 @@ not block: `project-rules:<language>` for AST lint rules, `boundaries-export`, `
 `invariants` from inferred properties, `coverage` for unbound files in bound surfaces and `tools`
 that CI already installs. Exit 0 means converged, exit 1 means items remain.
 
+### Ratchet to strict
+
+`converge` reports the gate policy under `ratchet` with its `stage` and `floor`. `--verify` runs the
+gate against `--base` (default `origin/main`) and places the project on the ratchet `warn` →
+`incremental` → `strict`. A project whose gate fails at its policy moves to `warn`, which reports
+without blocking, and its debt goes into the baseline. A policy whose gate runs clean becomes the
+floor, stored as `"ratchet": { "floor": "strict" }` in `formal/specify.json`, and converge never
+loosens a policy at or below its floor: a failing gate becomes a required `gate` item instead.
+`ratchet.ready` names the tightest policy that runs clean, and `--verify --tighten` moves to it.
+Every run also retires fixed debt from an existing baseline, as `baseline --refresh` does. Refresh
+native test reports before `--verify` so missing reports do not read as debt.
+
+```sh
+./formal/specify converge --verify --base origin/main            # place on the ratchet
+./formal/specify converge --verify --tighten --base origin/main  # move up once clean
+```
+
 After cloning, run `init` to restore a missing local pre-push hook. For a project with `AGENTS.md`
 symlinked to `CLAUDE.md`, use `init --agents CLAUDE.md`. Run `doctor` to check the installed copy
 against the running CLI. For an update, run the desired new release's `upgrade --dry-run` from the
