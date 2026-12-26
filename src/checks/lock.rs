@@ -208,6 +208,20 @@ pub fn build_lock(root: &Path, scan: &Value) -> Result<Value, String> {
     }
     Ok(json!({"version":2,"requirements":req,"review":review}))
 }
+/// Keep only weakenings of requirements this branch changed since it forked.
+/// When the target moved on, the target's own spec changes would otherwise read
+/// as this branch undoing them, for requirements the branch never touched.
+pub fn own_weakenings(weakenings: Vec<Value>, fork: &Value, current: &Value) -> Vec<Value> {
+    weakenings
+        .into_iter()
+        .filter(|w| {
+            let id = s(&w["requirementId"]);
+            ["requirements", "review"]
+                .iter()
+                .any(|f| fork[f][id] != current[f][id])
+        })
+        .collect()
+}
 pub fn diff_locks(base: &Value, current: &Value, covered: &HashSet<String>) -> Vec<Value> {
     let mut out = vec![];
     for field in ["requirements", "review"] {

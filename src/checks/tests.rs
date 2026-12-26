@@ -725,6 +725,89 @@ fn gate_requires_delta_for_retargeted_test_selector() {
 }
 #[test]
 #[cfg(unix)]
+fn gate_ignores_target_spec_changes_the_branch_did_not_make() {
+    let spec = |safety: &str, other: &str| {
+        format!(
+            "### Requirement: Safety\n{safety}\n- Formal: none (test fixture)\n- Verify: test behavior\n\n### Requirement: Other\n{other}\n- Formal: none (test fixture)\n- Verify: test other\n"
+        )
+    };
+    let dir = project("");
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .current_dir(root)
+            .args([
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+            ])
+            .args([
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    let write = |f: &str, text: &str| {
+        fs::create_dir_all(root.join(f).parent().unwrap()).unwrap();
+        fs::write(root.join(f), text).unwrap()
+    };
+    write(
+        "openspec/specs/sample/spec.md",
+        &spec("Stay safe.", "Do other."),
+    );
+    write("tests.tap", "ok 1 - behavior\nok 2 - other\n");
+    run("lock", root, &json!({})).unwrap();
+    commit_fixture(root);
+    git(&["branch", "-q", "work"]);
+    // The target moves on: Other changes there, with its own proposal.
+    let target = spec("Stay safe.", "Do other things.");
+    write("openspec/specs/sample/spec.md", &target);
+    write(
+        "openspec/changes/archive/other/specs/sample/spec.md",
+        &format!(
+            "## MODIFIED Requirements\n\n{}",
+            &target[target.find("### Requirement: Other").unwrap()..]
+        ),
+    );
+    run("lock", root, &json!({})).unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-qm", "target"]);
+    git(&["branch", "-q", "-f", "target"]);
+    git(&["checkout", "-q", "work"]);
+    let opts = json!({"policy": "strict", "test-report": "tests.tap", "base": "target"});
+    let (v, code) = run("gate", root, &opts).unwrap();
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(v["lock"]["weakenings"], json!([]), "{v}");
+    // A change the branch makes itself still needs a proposal.
+    write(
+        "openspec/specs/sample/spec.md",
+        &spec("Stay very safe.", "Do other."),
+    );
+    run("lock", root, &json!({})).unwrap();
+    let (v, code) = run("gate", root, &opts).unwrap();
+    assert_eq!(code, 1, "{v}");
+    let kinds: Vec<_> = arr(&v["lock"]["weakenings"])
+        .iter()
+        .map(|w| (s(&w["requirementId"]).to_owned(), s(&w["kind"]).to_owned()))
+        .collect();
+    assert_eq!(
+        kinds,
+        [("sample/Safety".to_owned(), "intent-changed".to_owned())],
+        "{v}"
+    );
+}
+#[test]
+#[cfg(unix)]
 fn gate_checks_active_change() {
     let dir = project("- Formal: none (fixture)\n- Verify: test behavior");
     let root = dir.path();

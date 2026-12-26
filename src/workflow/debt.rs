@@ -136,6 +136,12 @@ pub fn changed(root: &Path, base: &str) -> Option<HashSet<String>> {
     }
     Some(files)
 }
+/// The commit where HEAD left `base`, when `base` has moved on since then.
+pub fn fork_point(root: &Path, base: &str) -> Option<String> {
+    let sha = revision(root, base)?;
+    let fork = git(root, &["merge-base", &sha, "HEAD"])?.trim().to_owned();
+    (!fork.is_empty() && fork != sha).then_some(fork)
+}
 pub(super) fn location(root: &Path, file: &str) -> &'static str {
     if file.is_empty()
         || file.contains(['\\', '\0'])
@@ -474,6 +480,8 @@ pub fn assess_baseline(
             }
         }
         let gaps = expansion(&allowed, &remaining);
+        // Paying debt down is progress, not a failure: say how to record it, but only
+        // new or changed gaps (and edits to the baseline itself) fail the gate.
         if gaps.is_empty()
             && categories(&allowed)
                 .filter(|&k| incremental || k != "architecture")
@@ -485,7 +493,7 @@ pub fn assess_baseline(
                         .any(|id| current[k][id].is_null())
                 })
         {
-            errors.push(
+            warnings.push(
                 "Resolved baseline debt. Run specify baseline --refresh and commit the reduction."
                     .into(),
             )

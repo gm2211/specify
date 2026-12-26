@@ -114,6 +114,36 @@ fn source_budget() {
     assert!(baseline(root, true).is_err());
 }
 #[test]
+fn resolved_debt_only_warns() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/q.ts", "export default 1");
+    put(root, "src/old.ts", "export default 2");
+    baseline(root, false).unwrap();
+    save(root);
+    let assess = || {
+        let scan = spec::parse(root).unwrap();
+        assess_baseline(root, &scan, "HEAD", true, &[], &Value::Null)
+    };
+    assert_eq!(assess()["errors"], json!([]));
+    // Binding a recorded source pays debt down; the stale entry is a reminder, not a failure.
+    put(root, RULE, &format!("{LEGACY}{LINKS}"));
+    let paid = assess();
+    assert_eq!(paid["errors"], json!([]), "{paid}");
+    assert!(
+        paid["warnings"]
+            .to_string()
+            .contains("Resolved baseline debt"),
+        "{paid}"
+    );
+    // Growth still fails, whether a new source or an edit to a recorded one.
+    put(root, "src/new.ts", "export default 3");
+    assert!(assess()["errors"].to_string().contains("src/new.ts"));
+    fs::remove_file(root.join("src/new.ts")).unwrap();
+    put(root, "src/old.ts", "export default 4");
+    assert!(assess()["errors"].to_string().contains("src/old.ts"));
+}
+#[test]
 fn greenfield() {
     let dir = TempDir::new().unwrap();
     let root = dir.path();

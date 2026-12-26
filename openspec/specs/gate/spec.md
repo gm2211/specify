@@ -186,11 +186,9 @@ lock SHALL be a weakening unless an OpenSpec delta names the requirement.
 
 The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
 requirement or link, a waiver replacing links, a flipped expectation, an edited property or a
-changed `Verify:` selector SHALL be a weakening unless an active or archived OpenSpec delta changed
-in the same diff names that requirement.
-
-- Formal: none (input/output behavior, covered by unit tests)
-- Verify: test gate_requires_delta_for_weakening
+changed `Verify:` selector SHALL be a weakening unless an active or archived delta changed in the
+same diff names that requirement. Requirements unchanged since HEAD forked from the base SHALL NOT
+count.
 
 #### Scenario: Flipped expectation
 
@@ -209,6 +207,17 @@ in the same diff names that requirement.
 - **THEN** the strict gate fails with `tests-changed` against the base lock
 
 - Verify: test gate_requires_delta_for_retargeted_test_selector
+
+#### Scenario: Target moved on
+
+- **WHEN** the target branch changed a requirement, with its own proposal, after this branch forked
+  and this branch left that requirement alone
+- **THEN** the gate reports no weakening for it
+- **AND** a requirement this branch changes itself still needs a proposal
+
+- Formal: none (input/output behavior, covered by unit tests)
+- Verify: test gate_requires_delta_for_weakening
+- Verify: test gate_ignores_target_spec_changes_the_branch_did_not_make
 
 ### Requirement: Passing checks are cached
 

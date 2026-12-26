@@ -682,11 +682,12 @@
       "models": []
     },
     "adoption/Source budget": {
-      "intent": "fee78cc8165482a6",
+      "intent": "59be6c1d2f559933",
       "tests": [
         "adoption/Source budget",
         "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
+        "report: reports/quint-connect.tap",
+        "resolved_debt_only_warns"
       ],
       "bindings": [
         "Implementation src/workflow/debt.rs",
@@ -1282,9 +1283,10 @@
       ]
     },
     "formal-check/Project architecture coverage": {
-      "intent": "932217d5227bd539",
+      "intent": "7cb4f1633ef59812",
       "tests": [
         "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
         "architecture::contract_coverage",
         "checks::tests::architecture_control_must_fail_at_injected_import",
         "checks::tests::architecture_without_links",
@@ -1649,8 +1651,9 @@
       "models": []
     },
     "gate/Weakening needs a change proposal": {
-      "intent": "4cf74f323fc79d49",
+      "intent": "4ae18453977897e6",
       "tests": [
+        "gate_ignores_target_spec_changes_the_branch_did_not_make",
         "gate_requires_delta_for_retargeted_test_selector",
         "gate_requires_delta_for_weakening",
         "report: reports/junit.xml",
@@ -2144,7 +2147,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 4fc07e8239f629ca1d897e1fcaeb729d5753ad64fa464b3e7fa1b99c2d6c4ffc",
+        "Dependency Cargo.lock 8a812c860ea0b9555cfd8ae2f801ea53bbd0b865d60419733b50b9cefe471edd",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
