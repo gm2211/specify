@@ -9,3 +9,7 @@ changes nothing. New installations start with `reviewRecords` set to `openspec/r
 moves its own review record into that folder.
 
 `Cargo.lock` records the version bump.
+
+`.ael/system.k` assigns `src/actions/converge.rs` to the CLI component, which may depend on both
+setup and verification. The review folder default lives in setup so setup does not depend on the
+CLI.
