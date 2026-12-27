@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     env, fs,
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -44,6 +44,22 @@ fn common_dir(root: &Path) -> Option<PathBuf> {
     Some(root.join(dir))
 }
 
+fn flock(file: &fs::File) -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        use std::os::fd::AsRawFd;
+        let start = Instant::now();
+        // SAFETY: the descriptor stays open for as long as the lock is held.
+        while unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            if start.elapsed() > Duration::from_millis(LOCAL_MS) {
+                return Err("another run holds the gate record lock".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    Ok(())
+}
+
 /// Serializes notes writers in one repository, since `git notes` updates its ref unconditionally.
 struct Lock {
     _file: fs::File,
@@ -55,18 +71,7 @@ impl Lock {
             .append(true)
             .open(common.join("specify-gate.lock"))
             .map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::fd::AsRawFd;
-            let start = Instant::now();
-            // SAFETY: the descriptor stays open for as long as the lock is held.
-            while unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-                if start.elapsed() > Duration::from_millis(LOCAL_MS) {
-                    return Err("another run holds the gate record lock".into());
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
-        }
+        flock(&file)?;
         Ok(Self { _file: file })
     }
 }
@@ -221,6 +226,174 @@ fn append(root: &Path, common: &Path, record: &Value) -> Result<(), String> {
     file.map_err(|e| format!("{FILE}: {e}")).and(note)
 }
 
+/// The record file of a linked worktree's own Git directory, or of its `.specify/cache`.
+const FALLBACK: &str = FILE;
+
+fn cache_dir() -> Option<PathBuf> {
+    let absolute = |name: &str| {
+        env::var_os(name)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    absolute("XDG_CACHE_HOME")
+        .or_else(|| {
+            let home = absolute("HOME")?;
+            Some(home.join(if cfg!(target_os = "macos") {
+                "Library/Caches"
+            } else {
+                ".cache"
+            }))
+        })
+        .map(|d| d.join("specify"))
+}
+
+/// One cache file per repository, so records never reach another project's notes.
+fn cache_file(common: &Path) -> Option<PathBuf> {
+    let common = fs::canonicalize(common).ok()?;
+    let key = sha(common.to_string_lossy().as_bytes());
+    Some(cache_dir()?.join(format!("gate-{}.jsonl", &key[..16])))
+}
+
+/// Where a record can wait when the common directory is read-only, best first: the worktree's own
+/// Git directory, the user's cache, then the worktree itself, which a sandbox leaves writable.
+fn fallbacks(root: &Path, common: &Path) -> Vec<PathBuf> {
+    let own = git(root, &["rev-parse", "--git-dir"], LOCAL_MS)
+        .ok()
+        .map(|d| root.join(d))
+        .filter(|d| fs::canonicalize(d).ok() != fs::canonicalize(common).ok())
+        .map(|d| d.join(FALLBACK));
+    own.into_iter()
+        .chain(cache_file(common))
+        .chain([root.join(".specify/cache").join(FALLBACK)])
+        .collect()
+}
+
+/// Every fallback file of this repository that exists, across its worktrees.
+fn waiting(root: &Path, common: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = fs::read_dir(common.join("worktrees"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path().join(FALLBACK))
+        .collect();
+    files.extend(cache_file(common));
+    let prefix = git(root, &["rev-parse", "--show-prefix"], LOCAL_MS).unwrap_or_default();
+    let worktrees = git(root, &["worktree", "list", "--porcelain"], LOCAL_MS).unwrap_or_default();
+    for worktree in worktrees
+        .lines()
+        .filter_map(|l| l.strip_prefix("worktree "))
+    {
+        let project = Path::new(worktree).join(&prefix);
+        // Draining empties the file, so never follow a checked-in link out of the worktree.
+        let linked = [".specify", ".specify/cache"]
+            .iter()
+            .any(|d| fs::symlink_metadata(project.join(d)).is_ok_and(|m| m.is_symlink()));
+        if !linked {
+            files.push(project.join(".specify/cache").join(FALLBACK));
+        }
+    }
+    files.retain(|f| fs::symlink_metadata(f).is_ok_and(|m| m.is_file() && m.len() > 0));
+    files
+}
+
+fn keep(file: &Path, line: &str) -> std::io::Result<()> {
+    let dir = file.parent().unwrap();
+    fs::create_dir_all(dir)?;
+    // The gate's cache directory ignores itself; keep it that way when records create it.
+    if dir.ends_with(".specify/cache") && !dir.join(".gitignore").exists() {
+        fs::write(dir.join(".gitignore"), "*\n")?;
+    }
+    let mut f = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(file)?;
+    flock(&f).map_err(std::io::Error::other)?;
+    f.write_all(format!("{line}\n").as_bytes())
+}
+
+/// Saves a record that the common directory would not take.
+fn set_aside(root: &Path, common: &Path, record: &Value) -> Option<PathBuf> {
+    let line = record.to_string();
+    fallbacks(root, common)
+        .into_iter()
+        .find(|file| keep(file, &line).is_ok())
+}
+
+/// Appends a waiting record wherever it is still missing, so that repeating this is harmless.
+fn adopt(
+    root: &Path,
+    common: &Path,
+    line: &str,
+    kept: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    let Some(record) = serde_json::from_str::<Value>(line)
+        .ok()
+        .filter(|r| r["time"].is_string() && r["pass"].is_boolean())
+    else {
+        return Ok(());
+    };
+    let commit = s(&record["commit"]);
+    let hex = commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit());
+    // A commit that has since been pruned cannot carry a note.
+    if hex
+        && git(
+            root,
+            &["cat-file", "-e", &format!("{commit}^{{commit}}")],
+            LOCAL_MS,
+        )
+        .is_ok()
+    {
+        let note =
+            git(root, &["notes", "--ref", REF, "show", commit], LOCAL_MS).unwrap_or_default();
+        if !note.lines().any(|l| l == line) {
+            git(
+                root,
+                &["notes", "--ref", REF, "append", "-m", line, commit],
+                LOCAL_MS,
+            )?;
+        }
+    }
+    if !kept.contains(line) {
+        fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(common.join(FILE))
+            .and_then(|mut f| f.write_all(format!("{line}\n").as_bytes()))
+            .map_err(|e| format!("{FILE}: {e}"))?;
+        kept.insert(line.to_owned());
+    }
+    Ok(())
+}
+
+/// Moves waiting records into the common directory. A file is emptied only after all of its records
+/// are there, so an interrupted run leaves them for the next one.
+fn drain(root: &Path, common: &Path) -> Result<(), String> {
+    let files = waiting(root, common);
+    if files.is_empty() {
+        return Ok(());
+    }
+    let _lock = Lock::acquire(common)?;
+    let mut kept = fs::read_to_string(common.join(FILE))
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    for path in files {
+        // A file that cannot be emptied stays; `gate-stats` still reads it.
+        let Ok(mut file) = fs::OpenOptions::new().read(true).write(true).open(&path) else {
+            continue;
+        };
+        flock(&file)?;
+        let mut text = String::new();
+        file.read_to_string(&mut text).map_err(|e| e.to_string())?;
+        for line in text.lines() {
+            adopt(root, common, line, &mut kept)?;
+        }
+        file.set_len(0).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Merges the remote records into the local ref and publishes the union.
 pub(crate) fn push(root: &Path) -> Result<(), String> {
     let common = common_dir(root).ok_or("not a Git repository")?;
@@ -279,8 +452,20 @@ pub(crate) fn record(root: &Path, opts: &Value, outcome: Result<&Value, ()>, wal
     let Some(common) = common_dir(root) else {
         return;
     };
-    if let Err(e) = append(root, &common, &build(root, opts, outcome, wall)) {
-        eprintln!("Warning: gate run record not saved: {e}");
+    let record = build(root, opts, outcome, wall);
+    match append(root, &common, &record) {
+        Ok(()) => {
+            if let Err(e) = drain(root, &common) {
+                eprintln!("Warning: waiting gate run records not collected: {e}");
+            }
+        }
+        Err(e) => match set_aside(root, &common, &record) {
+            Some(file) => eprintln!(
+                "Warning: gate run record kept in {} until the Git common directory is writable: {e}",
+                file.display()
+            ),
+            None => eprintln!("Warning: gate run record not saved: {e}"),
+        },
     }
     let wanted = opts["push-records"] == true
         || setting(root, "SPECIFY_GATE_PUSH_RECORDS", "pushRecords", false);
@@ -292,11 +477,16 @@ pub(crate) fn record(root: &Path, opts: &Value, outcome: Result<&Value, ()>, wal
 /// Every record known here: local and fetched notes plus the local file, without duplicates.
 fn load(root: &Path) -> Result<Vec<Value>, String> {
     let common = common_dir(root).ok_or("gate-stats needs a Git repository")?;
-    let mut lines: BTreeSet<String> = fs::read_to_string(common.join(FILE))
-        .unwrap_or_default()
-        .lines()
-        .map(str::to_owned)
-        .collect();
+    // Where the common directory is read-only, the waiting files are read in place below.
+    let _ = drain(root, &common);
+    let mut lines = BTreeSet::new();
+    for file in waiting(root, &common)
+        .into_iter()
+        .chain([common.join(FILE)])
+    {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        lines.extend(text.lines().map(str::to_owned));
+    }
     for name in [REF, TRACKING] {
         // Read directly: a long history outgrows the captured-process output limit.
         let out = std::process::Command::new("git")

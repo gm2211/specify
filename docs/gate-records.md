@@ -26,6 +26,20 @@ are, so anyone who can read the repository can read them once pushed.
 A run outside a Git repository is not recorded. If a record cannot be written or pushed, the gate
 warns and its verdict and exit code stay the same.
 
+### Read-only common directory
+
+A sandbox that lets only a linked worktree be written leaves the Git common directory read-only. The
+record then waits in the first of these that takes it:
+
+1. `specify-gate.jsonl` in the worktree's own Git directory,
+2. a file per repository in `$XDG_CACHE_HOME/specify`, or `~/Library/Caches/specify` on macOS and
+   `~/.cache/specify` elsewhere,
+3. `.specify/cache/specify-gate.jsonl` in the worktree, which Git ignores.
+
+The next gate run that can write the common directory, or `gate-stats`, appends the waiting records
+of every worktree to the notes and empties the files. A record is never counted twice. Records in
+the third place are lost if the worktree is removed before they are collected.
+
 ## Turn on sharing
 
 Records stay on the machine until pushed. Push after one run, or set it for every run in

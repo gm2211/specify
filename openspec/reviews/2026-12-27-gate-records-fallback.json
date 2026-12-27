@@ -1,0 +1,114 @@
+{
+  "base": "eb302434b87740f0db68e8b8114ba3efa1675894",
+  "digest": "57f66dc507bd95dae01b755f6f834da21510dca13818e31103ff63fac027c251",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, only the release pin in formal.yml moves to v0.15.3.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the version pin moves and the spec preview step is untouched.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml, only the package version moves to 0.15.3.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/GateRecords.qnt",
+      "requirement": "gate/Gate records wait for a writable repository",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_records_wait_while_the_common_directory_is_read_only"],
+      "decision": "new",
+      "reason": "A record refused by a read-only common directory waits and is collected once; the test drives all three places and the GateRecords model checks the ordering",
+      "test": "gate_records_wait_while_the_common_directory_is_read_only",
+      "staticRule": {
+        "rule": "none",
+        "reason": "loss and duplication depend on runtime state and interruption, checked by the model and test"
+      }
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "In formal/install-tools.sh, only the pin comment moves to v0.15.3.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Gate records wait for a writable repository",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_records_wait_while_the_common_directory_is_read_only"],
+      "decision": "new",
+      "reason": "A record refused by a read-only common directory waits and is collected once; the test drives all three places and the GateRecords model checks the ordering",
+      "test": "gate_records_wait_while_the_common_directory_is_read_only",
+      "staticRule": {
+        "rule": "none",
+        "reason": "loss and duplication depend on runtime state and interruption, checked by the model and test"
+      }
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Gate run records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "fix",
+      "reason": "A run that cannot write the common directory keeps its record elsewhere instead of dropping it, and the verdict is unchanged",
+      "test": "gate_recording_never_fails_the_gate"
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Gate statistics",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_records_merge_across_machines", "gate_stats_aggregate"],
+      "decision": "unaffected",
+      "reason": "In src/checks/records.rs, the numbers are computed as before; waiting records are added to the same deduplicated set.",
+      "test": "gate_records_merge_across_machines"
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Shared gate records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_records_merge_across_machines"],
+      "decision": "unaffected",
+      "reason": "Fetching, merging and pushing the notes are unchanged; collection only appends locally before a push",
+      "test": "gate_records_merge_across_machines"
+    }
+  ]
+}
