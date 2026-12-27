@@ -264,6 +264,20 @@
     "gate/Drift lock": {
       "waived": "input/output behavior, covered by unit tests"
     },
+    "gate/Gate records wait for a writable repository": {
+      "links": [
+        {
+          "link": "quint formal/GateRecords.qnt noneLostOrDoubled invariant tlc main=GateRecords",
+          "expect": "holds",
+          "definition": "24cf2566212ed3d8"
+        },
+        {
+          "link": "quint formal/GateRecords.qnt noneLostOrDoubled invariant tlc main=GateRecordsBefore",
+          "expect": "fails",
+          "definition": "24cf2566212ed3d8"
+        }
+      ]
+    },
     "gate/Gate run records": {
       "waived": "input/output behavior, covered by tests"
     },
@@ -1545,6 +1559,22 @@
       "bounds": [],
       "models": []
     },
+    "gate/Gate records wait for a writable repository": {
+      "intent": "1b202b77a4ba81f3",
+      "tests": [
+        "gate_records_wait_while_the_common_directory_is_read_only",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks/records.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": [
+        "formal/GateRecords.qnt d9e115866d4ef9f5180e6ab75aba8020e8295b49a8530e15243cf45554b47d53"
+      ]
+    },
     "gate/Gate run records": {
       "intent": "55c4312e422b927e",
       "tests": [
@@ -2308,7 +2338,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 68eb2e889a0bafbe96d34d2fd2add14c53d96cac7da5167a7b69205720cc29f6",
+        "Dependency Cargo.lock 332e2e25a0c1dab57741e85251f8bbce414a4f2d6b5a5d7d40e5f84828ccc7f6",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

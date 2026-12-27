@@ -1,7 +1,7 @@
 #![cfg(unix)]
 
 use serde_json::Value;
-use std::{fs, path::Path, process::Command, thread};
+use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command, thread};
 
 /// A command that ignores the caller's Git and Specify settings.
 fn isolated(program: &str, dir: &Path) -> Command {
@@ -20,6 +20,8 @@ fn isolated(program: &str, dir: &Path) -> Command {
     ] {
         cmd.env_remove(name);
     }
+    // Never read or write the developer's own cache.
+    cmd.env("XDG_CACHE_HOME", dir.join(".test-cache"));
     cmd
 }
 fn git(dir: &Path, args: &[&str]) -> String {
@@ -152,8 +154,20 @@ fn gate_recording_never_fails_the_gate() {
     fs::create_dir(root.join(".git/specify-gate.lock")).unwrap();
     let (code, stderr) = gate(root, &["--push-records"]);
     assert_eq!(code, 0);
-    assert!(stderr.contains("gate run record not saved"), "{stderr}");
+    assert!(stderr.contains("gate run record kept in"), "{stderr}");
     assert!(stderr.contains("gate run records not pushed"), "{stderr}");
+    // With every fallback blocked as well, the run is only reported.
+    let blocked = root.join("blocked");
+    fs::write(&blocked, "").unwrap();
+    fs::write(root.join(".specify"), "").unwrap();
+    let out = specify(root)
+        .arg("gate")
+        .env("XDG_CACHE_HOME", &blocked)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("gate run record not saved"), "{stderr}");
     // Outside Git there is nothing to record and nothing to report.
     let plain = tempfile::tempdir().unwrap();
     project(plain.path());
@@ -231,4 +245,91 @@ fn gate_records_merge_across_machines() {
     assert_eq!(gate(&first, &[]).0, 0);
     git(&first, &["fetch", "-q"]);
     assert_eq!(stats(&first)["runs"], 8);
+}
+
+/// Permissions for every entry under `path`, links excluded.
+fn writable(path: &Path, on: bool) {
+    let meta = fs::symlink_metadata(path).unwrap();
+    if meta.is_symlink() {
+        return;
+    }
+    let mode = meta.permissions().mode();
+    if on {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o200)).unwrap();
+    }
+    if meta.is_dir() {
+        for entry in fs::read_dir(path).unwrap() {
+            writable(&entry.unwrap().path(), on);
+        }
+    }
+    if !on {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode & !0o222)).unwrap();
+    }
+}
+
+#[test]
+fn gate_records_wait_while_the_common_directory_is_read_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let main = dir.path().join("main");
+    fs::create_dir(&main).unwrap();
+    project(&main);
+    let linked = dir.path().join("linked");
+    git(&main, &["worktree", "add", "-q", linked.to_str().unwrap()]);
+    let cache = dir.path().join("cache");
+    fs::create_dir(&cache).unwrap();
+    let head = git(&main, &["rev-parse", "HEAD"]);
+    let run = || {
+        let out = specify(&linked)
+            .arg("gate")
+            .env("XDG_CACHE_HOME", &cache)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stderr).unwrap()
+    };
+    let stats_in = |at: &Path| {
+        let out = specify(at)
+            .args(["gate-stats", "--json"])
+            .env("XDG_CACHE_HOME", &cache)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+
+    // The worktree's Git directory, the cache and the worktree take the record in turn.
+    let common = main.join(".git");
+    let own = common.join("worktrees/linked");
+    writable(&common, false);
+    writable(&own, true);
+    assert!(run().contains("kept in"), "own Git directory");
+    assert!(own.join("specify-gate.jsonl").is_file());
+    writable(&own, false);
+    assert!(run().contains("kept in"), "cache");
+    assert_eq!(fs::read_dir(cache.join("specify")).unwrap().count(), 1);
+    writable(&cache, false);
+    assert!(run().contains("kept in"), "worktree");
+    let local = linked.join(".specify/cache/specify-gate.jsonl");
+    assert!(local.is_file());
+    assert_eq!(git(&linked, &["status", "--porcelain"]), "");
+    // Reading works before anything can be moved.
+    assert_eq!(stats_in(&linked)["runs"], 3);
+
+    writable(&common, true);
+    writable(&cache, true);
+    // `gate-stats` collects from every worktree, run from any of them.
+    assert_eq!(stats_in(&main)["runs"], 3);
+    assert_eq!(notes(&main, &head).len(), 3);
+    for emptied in [own.join("specify-gate.jsonl"), local.clone()] {
+        assert_eq!(fs::read_to_string(&emptied).unwrap(), "", "{emptied:?}");
+    }
+    let kept = fs::read_to_string(common.join("specify-gate.jsonl")).unwrap();
+    assert_eq!(parsed(&kept).len(), 3);
+
+    // A record left behind by an interrupted collection is not doubled.
+    fs::write(&local, &kept).unwrap();
+    assert!(!run().contains("Warning"));
+    assert_eq!(notes(&main, &head).len(), 4);
+    assert_eq!(stats_in(&main)["runs"], 4);
+    assert_eq!(fs::read_to_string(&local).unwrap(), "");
 }
