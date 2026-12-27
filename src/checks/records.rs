@@ -171,9 +171,12 @@ fn build(root: &Path, opts: &Value, outcome: Result<&Value, ()>, wall: Duration)
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
+    // Merging and counting drop identical lines, so two runs must never write the same one.
+    let id = sha(format!("{} {}", now.as_nanos(), std::process::id()) + &root.to_string_lossy());
     // `time` stays first so record lines sort by time.
     for (key, value) in [
         ("time", json!(timestamp(now))),
+        ("id", json!(id[..16])),
         ("commit", json!(commit)),
         ("branch", json!(branch)),
         ("host", json!(host())),

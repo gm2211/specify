@@ -1,6 +1,6 @@
 {
   "base": "6fefca2db23fd1c4e0bc3ef7f0a20cbcfee50bda",
-  "digest": "f5bb18dee3233610e64f535f6e9ba61752febffbcaca7ec276aa63f3113ed70a",
+  "digest": "4ca917834d2b66a9bf22cd998080b364b89f16f00f9af194628b57960b536338",
   "rows": [
     {
       "path": ".github/workflows/ci.yml",
@@ -45,7 +45,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "Only the package version moves to 0.15.0; the behavior of Release tarballs is not edited.",
+      "reason": "Only the package version moves to 0.15.1; the behavior of Release tarballs is not edited.",
       "test": "ci-workflow/Release tarballs"
     },
     {
@@ -58,7 +58,7 @@
         "actions::tests::tool_installer_rejects_tampered_downloads"
       ],
       "decision": "unaffected",
-      "reason": "Only the pin comment moves to v0.15.0; the behavior of Verification tool installer is not edited.",
+      "reason": "Only the pin comment moves to v0.15.1; the behavior of Verification tool installer is not edited.",
       "test": "actions::tests::tool_installer_matches_ci_pins"
     },
     {

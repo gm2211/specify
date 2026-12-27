@@ -2257,7 +2257,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 073ebf57c87df5e3764c8e64462ee7d27a9a2c68d6701c3a6102c07690645a4c",
+        "Dependency Cargo.lock a049fa3d6c6d8d5594953a10717ae9565b92ce5fcf7cf48d054e07b6d29bc257",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

@@ -9,5 +9,5 @@ runs left nothing behind, and the only statistics lived in a file on one compute
 - `specify gate-stats` reports pass rate, failure reasons and wall time by week and host.
 - The reusable workflow pushes records from a job that runs no project code.
 
-The Cargo.lock dependency binding changes with the version bump to 0.15.0. Behavior bound by Native
+The Cargo.lock dependency binding changes with the version bump to 0.15.1. Behavior bound by Native
 Rust implementation is otherwise unchanged.

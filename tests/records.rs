@@ -88,6 +88,7 @@ fn gate_run_records_are_written() {
     let local = parsed(&fs::read_to_string(root.join(".git/specify-gate.jsonl")).unwrap());
     assert_eq!(local, records);
     assert_eq!(records[0]["pass"], true);
+    assert_ne!(records[0]["id"], records[1]["id"]);
     assert_eq!(records[0]["commit"], head.as_str());
     assert_eq!(records[0]["branch"], "main");
     assert_eq!(records[0]["policy"], "warn");

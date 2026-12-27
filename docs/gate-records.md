@@ -8,7 +8,8 @@ runs do not.
 
 One JSON line with these fields. Empty fields are left out.
 
-- `time`, `commit`, `branch`, `project` (the folder within the repository), `ci` and `hook`
+- `time`, a unique `id`, `commit`, `branch`, `project` (the folder within the repository), `ci` and
+  `hook`
 - `host`, a hash of the host name, never the name itself
 - `version`, `policy`, `pass` and `ms` (wall time)
 - `partial`, the flags that skipped work (`changed`, `skip-verify`, `tool`)
@@ -40,7 +41,7 @@ specify gate --push-records
 
 The push fetches the remote notes, merges them with `git notes merge -s cat_sort_uniq` and pushes
 `refs/notes/specify-gate` to `origin`, retrying if another machine pushed first. It skips Git hooks.
-Releases before 0.15.0 reject the `gate` key, so update the project's pinned version first.
+Releases before 0.15.1 reject the `gate` key, so update the project's pinned version first.
 
 To have `git fetch` bring notes in without overwriting unpushed ones, run this once per clone.
 
@@ -58,7 +59,7 @@ jobs:
   formal:
     permissions:
       contents: write
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.0
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
 ```
 
 Without that grant, including on pull requests from forks, the records job logs one line and passes.
