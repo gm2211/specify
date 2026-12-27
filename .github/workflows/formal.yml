@@ -4,10 +4,14 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.15.2
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
+#
+# A new or changed `Formal: none` waiver needs an approving pull request review from a login in
+# `waivers.approvers`. Grant `pull-requests: read` to the calling job of a private repository, and
+# re-run all jobs after approving.
 #
 # Passing check results are cached (actions/cache) by model files and tool versions; set
 # `cache: false` to re-run everything. The gate table is uploaded as the `specify-gate-table`
@@ -60,7 +64,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.15.1
+        default: v0.15.2
       quint-version:
         type: string
         default: 0.33.1
@@ -106,7 +110,30 @@ on:
         type: string
         default: 1.99.1
 jobs:
+  # The reviews that can approve a new `Formal: none` waiver. No permissions block: this job receives
+  # what the caller grants (pull-requests: read for a private repository) and runs no project code.
+  approvals:
+    if: startsWith(github.event_name, 'pull_request')
+    runs-on: ubuntu-latest
+    outputs:
+      reviews: ${{ steps.reviews.outputs.reviews }}
+    steps:
+      - name: Read pull request reviews
+        id: reviews
+        # The gate reports unread reviews, and only when a waiver needs one.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          reviews=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
+            --jq '.[] | {login: .user.login, state, commit: .commit_id}' | jq -cs .)
+          echo "reviews=$reviews" >> "$GITHUB_OUTPUT"
   formal:
+    needs: approvals
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # This job runs project code, so its token stays read-only.
     permissions:
@@ -283,6 +310,8 @@ jobs:
           # Name the pull request head, not the temporary merge commit. The records job pushes.
           SPECIFY_RECORD_COMMIT: ${{ github.event.pull_request.head.sha }}
           SPECIFY_GATE_PUSH_RECORDS: '0'
+          SPECIFY_PR_REVIEWS: ${{ needs.approvals.outputs.reviews }}
+          SPECIFY_WAIVERS_SUMMARY: ${{ runner.temp }}/waivers.md
         run: |
           set -euo pipefail
           args=(gate --root . --format markdown --timeout-ms "$TIMEOUT_MS")
@@ -304,6 +333,7 @@ jobs:
           "${runner[@]}" "${args[@]}" > "$RUNNER_TEMP/formal.md" || status=$?
           cat "$RUNNER_TEMP/formal.md"
           { echo "## Specify gate"; echo; cat "$RUNNER_TEMP/formal.md"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -s "$RUNNER_TEMP/waivers.md" ]; then cat "$RUNNER_TEMP/waivers.md" >> "$GITHUB_STEP_SUMMARY"; fi
           exit $status
       - name: Save gate cache
         if:
@@ -321,6 +351,7 @@ jobs:
           path: |
             ${{ runner.temp }}/formal.md
             ${{ runner.temp }}/pr-spec.md
+            ${{ runner.temp }}/waivers.md
           if-no-files-found: ignore
       - name: Collect gate run records
         if: always() && inputs.push-records

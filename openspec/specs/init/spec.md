@@ -61,6 +61,11 @@ SHALL cover links, waivers, before models, `Verify:` lines, the gate and the loc
 - **WHEN** AGENTS.md contains a `spec-workflow` region from Specify 0.7
 - **THEN** that region is removed and surrounding text is kept
 
+#### Scenario: Waiver approvals in managed CI
+
+- **WHEN** init writes the CI workflow
+- **THEN** it grants `pull-requests: read` so the gate can read waiver approvals
+
 - Implementation: src/actions/install.rs
 - Implementation: src/actions/agents.md.in
 - Implementation: src/actions/launcher.sh.in

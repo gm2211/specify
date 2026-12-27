@@ -5,7 +5,8 @@ on:
     inputs:
       artifact:
         description:
-          Artifact holding pr-spec.md and formal.md, uploaded by formal.yml in the same run
+          Artifact holding pr-spec.md, formal.md and waivers.md, uploaded by formal.yml in the same
+          run
         type: string
         default: specify-gate-table
 permissions:
@@ -37,7 +38,8 @@ jobs:
           set -euo pipefail
           table="$RUNNER_TEMP/gate-table/formal.md"
           summary="$RUNNER_TEMP/gate-table/pr-spec.md"
-          [ -s "$summary" ] || [ -s "$table" ] || exit 0
+          waivers="$RUNNER_TEMP/gate-table/waivers.md"
+          [ -s "$summary" ] || [ -s "$table" ] || [ -s "$waivers" ] || exit 0
           marker='<!-- specify-gate -->'
           {
             echo "$marker"
@@ -47,6 +49,15 @@ jobs:
             fi
             echo
             echo "[Specify run for \`${HEAD_SHA:0:7}\`]($RUN_URL)"
+            # Waivers stay outside the folded results: a reviewer has to see them.
+            if [ -s "$waivers" ]; then
+              echo
+              if [ "$(wc -c < "$waivers")" -le 30000 ]; then
+                cat "$waivers"
+              else
+                echo 'The waiver list is too long for this comment. See the job summary of the run.'
+              fi
+            fi
             if [ -s "$table" ] && [ "$(wc -c < "$table")" -le 30000 ]; then
               echo
               echo '<details><summary>Gate results</summary>'

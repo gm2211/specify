@@ -514,7 +514,24 @@ test('ci-workflow/Opt-in pull request comment', (t) => {
   assert.deepEqual(formalStep('Upload gate table').with.path.trim().split('\n'), [
     '${{ runner.temp }}/formal.md',
     '${{ runner.temp }}/pr-spec.md',
+    '${{ runner.temp }}/waivers.md',
   ]);
+  const { approvals, formal } = workflow.jobs;
+  assert.equal(approvals.permissions, undefined, 'Use the permissions the caller grants');
+  assert.ok(!approvals.steps.some((step) => step.uses), 'The reviews job runs no project code');
+  assert.equal(formal.needs, 'approvals');
+  assert.equal(gate.env.SPECIFY_PR_REVIEWS, '${{ needs.approvals.outputs.reviews }}');
+  assert.equal(gate.env.SPECIFY_WAIVERS_SUMMARY, '${{ runner.temp }}/waivers.md');
+  const fetched = sandbox.run(
+    approvals.steps[0].run,
+    { REPO: 'owner/repo', PR: '42' },
+    'gh() { printf \'{"login":"owner","state":"APPROVED","commit":"abc"}\\n\'; }',
+  );
+  assert.equal(fetched.status, 0, fetched.stderr);
+  assert.equal(
+    sandbox.get('output').trim().split('\n').at(-1),
+    'reviews=[{"login":"owner","state":"APPROVED","commit":"abc"}]',
+  );
   const preview = formalStep('Summarize proposed requirements');
   assert.equal(preview['working-directory'], '${{ inputs.root }}');
   assert.equal(sandbox.run(preview.run, {}, recordGate).status, 0);
@@ -524,6 +541,7 @@ test('ci-workflow/Opt-in pull request comment', (t) => {
   mkdirSync(sandbox.file('gate-table'));
   sandbox.put('gate-table/formal.md', '| Gate table |\n');
   sandbox.put('gate-table/pr-spec.md', '## Spec changes\n');
+  sandbox.put('gate-table/waivers.md', '### Waivers (1)\n');
   const gh =
     'gh() { if [[ "$2" == --paginate ]]; then printf "%s" "$EXISTING"; ' +
     'elif [[ "$2" == */pulls/42 ]]; then printf abc1234; ' +

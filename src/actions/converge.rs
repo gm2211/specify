@@ -295,6 +295,61 @@ fn linters(assess: &Value, cfg: &Value, cmd: &str, list: &mut Checklist) {
     }
 }
 
+/// An advisory for waivers the target branch does not carry. The gate needs a reviewer to approve
+/// each of them on the pull request.
+fn waivers(root: &Path, o: &Value, list: &mut Checklist) {
+    let base = o["base"].as_str().unwrap_or_else(|| {
+        ["origin/HEAD", "origin/main", "origin/master"]
+            .into_iter()
+            .find(|b| crate::workflow::revision(root, b).is_some())
+            .unwrap_or("HEAD")
+    });
+    if crate::workflow::revision(root, base).is_none() {
+        return;
+    }
+    let Ok(scan) = crate::spec::parse(root) else {
+        return;
+    };
+    let mut waived = arr(&scan["waivers"]).to_vec();
+    for change in crate::spec::changes(root) {
+        if let Ok(overlay) = crate::spec::overlay(root, &change) {
+            waived.extend(arr(&overlay["waivers"]).iter().cloned());
+        }
+    }
+    let reviews = crate::checks::waivers::reviews();
+    let Ok(rows) = crate::checks::waivers::assess(
+        root,
+        base,
+        &waived,
+        reviews.as_ref().unwrap_or(&Value::Null),
+    ) else {
+        return;
+    };
+    let open: Vec<_> = rows
+        .iter()
+        .filter(|r| r["approval"] == "needs-approval")
+        .collect();
+    if open.is_empty() {
+        return;
+    }
+    let approvers = crate::checks::waivers::approvers(root, base);
+    let mut v = item(
+        "waiver-approval",
+        format!(
+            "{} \"Formal: none\" waivers are not on {base} and need approval: {}.",
+            open.len(),
+            open.iter()
+                .map(|r| s(&r["requirementId"]))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        crate::checks::waivers::next_step(&approvers, base, reviews.as_ref()),
+        "specify guide verify",
+    );
+    v["detail"] = json!(open);
+    list.suggest(v)
+}
+
 fn architecture(root: &Path, assess: &Value, cfg: &Value, cmd: &str, list: &mut Checklist) {
     let gaps = vals(&assess["architecture"]["gaps"]);
     if !gaps.is_empty() {
@@ -596,6 +651,7 @@ pub(crate) fn run(root: &Path, o: &Value) -> R<(Value, i32)> {
     let cfg = crate::common::config(root).unwrap_or_default();
     let (assess, _) = crate::workflow::reports::run("assess", root, &json!({"format":"json"}))?;
     linters(&assess, &cfg, &cmd, &mut list);
+    waivers(root, o, &mut list);
     architecture(root, &assess, &cfg, &cmd, &mut list);
     coverage(root, &assess, &cmd, &mut list);
     let ratchet = if installed && list.remaining.iter().all(|i| i["status"] != "blocked") {

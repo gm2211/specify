@@ -4,6 +4,8 @@ name: Specify
 on: [pull_request, push]
 permissions:
   contents: read
+  # Lets the gate read the reviews that approve a new `Formal: none` waiver.
+  pull-requests: read
 jobs:
   formal:
     uses: gm2211/specify/.github/workflows/formal.yml@v${version}

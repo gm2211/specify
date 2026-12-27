@@ -21,6 +21,12 @@ AEL.
 - **WHEN** a repository adds a job with `uses: gm2211/specify/.github/workflows/formal.yml@<tag>`
 - **THEN** its linked checks, policy and lock are gated on every CI run
 
+#### Scenario: Pull request reviews
+
+- **WHEN** the workflow runs for a pull request
+- **THEN** a separate job with no permissions block, running no project code, reads the reviews with
+  the job token and passes them to the gate
+
 - Implementation: examples/linked-tools.rs
 
 ### Requirement: Base ref and test reports
@@ -93,7 +99,8 @@ which case it SHALL pass `--no-cache` to the gate.
 
 A separate `gate-comment.yml` workflow, declaring `pull-requests: write`, SHALL post the gate table
 (the `specify-gate-table` artifact from `formal.yml`) as one pull request comment and edit it on
-later runs. `formal.yml` SHALL keep `permissions: contents: read` and have no comment input.
+later runs. `formal.yml` SHALL keep `permissions: contents: read` and have no comment input. The
+comment SHALL show the gate's waiver list outside the folded results.
 
 - Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Opt-in pull request comment

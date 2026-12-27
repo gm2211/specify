@@ -19,6 +19,7 @@ pub(crate) mod records;
 mod report;
 mod runner;
 pub(crate) mod shadow;
+pub(crate) mod waivers;
 pub use evidence::*;
 pub use lock::*;
 pub use runner::process;
@@ -271,6 +272,11 @@ fn run_with(
     };
     if cmd == "gate" {
         verdict_out.clone_from(&summary);
+        if let Some(path) = std::env::var_os(waivers::SUMMARY_ENV)
+            && let Err(e) = fs::write(path, waivers::markdown(arr(&summary["waiverApprovals"])))
+        {
+            eprintln!("Waiver summary not written: {e}");
+        }
     }
     let code = (summary["valid"] != true) as i32;
     if !hook.is_empty() {
@@ -403,10 +409,17 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     let mut exemptions = arr(&scan["exemptions"]).to_vec();
     let mut sections = arr(&scan["requirements"]).to_vec();
     let mut links = arr(&scan["verifies"]).to_vec();
+    let mut waived = arr(&scan["waivers"]).to_vec();
     for change in spec::changes(root) {
         let overlay = spec::overlay(root, &change)?;
         exemptions.extend(
             arr(&overlay["exemptions"])
+                .iter()
+                .filter(|x| from_change(x))
+                .cloned(),
+        );
+        waived.extend(
+            arr(&overlay["waivers"])
                 .iter()
                 .filter(|x| from_change(x))
                 .cloned(),
@@ -605,6 +618,39 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     for p in lint_problems {
         problem!("linter", "", p);
     }
+    // Without a commit to compare with there is no target branch and nothing to approve against.
+    let reviews = waivers::reviews();
+    let approvals = if changed.is_some() {
+        waivers::assess(
+            root,
+            base,
+            &waived,
+            reviews.as_ref().unwrap_or(&Value::Null),
+        )?
+    } else {
+        vec![]
+    };
+    let unapproved: Vec<_> = approvals
+        .iter()
+        .filter(|w| w["approval"] == "needs-approval")
+        .collect();
+    if !unapproved.is_empty() {
+        let next = waivers::next_step(&waivers::approvers(root, base), base, reviews.as_ref());
+        for w in unapproved {
+            let id = s(&w["requirementId"]);
+            let message = format!(
+                "{id}: the {} waiver \"Formal: none ({})\" needs approval. {next}",
+                s(&w["change"]),
+                s(&w["reason"])
+            );
+            // Hooks run before there is a pull request to approve, so they must not block it.
+            if opts["hook"].is_string() {
+                warnings.push(message)
+            } else {
+                problem!("waiver:unapproved", id, message)
+            }
+        }
+    }
     // Approval comes only from the target, never the proposed lock or a matching delta.
     for exemption in &exemptions {
         let id = s(&exemption["requirementId"]);
@@ -767,7 +813,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         })
         .collect();
     Ok(
-        json!({"failureCodes":failure_codes,"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"failureCodes":failure_codes,"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"waiverApprovals":approvals,"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

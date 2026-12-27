@@ -169,6 +169,18 @@ lint results. Each new or changed row of the change review records the rule as `
 `specify boundaries` rather than writing them by hand. Leave behavior that depends on values or
 state to tests and models.
 
+## Waivers
+
+A requirement may waive modeling with `Formal: none (reason)`. A new or changed waiver needs
+approval from a reviewer listed on the target branch, so configure one while adopting:
+
+```json
+{ "waivers": { "approvers": ["your-github-login"] } }
+```
+
+Merge that first. The adoption change that introduces waivers then needs one approving review, and
+later changes only need it when they add or reword a waiver. See [approval](formal.md#approval).
+
 ## Start read-only
 
 Run `specify assess`, `specify discover` and `specify status` before setup. In an installed project

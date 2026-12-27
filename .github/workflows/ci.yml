@@ -44,6 +44,7 @@ jobs:
     # Lets the records job push gate run records. The gate job itself stays read-only.
     permissions:
       contents: write
+      pull-requests: read
     uses: ./.github/workflows/formal.yml
     with:
       root: .
@@ -55,6 +56,7 @@ jobs:
   formal-example:
     permissions:
       contents: write
+      pull-requests: read
     uses: ./.github/workflows/formal.yml
     with:
       root: examples/counter
