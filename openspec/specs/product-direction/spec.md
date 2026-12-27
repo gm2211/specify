@@ -661,3 +661,20 @@ Source (2026-12-27), replying to a report that gate runs could not be counted ac
 
 - **WHEN** machines push their records and someone runs `gate-stats`
 - **THEN** the runs of all of them are counted
+
+### Requirement: Waivers are not self-approved
+
+An agent SHALL NOT be able to excuse a requirement from modeling on its own authority.
+
+Source (2026-12-27), replying to a report that a project's waivers had grown from 5 to 32
+
+> what's a waiver? sounds like letting agents cheat
+
+- Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=Waivers
+- Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=WaiversBefore expect=fails
+- Verify: test waiver_approval_by_listed_reviewer
+
+#### Scenario: Agent adds a waiver
+
+- **WHEN** an agent's change adds `Formal: none` and no listed reviewer approves it
+- **THEN** the gate is closed

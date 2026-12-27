@@ -95,6 +95,10 @@ pub fn config(root: &Path) -> Result<Value, String> {
                     "{CONFIG}: gate takes record and pushRecords booleans"
                 ));
             }
+            "waivers" => {
+                validate_waivers(v)?;
+                cfg[k] = v.clone()
+            }
             "linters" => {
                 validate_linters(v)?;
                 cfg[k] = v.clone()
@@ -151,6 +155,19 @@ pub fn config(root: &Path) -> Result<Value, String> {
         }
     }
     Ok(cfg)
+}
+
+/// Validates the `waivers` section of formal/specify.json.
+fn validate_waivers(v: &Value) -> Result<(), String> {
+    let ok = v.as_object().is_some_and(|o| {
+        o.len() == 1
+            && o.get("approvers")
+                .and_then(Value::as_array)
+                .is_some_and(|a| !a.is_empty() && a.iter().all(|x| !s(x).trim().is_empty()))
+    });
+    ok.then_some(()).ok_or_else(|| {
+        "formal/specify.json: waivers takes approvers, a nonempty list of GitHub logins".into()
+    })
 }
 
 /// Validates the `linters` section of formal/specify.json.

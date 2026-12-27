@@ -141,6 +141,9 @@ fn waiver_evidence() {
         check("I/O", selector, 1)["verify"][0]["status"],
         "no-report"
     );
+    // A waiver the target branch carries needs no approval.
+    git(&["add", "openspec", "formal"]);
+    git(&["commit", "-qm", "reviewed waiver"]);
     for (tap, exit) in [
         ("ok 1 - real_case", 0),
         ("not ok 1 - real_case", 1),

@@ -312,6 +312,20 @@
     "gate/Verify links read test reports": {
       "waived": "input/output behavior, covered by unit tests"
     },
+    "gate/Waivers need approval": {
+      "links": [
+        {
+          "link": "quint formal/Waivers.qnt onlyApprovedWaivers invariant tlc main=Waivers",
+          "expect": "holds",
+          "definition": "ed6caec594801a18"
+        },
+        {
+          "link": "quint formal/Waivers.qnt onlyApprovedWaivers invariant tlc main=WaiversBefore",
+          "expect": "fails",
+          "definition": "ed6caec594801a18"
+        }
+      ]
+    },
     "gate/Weakening needs a change proposal": {
       "waived": "input/output behavior, covered by unit tests"
     },
@@ -472,6 +486,20 @@
     },
     "product-direction/Tools installed during onboarding": {
       "waived": "product decision"
+    },
+    "product-direction/Waivers are not self-approved": {
+      "links": [
+        {
+          "link": "quint formal/Waivers.qnt onlyApprovedWaivers invariant tlc main=Waivers",
+          "expect": "holds",
+          "definition": "ed6caec594801a18"
+        },
+        {
+          "link": "quint formal/Waivers.qnt onlyApprovedWaivers invariant tlc main=WaiversBefore",
+          "expect": "fails",
+          "definition": "ed6caec594801a18"
+        }
+      ]
     },
     "refinement/Evidence identity": {
       "waived": "filesystem and report checks"
@@ -990,7 +1018,7 @@
       "models": []
     },
     "ci-workflow/Opt-in pull request comment": {
-      "intent": "17cb2d5029bf42cf",
+      "intent": "83ab7d8beaa7b3f4",
       "tests": [
         "ci-workflow/Opt-in pull request comment",
         "report: reports/junit.xml",
@@ -1068,7 +1096,7 @@
       "models": []
     },
     "ci-workflow/Reusable workflow": {
-      "intent": "182b61142bdf0b13",
+      "intent": "842128c67a9ab2c5",
       "tests": [
         "ci-workflow/Reusable workflow",
         "report: reports/junit.xml",
@@ -1734,6 +1762,29 @@
       "bounds": [],
       "models": []
     },
+    "gate/Waivers need approval": {
+      "intent": "68430367dc376f9d",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "bindings": [
+        "Implementation src/actions/converge.rs",
+        "Implementation src/checks.rs",
+        "Implementation src/checks/waivers.rs",
+        "Implementation src/common.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": [
+        "formal/Waivers.qnt 789521e3f0a049ed642f0de890744092081da075b9b69660ca4e1349472a8de4"
+      ]
+    },
     "gate/Weakening needs a change proposal": {
       "intent": "4ae18453977897e6",
       "tests": [
@@ -1863,7 +1914,7 @@
       "models": []
     },
     "init/Managed agent instructions": {
-      "intent": "70cc32898ba7a087",
+      "intent": "abab394204b652cd",
       "tests": [
         "init/Managed agent instructions",
         "report: reports/junit.xml",
@@ -2257,7 +2308,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock a049fa3d6c6d8d5594953a10717ae9565b92ce5fcf7cf48d054e07b6d29bc257",
+        "Dependency Cargo.lock 68eb2e889a0bafbe96d34d2fd2add14c53d96cac7da5167a7b69205720cc29f6",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2440,6 +2491,21 @@
       ],
       "bounds": [],
       "models": []
+    },
+    "product-direction/Waivers are not self-approved": {
+      "intent": "39f57e2837917d67",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "waiver_approval_by_listed_reviewer"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": [
+        "formal/Waivers.qnt 789521e3f0a049ed642f0de890744092081da075b9b69660ca4e1349472a8de4"
+      ]
     },
     "refinement/Evidence identity": {
       "intent": "8c1fee83b6790d27",

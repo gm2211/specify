@@ -299,3 +299,43 @@ fn output_paths() {
         r#"{"a[0].b":"sample"}"#
     );
 }
+#[test]
+fn waivers_replay() {
+    use crate::checks::waivers::{Waiver, decide};
+    let number = |v: &V| {
+        v["#bigint"]
+            .as_str()
+            .map(|n| n.parse().unwrap())
+            .or_else(|| v.as_i64())
+            .unwrap()
+    };
+    let waiver = |reason: i64| -> Waiver { ("cap/Safety".into(), reason.to_string()) };
+    let set = |reason: i64| -> BTreeSet<Waiver> {
+        (reason != 0).then(|| waiver(reason)).into_iter().collect()
+    };
+    let (mut accepted, mut refused) = (0, 0);
+    for state in states("Waivers") {
+        let [target, proposed, approved] =
+            ["target", "proposed", "approved"].map(|k| number(&state[k]));
+        if proposed == 0 {
+            continue;
+        }
+        let approvals = [("owner".to_owned(), set(approved))];
+        let (verdict, by) = decide(&waiver(proposed), &set(target), &approvals);
+        let expected = if proposed == target {
+            "on-target"
+        } else if proposed == approved {
+            "approved"
+        } else {
+            "needs-approval"
+        };
+        assert_eq!(verdict, expected, "{state}");
+        assert_eq!(by.is_some(), verdict == "approved");
+        if verdict == "needs-approval" {
+            refused += 1
+        } else {
+            accepted += 1
+        }
+    }
+    assert!(accepted > 0 && refused > 0);
+}

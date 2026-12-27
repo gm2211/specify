@@ -180,6 +180,7 @@ each active OpenSpec change. The policy in `formal/specify.json` controls enforc
 | Rule           | Fails when                                                                                   |
 | -------------- | -------------------------------------------------------------------------------------------- |
 | Coverage       | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
+| Waivers        | A waiver is new or changed and no listed reviewer approved it                                |
 | Before models  | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
 | Test evidence  | A requirement lacks a selector or approved exemption, or its test is missing, skipped or red |
 | Bound evidence | A declared path is missing, a linked evidence check fails or the configured receipt is stale |
@@ -219,6 +220,35 @@ Since 0.13.6, strict mode requires a passing named test even when modeling is wa
 run `specify status`, link real JUnit or TAP cases, add missing tests, and include the matching
 OpenSpec delta before refreshing the lock. Incremental projects can retire existing baseline
 findings over time. Do not expand the baseline to silence new findings.
+
+#### Approval
+
+A change cannot excuse a requirement from modeling on its own. Adding a `Formal: none` waiver,
+replacing a requirement's formal link with one, or changing a waiver's reason closes the gate until
+a reviewer approves it. A waiver the target branch already carries is approved. List the reviewers
+in the configuration:
+
+```json
+{ "waivers": { "approvers": ["your-github-login"] } }
+```
+
+The list is read from the target branch, so merge it before the first change that needs it. With no
+list there, a new waiver cannot pass.
+
+In the reusable workflow, an approver approves the pull request and then re-runs all jobs. The
+approval covers the waivers in the commit it was given on: editing a reason afterwards needs a new
+one, and a dismissed review or a later change request withdraws it. A private repository grants
+`pull-requests: read` to the job that calls `formal.yml`.
+
+GitHub does not let authors approve their own pull request. When agents open pull requests under the
+approver's account, open them under a separate account or a bot, or have the approver merge the
+waiver past the failed check, after which the target carries it.
+
+Outside a pull request the gate reports a new waiver as needing approval. It fails under `strict`
+and `incremental` and warns under `warn`. Git hooks only warn, so that the branch can be pushed and
+reviewed. With `--base HEAD`, the default, a committed waiver already counts as present. The pull
+request comment lists every waiver with its reason, marks new and changed ones and shows their
+approval. `specify converge` lists unapproved waivers as an advisory.
 
 A previously reviewed `Verify: none (reason)` on a waived requirement is **unverified**. It cannot
 accompany tests or model links. Strict and incremental gates reject new exemptions, including active
@@ -374,14 +404,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.2
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.15.1 # keep equal to the tag above
+      specify-ref: v0.15.2 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -402,12 +432,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.2
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.2
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -435,7 +465,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.2
     with: { test-reports-artifact: test-reports }
 ```
 
