@@ -15,6 +15,7 @@ mod adapters;
 mod control;
 mod evidence;
 mod lock;
+pub(crate) mod records;
 mod report;
 mod runner;
 pub(crate) mod shadow;
@@ -168,7 +169,28 @@ fn scope(results: &[Value]) -> &'static str {
         "formal-models-only"
     }
 }
+/// A `specify gate` invocation: the verdict, then a record of the run.
+pub fn recorded_gate(root: &Path, opts: &Value) -> Result<(Value, i32), String> {
+    let start = Instant::now();
+    let mut summary = Value::Null;
+    let out = run_with("gate", root, opts, &mut summary);
+    match &out {
+        Err(_) => records::record(root, opts, Err(()), start.elapsed()),
+        // A repeated stop hook returns early without running the gate.
+        Ok(_) if summary.is_null() => (),
+        Ok(_) => records::record(root, opts, Ok(&summary), start.elapsed()),
+    }
+    out
+}
 pub fn run(cmd: &str, root: &Path, opts: &Value) -> Result<(Value, i32), String> {
+    run_with(cmd, root, opts, &mut Value::Null)
+}
+fn run_with(
+    cmd: &str,
+    root: &Path,
+    opts: &Value,
+    verdict_out: &mut Value,
+) -> Result<(Value, i32), String> {
     use std::io::{IsTerminal, stdin};
     if let Some(t) = opts["tool"].as_str()
         && !matches!(t, "quint" | "lean" | "verus" | "lemmascript" | "ael")
@@ -247,6 +269,9 @@ pub fn run(cmd: &str, root: &Path, opts: &Value) -> Result<(Value, i32), String>
         }
         _ => return Err(format!("Unknown command: {cmd}")),
     };
+    if cmd == "gate" {
+        verdict_out.clone_from(&summary);
+    }
     let code = (summary["valid"] != true) as i32;
     if !hook.is_empty() {
         if code != 0 {
@@ -328,6 +353,34 @@ pub(crate) fn architecture_summary(a: &Value) -> String {
         msg.push_str(&format!("\n- Unbound {}", s(f)));
     }
     msg
+}
+fn check_code(outcome: &Value) -> &'static str {
+    match s(&outcome["status"]) {
+        "violated" => "check:violated",
+        "holds" => "check:unexpected-pass",
+        "timeout" => "check:timeout",
+        _ => "check:error",
+    }
+}
+fn verify_code(status: &str) -> &'static str {
+    match status {
+        "missing" => "verify:missing",
+        "failed" => "verify:failed",
+        "skipped" => "verify:skipped",
+        "no-report" => "verify:no-report",
+        "incomplete-report" => "verify:incomplete-report",
+        _ => "verify:invalid",
+    }
+}
+fn coverage_code(rule: &str) -> &'static str {
+    match rule {
+        "unlinked" => "coverage:unlinked",
+        "no-before" => "coverage:no-before",
+        "no-verify" => "coverage:no-verify",
+        "waived-with-links" => "coverage:waived-with-links",
+        "invalid-exemption" => "coverage:invalid-exemption",
+        _ => "coverage:other",
+    }
 }
 fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result<Value, String> {
     let cfg = config(root)?;
@@ -486,11 +539,19 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             .collect::<Vec<_>>()
     };
     let mut failures = list("errors");
-    failures.extend(crate::review::enforce(root, base, &cfg, opts)?);
+    // Stable codes and requirement ids for run records. Messages stay out of them.
+    let mut codes: Vec<(&str, String)> = failures
+        .iter()
+        .map(|_| ("baseline", String::new()))
+        .collect();
+    let review = crate::review::enforce(root, base, &cfg, opts)?;
+    codes.extend(review.iter().map(|_| ("review", String::new())));
+    failures.extend(review);
     let mut warnings = list("warnings");
     macro_rules! problem {
-        ($msg:expr) => {
+        ($code:expr, $id:expr, $msg:expr) => {
             if strict {
+                codes.push(($code, $id.to_string()));
                 failures.push($msg)
             } else {
                 warnings.push($msg)
@@ -498,17 +559,21 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         };
     }
     for gap in arr(&architecture["gaps"]) {
-        problem!(format!("Architecture: {}", s(gap)));
+        problem!("architecture", "", format!("Architecture: {}", s(gap)));
     }
     if !incremental
         && architecture["error"].is_null()
         && let Some(path) = arr(&architecture["uncovered"]).first()
     {
-        problem!(format!(
-            "Architecture: {} uncovered production files including {}",
-            arr(&architecture["uncovered"]).len(),
-            s(path)
-        ));
+        problem!(
+            "architecture:uncovered",
+            "",
+            format!(
+                "Architecture: {} uncovered production files including {}",
+                arr(&architecture["uncovered"]).len(),
+                s(path)
+            )
+        );
     }
     if !arr(&architecture["sources"]).is_empty() && architecture["error"].is_null() {
         let check = results
@@ -518,23 +583,27 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             .unwrap_or_else(|| adapters::ael(root, bin, ms));
         architecture["check"] = check["status"].clone();
         if check["status"] != "holds" {
-            problem!(format!("Architecture: {}", s(&check["message"])));
+            problem!(
+                "architecture:check",
+                "",
+                format!("Architecture: {}", s(&check["message"]))
+            );
         } else if architecture["restricted"] == true && workflow::local(root, ".ael/control.json") {
             match control::verify(root, bin, ms) {
                 Ok(()) => architecture["negativeControl"] = json!("rejected forbidden import"),
                 Err(e) => {
                     architecture["negativeControl"] = json!("failed");
-                    problem!(format!("Architecture: {e}"));
+                    problem!("architecture:control", "", format!("Architecture: {e}"));
                 }
             }
         }
     }
     for p in crate::architecture::lint::stale(root, &cfg, bin, ms) {
-        problem!(p);
+        problem!("lint-export", "", p);
     }
     let (linters, lint_problems) = workflow::required_linters(root, &cfg, base);
     for p in lint_problems {
-        problem!(p);
+        problem!("linter", "", p);
     }
     // Approval comes only from the target, never the proposed lock or a matching delta.
     for exemption in &exemptions {
@@ -544,9 +613,13 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             || base_lock["requirements"][id] != current["requirements"][id]
             || base_lock["review"][id] != current["review"][id]
         {
-            problem!(format!(
-                "{id}: Verify: none is not approved for this requirement at {base}. Add Verify: test <test name>"
-            ))
+            problem!(
+                "exemption",
+                id,
+                format!(
+                    "{id}: Verify: none is not approved for this requirement at {base}. Add Verify: test <test name>"
+                )
+            )
         }
     }
     let mut evidence = bindings(root, &sections, skip);
@@ -556,12 +629,21 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
     }
     for e in &evidence {
         if e["valid"] != true {
-            problem!(format!(
-                "{}: {} {}",
+            let code = if e["kind"] == "receipt" {
+                "evidence:receipt"
+            } else {
+                "evidence"
+            };
+            problem!(
+                code,
                 s(&e["requirementId"]),
-                s(&e["kind"]),
-                s(&e["detail"])
-            ))
+                format!(
+                    "{}: {} {}",
+                    s(&e["requirementId"]),
+                    s(&e["kind"]),
+                    s(&e["detail"])
+                )
+            )
         }
     }
     for r in &results {
@@ -580,11 +662,13 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
                 crate::common::TOOLS_SCRIPT
             ))
         } else if o["status"] == "unavailable" {
+            codes.push(("check:unavailable", s(&r["requirementId"]).into()));
             failures.push(format!(
                 "{label}. Run `bash {}` to install pinned tools into .specify/tools. If the install is blocked, keep the requirement and report it; the Specify CI workflow installs the same tools.",
                 crate::common::TOOLS_SCRIPT
             ))
         } else {
+            codes.push((check_code(o), s(&r["requirementId"]).into()));
             failures.push(label)
         }
     }
@@ -602,7 +686,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         ) {
             warnings.push(format!("Baseline gap: {msg}"))
         } else {
-            problem!(msg)
+            problem!(coverage_code(s(&f["rule"])), s(id), msg)
         }
     }
     for v in &verify {
@@ -615,6 +699,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             opt(v, "message", s(&v["status"]))
         );
         if verdict::verify_failure_blocks_gate(strict, v["status"] == "invalid", skip) {
+            codes.push((verify_code(s(&v["status"])), s(&v["requirementId"]).into()));
             failures.push(label)
         } else if !skip {
             warnings.push(label)
@@ -626,23 +711,35 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         ))
     }
     match status {
-        "missing" => problem!(format!(
-            "{LOCK} is missing; run \"specify lock\" and commit it"
-        )),
-        "stale" => problem!(format!(
-            "{LOCK} does not match the specs; run \"specify lock\" and commit it"
-        )),
-        "invalid" => problem!(format!("{LOCK} at {base} is not a readable lock")),
+        "missing" => problem!(
+            "lock:missing",
+            "",
+            format!("{LOCK} is missing; run \"specify lock\" and commit it")
+        ),
+        "stale" => problem!(
+            "lock:stale",
+            "",
+            format!("{LOCK} does not match the specs; run \"specify lock\" and commit it")
+        ),
+        "invalid" => problem!(
+            "lock:invalid",
+            "",
+            format!("{LOCK} at {base} is not a readable lock")
+        ),
         _ => (),
     }
     for w in &weakenings {
         if w["covered"] != true {
-            problem!(format!(
-                "{}: {} without an OpenSpec change proposal ({})",
+            problem!(
+                "lock:weakening",
                 s(&w["requirementId"]),
-                s(&w["kind"]),
-                s(&w["detail"])
-            ))
+                format!(
+                    "{}: {} without an OpenSpec change proposal ({})",
+                    s(&w["requirementId"]),
+                    s(&w["kind"]),
+                    s(&w["detail"])
+                )
+            )
         }
     }
     let matrix = report::matrix(scan, &results, &verify);
@@ -653,11 +750,24 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         && arr(&scan["waivers"]).is_empty()
         && pending.is_empty()
     {
+        codes.push(("coverage:none", String::new()));
         failures.push("No Formal lines or waivers found under any OpenSpec requirement".into())
     }
     let ok = results.iter().filter(|r| r["ok"] == true).count();
+    codes.sort();
+    codes.dedup();
+    let failure_codes: Vec<_> = codes
+        .into_iter()
+        .map(|(code, id)| {
+            if id.is_empty() {
+                json!({"code":code})
+            } else {
+                json!({"code":code,"id":id})
+            }
+        })
+        .collect();
     Ok(
-        json!({"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"failureCodes":failure_codes,"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

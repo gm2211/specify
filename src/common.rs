@@ -81,6 +81,20 @@ pub fn config(root: &Path) -> Result<Value, String> {
                 ));
             }
             "policy" | "testReports" | "receipt" | "architecture" => cfg[k] = v.clone(),
+            "gate"
+                if v.as_object().is_some_and(|o| {
+                    o.iter().all(|(k, x)| {
+                        matches!(k.as_str(), "record" | "pushRecords") && x.is_boolean()
+                    })
+                }) =>
+            {
+                cfg[k] = v.clone()
+            }
+            "gate" => {
+                return Err(format!(
+                    "{CONFIG}: gate takes record and pushRecords booleans"
+                ));
+            }
             "linters" => {
                 validate_linters(v)?;
                 cfg[k] = v.clone()

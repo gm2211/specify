@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.14.2/specify-0.14.2.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.15.1/specify-0.15.1.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -207,11 +207,17 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
     with:
       policy: strict
       test-reports-artifact: test-reports
 ```
+
+### Count gate runs
+
+Each gate run is recorded in a Git note with its verdict, time and failing reason codes. Add
+`--push-records` to share them, then run `specify gate-stats` for pass rates across machines. See
+[gate run records](docs/gate-records.md) for CI permissions, settings and opt-out.
 
 ### Review behavior changes
 

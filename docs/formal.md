@@ -349,6 +349,9 @@ For a Lean project with imports, run through Lake so the caller's compiled depen
 lake env specify formal check --tool lean
 ```
 
+Each run of the gate is also [recorded in a Git note](gate-records.md), which `specify gate-stats`
+counts. `--push-records` shares the records through `origin`.
+
 ## Pull request descriptions
 
 `specify init` and `specify upgrade` install PR guidance in the managed instructions and selected
@@ -371,14 +374,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.14.2 # keep equal to the tag above
+      specify-ref: v0.15.1 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -389,21 +392,22 @@ rule. Active proposals are labeled separately. Archived copies are ignored. Code
 backticks in the spec. A declared check does not establish that it passed.
 
 Managed CI includes the comment job after an upgrade. For custom workflows, pin both workflows and
-the CLI to the same release. The gate workflow keeps `permissions: contents: read` and uploads the
-table as the `specify-gate-table` artifact. To also post it as one pull request comment (edited on
-every run), add a second job that calls `gate-comment.yml`; that workflow declares
+the CLI to the same release. The job that runs the gate keeps `permissions: contents: read` and
+uploads the table as the `specify-gate-table` artifact. Grant `contents: write` on the calling job
+to also [push gate run records](gate-records.md#ci). To also post it as one pull request comment
+(edited on every run), add a second job that calls `gate-comment.yml`; that workflow declares
 `pull-requests: write` itself, so the caller grants it to that job only and the gate job stays
 read-only:
 
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.14.2
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.1
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -431,7 +435,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.1
     with: { test-reports-artifact: test-reports }
 ```
 

@@ -394,6 +394,30 @@
       ]
     },
     {
+      "name": "gate-stats",
+      "description": "Pass rate, failure reasons and wall time from gate run records",
+      "when": "Finding how often the gate fails, why, and how long it takes across machines.",
+      "prerequisites": "A Git repository with gate run records. Records from other machines must be pushed to origin.",
+      "examples": ["specify gate-stats --since 2026-01-01", "specify gate-stats --json"],
+      "evidence": "Counts from local notes, fetched notes and the local record file, by reason, week and host hash.",
+      "limits": "Counts only recorded runs. Opted-out, unpushed and older-release runs are missing, and records are not authenticated.",
+      "failure": "Fetch from origin, check gate.record and gate.pushRecords, and confirm that CI may write contents.",
+      "parameters": [
+        {
+          "name": "--root",
+          "description": "Project root inside the Git repository (default: current directory)",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "--since",
+          "description": "Count runs on or after this UTC date (YYYY-MM-DD)",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "gate",
       "description": "One verdict: formal checks, coverage policy, Verify test results and the drift lock",
       "when": "Before pushing locally and when enforcing requirements in CI.",
@@ -403,6 +427,12 @@
       "limits": "Partial checks and hook tolerances can omit evidence. A pass applies only to the covered claims.",
       "failure": "Repair the cause or propose a reviewed requirement change. Preserve negative controls and required checks.",
       "parameters": [
+        {
+          "name": "--push-records",
+          "description": "After the run, merge and push gate run records (refs/notes/specify-gate) to origin",
+          "required": false,
+          "type": "boolean"
+        },
         {
           "name": "--root",
           "description": "Project root containing openspec/ (default: current directory)",
@@ -1570,7 +1600,16 @@
         "Before pushing, run native tests locally, refresh configured receipts and run specify gate --base <ref> --no-cache. Quick hooks skip reports. CI is optional. Move to strict policy when historical gaps are closed. Recheck mappings after refactors, especially wrappers, generated code and proof assumptions.",
         "For upgrades, use the new release CLI directly, bypassing the old pin. Run `specify doctor`, preview `specify upgrade --dry-run` and review the managed diff before applying it. Check the pinned launcher and rerun verification. Then run `specify converge` until it exits 0, working through each remaining item it lists. Run `specify converge --verify` to place the gate policy on the ratchet toward strict, and `--tighten` once `ratchet.ready` is tighter than the policy."
       ],
-      "commands": ["status", "drift", "baseline", "gate", "doctor", "upgrade", "converge"]
+      "commands": [
+        "status",
+        "drift",
+        "baseline",
+        "gate",
+        "gate-stats",
+        "doctor",
+        "upgrade",
+        "converge"
+      ]
     }
   ],
   "guidance": {

@@ -463,10 +463,45 @@ test('ci-workflow/Gate result cache', (t) => {
   }
 });
 
+test('ci-workflow/Gate run records', (t) => {
+  const sandbox = workflowSandbox(t);
+  const { records, formal } = workflow.jobs;
+  assert.deepEqual(formal.permissions, { contents: 'read' });
+  assert.equal(records.permissions, undefined, 'Use the permissions the caller grants');
+  assert.ok(!records.steps.some((step) => step.uses?.startsWith('actions/checkout@')));
+  assert.equal(inputs['push-records'].default, true);
+  assert.equal(gate.env.SPECIFY_GATE_PUSH_RECORDS, '0');
+  const [download, push] = records.steps;
+  assert.equal(download.with.name, formalStep('Upload gate run records').with.name);
+  assert.equal(push['continue-on-error'], true);
+  const env = { TOKEN: 'none', REMOTE: sandbox.file('origin.git') };
+  // Nothing recorded: nothing to do.
+  assert.equal(sandbox.run(push.run, env).status, 0);
+  const git = (...args) =>
+    execFileSync('git', ['-C', sandbox.file('origin.git'), ...args], { encoding: 'utf8' });
+  execFileSync('git', ['init', '-q', '--bare', sandbox.file('origin.git')]);
+  mkdirSync(sandbox.file('records'));
+  const commit = 'a'.repeat(40);
+  for (const time of ['first', 'second']) {
+    sandbox.put('records/specify-gate.jsonl', JSON.stringify({ time, commit }) + '\n');
+    rmSync(sandbox.file('notes'), { recursive: true, force: true });
+    const result = sandbox.run(push.run, env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '');
+  }
+  const note = git('notes', '--ref=specify-gate', 'show', commit);
+  assert.match(note, /first[\s\S]*second/);
+  rmSync(sandbox.file('notes'), { recursive: true, force: true });
+  const denied = sandbox.run(push.run, { ...env, REMOTE: sandbox.file('missing.git') });
+  assert.equal(denied.status, 0, denied.stderr);
+  assert.match(denied.stdout, /not pushed/);
+});
+
 test('ci-workflow/Opt-in pull request comment', (t) => {
   const sandbox = workflowSandbox(t);
   const comments = parse(read('.github/workflows/gate-comment.yml'));
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  assert.equal(workflow.permissions, undefined);
+  assert.deepEqual(workflow.jobs.formal.permissions, { contents: 'read' });
   assert.ok(!Object.keys(inputs).some((name) => name.includes('comment')));
   assert.deepEqual(comments.permissions, { 'pull-requests': 'write' });
   assert.equal(
