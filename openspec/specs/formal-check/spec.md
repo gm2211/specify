@@ -136,9 +136,11 @@ proof.
 
 - **WHEN** TLC or Apalache translates a Quint model
 - **THEN** Specify requests an allocated local endpoint to avoid contention on the default port
+- **AND** concurrent runs in one gate never receive the same endpoint
 
 - Verify: test TLC temporal checks
 - Verify: test Quint never falls back to a shared server
+- Verify: test concurrent_quint_runs_get_distinct_endpoints
 
 #### Scenario: Step bound on TLC
 

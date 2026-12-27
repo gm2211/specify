@@ -393,6 +393,104 @@ esac"#,
     assert_eq!(run("gate", root, &opts).unwrap().0["cachedChecks"], 0);
 }
 #[test]
+#[cfg(unix)]
+fn concurrent_quint_runs_match_serial_runs() {
+    let links = (0..3)
+        .map(|i| {
+            format!("- Formal: quint model.qnt p{i}\n- Formal: quint model.qnt p{i} main=Before expect=fails\n")
+        })
+        .collect::<String>();
+    let dir = project(&format!(
+        "{links}- Formal: quint model.qnt p0 mode=simulate samples=1 seed=3 max-steps=4\n- Verify: test behavior"
+    ));
+    let root = dir.path();
+    fs::write(root.join("model.qnt"), "module Model {}").unwrap();
+    fs::write(root.join("tests.tap"), "ok 1 - behavior\n").unwrap();
+    // Like Quint, the first verify run unpacks a distribution into an empty home, and every run
+    // starts its own server on the endpoint it is given. Overlapping installs or a shared endpoint
+    // fail the run.
+    let tool = fixture(
+        root,
+        r#"case "$*" in
+    --version) echo 'quint fixture'; exit 0 ;;
+    run*) echo '[ok] No violation found'; exit 0 ;;
+esac
+if ! test -d home/installed; then
+    mkdir home/downloading 2>/dev/null || { echo 'overlapping install'; exit 3; }
+    sleep 0.3
+    mkdir home/installed
+    rmdir home/downloading
+fi
+endpoint=$(echo "$*" | sed -n 's/.*--server-endpoint \([^ ]*\).*/\1/p')
+mkdir "ports/$endpoint" 2>/dev/null || { echo 'shared endpoint'; exit 4; }
+sleep 0.2
+rmdir "ports/$endpoint"
+case "$*" in
+    *Before*) echo '[State 0]'; echo '[violation] Found an issue'; exit 1 ;;
+esac
+echo '[ok] No violation found'"#,
+    );
+    run("lock", root, &json!({})).unwrap();
+    let mut verdicts = vec![];
+    for jobs in [None, Some("1"), Some("4")] {
+        for d in ["home", "ports"] {
+            let _ = fs::remove_dir_all(root.join(d));
+            fs::create_dir(root.join(d)).unwrap();
+        }
+        let mut opts =
+            json!({"quint-bin":tool,"test-report":"tests.tap","policy":"strict","no-cache":true});
+        if let Some(n) = jobs {
+            opts["jobs"] = json!(n);
+        }
+        let (v, status) = run("gate", root, &opts).unwrap();
+        assert_eq!(status, 0, "--jobs {jobs:?}: {v}");
+        verdicts.push(
+            arr(&v["results"])
+                .iter()
+                .map(|r| {
+                    (
+                        s(&r["check"]["property"]).to_string(),
+                        r["outcome"]["status"].clone(),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        );
+    }
+    assert_eq!(verdicts[0], verdicts[1]);
+    assert_eq!(verdicts[1], verdicts[2]);
+    assert_eq!(verdicts[1][1].1, "fails");
+}
+#[test]
+fn concurrent_quint_runs_get_distinct_endpoints() {
+    let held: Vec<_> = thread::scope(|scope| {
+        let workers: Vec<_> = (0..8)
+            .map(|_| {
+                scope.spawn(|| {
+                    (0..16)
+                        .map(|_| adapters::reserve_port().unwrap())
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap())
+            .collect()
+    });
+    let ports: BTreeSet<_> = held.iter().map(|a| a.port()).collect();
+    assert_eq!(ports.len(), held.len());
+    for p in ports {
+        adapters::release_port(p)
+    }
+}
+#[test]
+fn default_jobs_uses_available_cores() {
+    let n = default_jobs();
+    assert!((1..=8).contains(&n));
+    let cores = thread::available_parallelism().map_or(1, |c| c.get() as u64);
+    assert_eq!(n, cores.min(8));
+}
+#[test]
 fn verus_rejects_exclusions_and_external_inputs_before_spawn() {
     let d = project("- Formal: verus source.rs");
     let root = d.path();

@@ -234,16 +234,20 @@ pub(super) fn execute(
             )))
         })
         .collect();
+    let hits: Vec<_> = (0..refs.len())
+        .map(|i| {
+            keys[i]
+                .as_ref()
+                .and_then(|p| parse(&read(p).ok()?).ok())
+                .map(|v| v["outcome"].clone())
+                .filter(|v| v["status"] == refs[i]["check"]["expect"])
+        })
+        .collect();
     let run = |i: usize| {
         let r = &refs[i];
         let c = &r["check"];
         let mut v = subset(r, &["requirementId", "source", "check", "change"]);
-        let hit = keys[i]
-            .as_ref()
-            .and_then(|p| parse(&read(p).ok()?).ok())
-            .map(|v| v["outcome"].clone())
-            .filter(|v| v["status"] == c["expect"]);
-        let outcome = if let Some(o) = hit {
+        let outcome = if let Some(o) = hits[i].clone() {
             v["cached"] = json!(true);
             o
         } else {
@@ -260,23 +264,64 @@ pub(super) fn execute(
     if jobs <= 1 {
         return (0..refs.len()).map(run).collect();
     }
+    let (order, first) = schedule(refs, &hits);
     let next = AtomicUsize::new(0);
+    let warming = std::sync::Mutex::new(first);
+    let warmed = std::sync::Condvar::new();
     let output = std::sync::Mutex::new(vec![Value::Null; refs.len()]);
     thread::scope(|scope| {
         for _ in 0..jobs.min(refs.len()) {
             scope.spawn(|| {
                 loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    if i >= refs.len() {
+                    let n = next.fetch_add(1, Ordering::Relaxed);
+                    if n >= order.len() {
                         break;
                     }
-                    let v = run(i);
-                    output.lock().unwrap()[i] = v;
+                    if n >= first {
+                        let mut left = warming.lock().unwrap();
+                        while *left > 0
+                            && hits[order[n]].is_none()
+                            && needs_download(&refs[order[n]]["check"]).is_some()
+                        {
+                            left = warmed.wait(left).unwrap();
+                        }
+                    }
+                    let v = run(order[n]);
+                    output.lock().unwrap()[order[n]] = v;
+                    if n < first {
+                        *warming.lock().unwrap() -= 1;
+                        warmed.notify_all();
+                    }
                 }
             });
         }
     });
     output.into_inner().unwrap()
+}
+/// The tool distribution Quint downloads into its home directory on first use: Apalache (which
+/// also compiles models for TLC) for `verify`, and the evaluator for `run --backend rust`.
+fn needs_download(c: &Value) -> Option<&'static str> {
+    match (s(&c["tool"]), s(&c["mode"]), s(&c["backend"])) {
+        ("quint", "simulate", "rust") => Some("evaluator"),
+        ("quint", "simulate", _) => None,
+        ("quint", _, _) => Some("apalache"),
+        _ => None,
+    }
+}
+/// Orders concurrent work so that concurrent Quint runs never race to download and unpack the
+/// same distribution into a missing Quint home: the first uncached run that needs each download
+/// starts first, checks that download nothing follow, and the other runs needing a download wait
+/// until the warm-up runs finish. Returns the order and how many warm-up runs lead it.
+fn schedule(refs: &[Value], hits: &[Option<Value>]) -> (Vec<usize>, usize) {
+    let mut seen = HashSet::new();
+    let (warm, rest): (Vec<_>, Vec<_>) = (0..refs.len()).partition(|&i| {
+        hits[i].is_none() && needs_download(&refs[i]["check"]).is_some_and(|d| seen.insert(d))
+    });
+    let (free, wait): (Vec<_>, Vec<_>) = rest
+        .into_iter()
+        .partition(|&i| hits[i].is_some() || needs_download(&refs[i]["check"]).is_none());
+    let first = warm.len();
+    (warm.into_iter().chain(free).chain(wait).collect(), first)
 }
 fn save(p: &Path, o: &Value) -> std::io::Result<()> {
     let dir = p.parent().unwrap();

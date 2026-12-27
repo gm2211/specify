@@ -398,7 +398,7 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
 - `--base` — Git ref the drift lock and --changed compare against (default HEAD)
 - `--skip-verify` — Skip reported test outcomes, native evidence reports and receipt comparison
 - `--no-cache` — Re-run every check instead of reusing cached passing results
-- `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
+- `--jobs` — Checks to run at the same time (default: one per core, at most 8; 1 runs them in order)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)
 - `--decisions` — Change review record or folder of records: project-relative, or absolute for one
   kept outside the tree (default reviewRecords, else formal/review.json)
@@ -744,7 +744,7 @@ Run the gate using the project’s verification policy
 - `--base` — Git ref the drift lock and --changed compare against (default HEAD)
 - `--skip-verify` — Skip reported test outcomes, native evidence reports and receipt comparison
 - `--no-cache` — Re-run every check instead of reusing cached passing results
-- `--jobs` — Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)
+- `--jobs` — Checks to run at the same time (default: one per core, at most 8; 1 runs them in order)
 - `--test-report` — Comma-separated JUnit XML or TAP files (default: config)
 - `--hook` — stop or pre-push: report on stderr; a missing tool does not block
 - `--tool` — Filter by tool (quint, lean, lemmascript, verus, ael)

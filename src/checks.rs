@@ -53,6 +53,10 @@ fn integer(o: &Value, k: &str, fallback: u64, max: u64) -> Result<u64, String> {
         .filter(|i| t.bytes().all(|b| b.is_ascii_digit()) && *i >= 1 && *i <= max)
         .ok_or_else(|| format!("--{k} must be an integer between 1 and {max}"))
 }
+/// Concurrent checks when `--jobs` is absent: one per available core, at most eight.
+pub(crate) fn default_jobs() -> u64 {
+    thread::available_parallelism().map_or(1, |n| n.get().min(8) as u64)
+}
 fn own<'a>(v: &'a Value, id: &'a Value) -> impl Iterator<Item = &'a Value> {
     arr(v).iter().filter(move |x| x["requirementId"] == *id)
 }
@@ -190,7 +194,7 @@ pub fn run(cmd: &str, root: &Path, opts: &Value) -> Result<(Value, i32), String>
         return Ok((Value::Null, 0));
     }
     let ms = integer(opts, "timeout-ms", 60000, 600000)?;
-    let jobs = integer(opts, "jobs", 1, 64)? as usize;
+    let jobs = integer(opts, "jobs", default_jobs(), 64)? as usize;
     if cmd == "receipt" {
         let cfg = config(root)?;
         if cfg["receipt"].is_null() {

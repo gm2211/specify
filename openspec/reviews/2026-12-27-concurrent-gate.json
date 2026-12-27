@@ -1,0 +1,351 @@
+{
+  "base": "372609052c7298de5c192f8f99627adda2192743",
+  "digest": "fe604e115366b01eccfb504efbb3b7f91dea7ef1faf5de2ba558a1e4909d4bc1",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin in formal.yml moves to v0.14.2; \"Account for changed behavior\" does not depend on that edit.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the default specify-ref pin in formal.yml moves to v0.14.2; \"Pull request spec preview\" does not depend on that edit.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "Only the package version moves to 0.14.2; \"Release tarballs\" does not depend on that edit.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the pin comment moves to v0.14.2; \"Verification tool installer\" does not depend on that edit.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Account for changed behavior\" does not depend on that edit.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Boundary lint export\" does not depend on that edit.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Expected outcomes\" does not depend on that edit.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Formal lines link checks to requirements\" does not depend on that edit.",
+      "test": "formal-check/OpenSpec change overlay"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Project architecture coverage\" does not depend on that edit.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Report and exit status\" does not depend on that edit.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Active changes are checked\" does not depend on that edit.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Coverage policy\" does not depend on that edit.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Lock covers Quint model inputs\" does not depend on that edit.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Policy strictness\" does not depend on that edit.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs fallback changes, from 1 to one per core capped at eight; \"Required linters\" does not depend on that edit.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Architecture checks",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Architecture checks"],
+      "decision": "unaffected",
+      "reason": "Only the Quint endpoint allocation changes, reserving ports held by runs in progress; \"Architecture checks\" does not depend on that edit.",
+      "test": "formal-check/Architecture checks"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Lean theorems",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the Quint endpoint allocation changes, reserving ports held by runs in progress; \"Lean theorems\" does not depend on that edit.",
+      "test": "checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Quint backends",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "Quint never falls back to a shared server",
+        "TLC temporal checks",
+        "concurrent_quint_runs_get_distinct_endpoints"
+      ],
+      "decision": "changed",
+      "reason": "Concurrent Quint runs in one gate now never receive the same local endpoint, so no run can attach to another run's Apalache server.",
+      "test": "concurrent_quint_runs_get_distinct_endpoints",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Endpoint uniqueness depends on runtime port allocation across threads, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/checks/runner.rs",
+      "requirement": "formal-check/Caller-owned tools",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Verus process exit", "missing_quint_is_unavailable"],
+      "decision": "unaffected",
+      "reason": "Only the concurrent scheduling order changes, and cache lookups move ahead of the run without changing what is cached.; \"Caller-owned tools\" does not depend on that edit.",
+      "test": "formal-check/Verus process exit"
+    },
+    {
+      "path": "src/checks/runner.rs",
+      "requirement": "gate/Checks run concurrently",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "concurrent_quint_runs_match_serial_runs",
+        "default_jobs_uses_available_cores",
+        "gate_cache_tracks_models_and_filters_failed_runs"
+      ],
+      "decision": "changed",
+      "reason": "The gate defaults to one check per core, at most eight, and the first Quint run needing each download finishes before other runs needing it start.",
+      "test": "concurrent_quint_runs_match_serial_runs",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Scheduling order and verdict equality are runtime behavior of concurrent processes, which a source lint cannot check."
+      }
+    },
+    {
+      "path": "src/checks/runner.rs",
+      "requirement": "gate/Passing checks are cached",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_cache_tracks_models_and_filters_failed_runs"],
+      "decision": "unaffected",
+      "reason": "Only the concurrent scheduling order changes, and cache lookups move ahead of the run without changing what is cached.; \"Passing checks are cached\" does not depend on that edit.",
+      "test": "gate_cache_tracks_models_and_filters_failed_runs"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Convergence\" does not depend on that edit.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Guidance stays current\" does not depend on that edit.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Proactive assessment\" does not depend on that edit.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Project rules per language\" does not depend on that edit.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Submit feedback\" does not depend on that edit.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Plan and audit changes\" does not depend on that edit.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "Only the --jobs description changes to state the new default; \"Shadow verification replay\" does not depend on that edit.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Concurrent checks by default",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["concurrent_quint_runs_match_serial_runs"],
+      "decision": "new",
+      "reason": "Records the decision to raise the default concurrency, with the exact wording \"Raise the default\".",
+      "test": "concurrent_quint_runs_match_serial_runs",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A product decision about defaults has no structural form a linter could enforce."
+      }
+    }
+  ]
+}

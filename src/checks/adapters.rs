@@ -115,10 +115,33 @@ pub(super) fn check(root: &Path, r: &Value, opts: &Value, ms: u64) -> Value {
         ),
     }
 }
+/// Local ports handed to Quint runs that are still in progress. Each run starts its own Apalache
+/// server on its port, and Quint connects to any server already listening there, so two
+/// concurrent runs must never share one.
+static PORTS: std::sync::Mutex<BTreeSet<u16>> = std::sync::Mutex::new(BTreeSet::new());
+pub(super) fn reserve_port() -> std::io::Result<std::net::SocketAddr> {
+    for _ in 0..64 {
+        let a = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr())?;
+        if PORTS.lock().unwrap().insert(a.port()) {
+            return Ok(a);
+        }
+    }
+    Err(std::io::Error::other("no unused local port"))
+}
+pub(super) fn release_port(port: u16) {
+    PORTS.lock().unwrap().remove(&port);
+}
 fn quint(root: &Path, file: &Path, c: &Value, bin: &str, ms: u64, v: Value) -> Value {
-    quint_with_endpoint(root, file, c, bin, ms, v, || {
-        TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr())
-    })
+    let mut held = None;
+    let v = quint_with_endpoint(root, file, c, bin, ms, v, || {
+        let a = reserve_port()?;
+        held = Some(a.port());
+        Ok(a)
+    });
+    if let Some(port) = held {
+        release_port(port)
+    }
+    v
 }
 pub(super) fn quint_with_endpoint(
     root: &Path,

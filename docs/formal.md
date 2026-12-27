@@ -203,7 +203,7 @@ specify gate --skip-verify                 # leave test results out (before the 
 specify gate --test-report a.xml,b.tap     # instead of testReports in the config
 specify gate --policy warn
 specify gate --no-cache                    # re-run every check, ignoring cached passes
-specify gate --jobs 2                      # checks run at once (default 1)
+specify gate --jobs 1                      # one check at a time (default: one per core, at most 8)
 ```
 
 ### Waivers
@@ -280,10 +280,11 @@ Verus, LemmaScript, Lean Comparator and AEL run uncached even with `--changed`. 
 ordinary Lean result is stored under `.specify/cache/gate` (the directory ignores itself) and is not
 run again while the check, every `.qnt` and `.lean` file under the root (plus the Lean project
 files) and the tool's `--version` output stay the same. Failing, erroring and timed-out checks are
-never cached, so they always run again. The rest run one at a time; `--jobs <n>` runs up to `n`
-concurrently, reported in link order. Concurrent `quint verify` runs share one Apalache/TLC working
-directory and can interfere, so concurrency is opt-in. `--no-cache` ignores the cache; a tool whose
-`--version` fails is never cached.
+never cached, so they always run again. The rest run concurrently, one per core and at most eight,
+reported in link order; `--jobs <n>` sets the number and `--jobs 1` runs them one at a time. Each
+Quint run gets its own Apalache server endpoint, and the first run that needs Apalache or the Quint
+evaluator downloads it while the other runs that need it wait, so concurrent and serial runs reach
+the same verdicts. `--no-cache` ignores the cache; a tool whose `--version` fails is never cached.
 
 ### The drift lock
 
@@ -370,14 +371,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.14.1 # keep equal to the tag above
+      specify-ref: v0.14.2 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -397,12 +398,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.14.1
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.14.2
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -430,7 +431,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.1
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
     with: { test-reports-artifact: test-reports }
 ```
 
