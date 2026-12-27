@@ -389,6 +389,9 @@
     "product-direction/Check production behavior": {
       "waived": "product decision"
     },
+    "product-direction/Concurrent checks by default": {
+      "waived": "product decision"
+    },
     "product-direction/Continuous discovery and incremental adoption": {
       "waived": "product direction"
     },
@@ -1311,10 +1314,11 @@
       "models": []
     },
     "formal-check/Quint backends": {
-      "intent": "0aeea230a7cc4521",
+      "intent": "4b2de78e8aae1621",
       "tests": [
         "Quint never falls back to a shared server",
         "TLC temporal checks",
+        "concurrent_quint_runs_get_distinct_endpoints",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
@@ -1425,13 +1429,16 @@
       "models": []
     },
     "gate/Checks run concurrently": {
-      "intent": "0bbca0656eec78a3",
+      "intent": "e4e8b0ddc3c3523f",
       "tests": [
+        "concurrent_quint_runs_match_serial_runs",
+        "default_jobs_uses_available_cores",
         "gate_cache_tracks_models_and_filters_failed_runs",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
+        "Implementation src/checks/runner.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -2028,6 +2035,19 @@
       "bounds": [],
       "models": []
     },
+    "product-direction/Concurrent checks by default": {
+      "intent": "d84b1030c467d8a1",
+      "tests": [
+        "concurrent_quint_runs_match_serial_runs",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "product-direction/Continuous discovery and incremental adoption": {
       "intent": "832bcc2976ceaff6",
       "tests": [
@@ -2147,7 +2167,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 8a812c860ea0b9555cfd8ae2f801ea53bbd0b865d60419733b50b9cefe471edd",
+        "Dependency Cargo.lock 1eb014079cf1623814b003b7f381dc8a642e4c8758500508b9fe98bfd6f2f07d",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

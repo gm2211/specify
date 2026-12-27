@@ -441,7 +441,7 @@
         },
         {
           "name": "--jobs",
-          "description": "Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)",
+          "description": "Checks to run at the same time (default: one per core, at most 8; 1 runs them in order)",
           "required": false,
           "type": "string"
         },
@@ -1213,7 +1213,7 @@
         },
         {
           "name": "--jobs",
-          "description": "Checks to run at the same time (default: 1; Quint runs may interfere when concurrent)",
+          "description": "Checks to run at the same time (default: one per core, at most 8; 1 runs them in order)",
           "required": false,
           "type": "string"
         },
