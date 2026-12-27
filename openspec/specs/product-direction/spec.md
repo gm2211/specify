@@ -644,3 +644,20 @@ s with `--jobs 1` and 105 s with `--jobs 8`, with identical results
 
 - Formal: none (product decision)
 - Verify: test concurrent_quint_runs_match_serial_runs
+
+### Requirement: Countable gate outcomes
+
+Specify SHALL record gate runs from every machine so that failure rates and reasons can be gathered
+in one place.
+
+Source (2026-12-27), replying to a report that gate runs could not be counted across machines:
+
+> let's fix this
+
+- Formal: none (product decision)
+- Verify: test gate_records_merge_across_machines
+
+#### Scenario: Several machines
+
+- **WHEN** machines push their records and someone runs `gate-stats`
+- **THEN** the runs of all of them are counted

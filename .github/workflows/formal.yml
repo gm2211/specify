@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     formal:
-#       uses: gm2211/specify/.github/workflows/formal.yml@v0.14.2
+#       uses: gm2211/specify/.github/workflows/formal.yml@v0.15.0
 #
 # Set `specify-ref` to the same tag. The gate's traceability table and failures appear in the job
 # summary. Override the tool versions and checksums together.
@@ -60,7 +60,7 @@ on:
       specify-ref:
         description: Git ref of gm2211/specify to install
         type: string
-        default: v0.14.2
+        default: v0.15.0
       quint-version:
         type: string
         default: 0.33.1
@@ -96,15 +96,21 @@ on:
         description: sha256 of verus-<version>-x86-linux.zip
         type: string
         default: f3a0119292df8855e4435da8130bee1873b0e6a60c306accf81a08ea687bba3c
+      push-records:
+        description:
+          Push gate run records to refs/notes/specify-gate. Needs the caller to grant contents write
+        type: boolean
+        default: true
       verus-rust-toolchain:
         description: Rust toolchain required by the selected Verus release
         type: string
         default: 1.99.1
-permissions:
-  contents: read
 jobs:
   formal:
     runs-on: ubuntu-latest
+    # This job runs project code, so its token stays read-only.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -274,6 +280,9 @@ jobs:
           USE_CACHE: ${{ inputs.cache }}
           TOOL_FILTER: ${{ steps.tools.outputs.filter }}
           USE_LEAN: ${{ steps.tools.outputs.lean }}
+          # Name the pull request head, not the temporary merge commit. The records job pushes.
+          SPECIFY_RECORD_COMMIT: ${{ github.event.pull_request.head.sha }}
+          SPECIFY_GATE_PUSH_RECORDS: '0'
         run: |
           set -euo pipefail
           args=(gate --root . --format markdown --timeout-ms "$TIMEOUT_MS")
@@ -313,3 +322,57 @@ jobs:
             ${{ runner.temp }}/formal.md
             ${{ runner.temp }}/pr-spec.md
           if-no-files-found: ignore
+      - name: Collect gate run records
+        if: always() && inputs.push-records
+        working-directory: ${{ inputs.root }}
+        run: |
+          records="$(git rev-parse --git-common-dir)/specify-gate.jsonl"
+          if [ -f "$records" ]; then cp "$records" "$RUNNER_TEMP/specify-gate.jsonl"; fi
+      - name: Upload gate run records
+        if: always() && inputs.push-records
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.gate-table-artifact }}-records
+          path: ${{ runner.temp }}/specify-gate.jsonl
+          if-no-files-found: ignore
+  # No permissions block: this job receives what the caller grants and runs no project code.
+  records:
+    needs: formal
+    if: always() && inputs.push-records
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ inputs.gate-table-artifact }}-records
+          path: ${{ runner.temp }}/records
+      - name: Push gate run records
+        # A read-only token must not turn a passing gate red.
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+          REMOTE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          records="$RUNNER_TEMP/records/specify-gate.jsonl"
+          [ -s "$records" ] || exit 0
+          export GIT_AUTHOR_NAME=specify GIT_AUTHOR_EMAIL=specify@localhost
+          export GIT_COMMITTER_NAME=specify GIT_COMMITTER_EMAIL=specify@localhost
+          git init -q "$RUNNER_TEMP/notes"
+          cd "$RUNNER_TEMP/notes"
+          git remote add origin "$REMOTE"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config http.extraheader "AUTHORIZATION: basic $auth"
+          for attempt in 1 2 3 4 5; do
+            # Start from the remote records each time, so another run's push is never overwritten.
+            git fetch -q origin '+refs/notes/specify-gate*:refs/notes/specify-gate*' 2>/dev/null || break
+            while IFS= read -r line; do
+              commit=$(jq -r '.commit // ""' <<<"$line")
+              if [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+                git notes --ref=specify-gate append -m "$line" "$commit"
+              fi
+            done < "$records"
+            if git push -q origin refs/notes/specify-gate 2>/dev/null; then exit 0; fi
+            sleep "$attempt"
+          done
+          echo 'Gate run records not pushed. Grant contents: write to the calling job to share them.'

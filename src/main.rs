@@ -189,9 +189,9 @@ fn execute(name: &str, root: &Path, o: &V, topic: Option<&str>) -> Result<(V, i3
         }
         "doctor" | "upgrade" => install::run(name, root, o, setup_inputs(root)?),
         "design" | "conform" | "refine" | "mutate" => actions::run(name, root, o),
-        "gate" | "verify" | "formal check" | "lock" | "receipt" | "trace export" => {
-            checks::run(if name == "verify" { "gate" } else { name }, root, o)
-        }
+        "gate" | "verify" => checks::recorded_gate(root, o),
+        "gate-stats" => checks::records::stats(root, o),
+        "formal check" | "lock" | "receipt" | "trace export" => checks::run(name, root, o),
         _ => workflow::reports::run(name, root, o),
     }
 }

@@ -1,0 +1,703 @@
+{
+  "base": "6fefca2db23fd1c4e0bc3ef7f0a20cbcfee50bda",
+  "digest": "f5bb18dee3233610e64f535f6e9ba61752febffbcaca7ec276aa63f3113ed70a",
+  "rows": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "ci.yml only grants contents: write to the two jobs that call the gate workflow, so their records jobs can push; the behavior of Pull request spec preview is not edited.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "formal.yml adds a records job, a push-records input and job-level read permission for the gate job; the behavior of Account for changed behavior is not edited.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "formal.yml adds a records job, a push-records input and job-level read permission for the gate job; the behavior of Pull request spec preview is not edited.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "Only the package version moves to 0.15.0; the behavior of Release tarballs is not edited.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "Only the pin comment moves to v0.15.0; the behavior of Verification tool installer is not edited.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Account for changed behavior is not edited.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Boundary lint export is not edited.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Expected outcomes is not edited.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Formal lines link checks to requirements is not edited.",
+      "test": "formal-check/OpenSpec change overlay"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Project architecture coverage is not edited.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Report and exit status is not edited.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Active changes are checked is not edited.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["waiver_evidence"],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Coverage policy is not edited.",
+      "test": "waiver_evidence"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Gate run records",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "new",
+      "reason": "Each gate run now appends one record to a note on HEAD and a local file, can be opted out, and never changes the verdict.",
+      "test": "gate_run_records_are_written",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Lock covers Quint model inputs is not edited.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Policy strictness is not edited.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "checks.rs adds reason codes beside existing failure messages and records the run after the verdict is reached; the behavior of Required linters is not edited.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Gate run records",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "new",
+      "reason": "Each gate run now appends one record to a note on HEAD and a local file, can be opted out, and never changes the verdict.",
+      "test": "gate_run_records_are_written",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Gate statistics",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_records_merge_across_machines", "gate_stats_aggregate"],
+      "decision": "new",
+      "reason": "gate-stats aggregates pass rate, reasons and wall time by week and host, counting duplicate records once.",
+      "test": "gate_stats_aggregate",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/checks/records.rs",
+      "requirement": "gate/Shared gate records",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_records_merge_across_machines"],
+      "decision": "new",
+      "reason": "--push-records merges remote and local notes before pushing, so concurrent clones keep every record.",
+      "test": "gate_records_merge_across_machines",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Convergence is not edited.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Guidance stays current is not edited.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Proactive assessment is not edited.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Project rules per language is not edited.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Submit feedback is not edited.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Plan and audit changes is not edited.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "commands.json adds the gate-stats entry and the --push-records parameter; the behavior of Shadow verification replay is not edited.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "unaffected",
+      "reason": "common.rs only accepts and validates the new gate key in formal/specify.json; the behavior of Policy ratchet is not edited.",
+      "test": "converge::tests::converge_ratchets_policy"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "common.rs only accepts and validates the new gate key in formal/specify.json; the behavior of Account for changed behavior is not edited.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "common.rs only accepts and validates the new gate key in formal/specify.json; the behavior of Project architecture coverage is not edited.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Gate run records",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "new",
+      "reason": "Each gate run now appends one record to a note on HEAD and a local file, can be opted out, and never changes the verdict.",
+      "test": "gate_run_records_are_written",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "common.rs only accepts and validates the new gate key in formal/specify.json; the behavior of Policy strictness is not edited.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "common.rs only accepts and validates the new gate key in formal/specify.json; the behavior of Required linters is not edited.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Convergence is not edited.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Greenfield",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Greenfield"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Greenfield is not edited.",
+      "test": "adoption/Greenfield"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Guidance stays current is not edited.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Submit feedback is not edited.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-audit/Advisory handoff",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-audit/Advisory handoff"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Advisory handoff is not edited.",
+      "test": "agent-audit/Advisory handoff"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Brief an agent for a walkthrough",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Brief an agent for a walkthrough"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Brief an agent for a walkthrough is not edited.",
+      "test": "agent-workflow/Brief an agent for a walkthrough"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "agent-workflow/Inspect a project before adoption",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["agent-workflow/Inspect a project before adoption", "discovery inventories"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Inspect a project before adoption is not edited.",
+      "test": "agent-workflow/Inspect a project before adoption"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Account for changed behavior is not edited.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "feature-design/Design iterations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "feature-design/Design iterations preserve history and evidence through acceptance"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Design iterations is not edited.",
+      "test": "feature-design/Design iterations preserve history and evidence through acceptance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Boundary lint export is not edited.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Project architecture coverage is not edited.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Report and exit status is not edited.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Gate run records",
+      "state": "new",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "new",
+      "reason": "Each gate run now appends one record to a note on HEAD and a local file, can be opted out, and never changes the verdict.",
+      "test": "gate_run_records_are_written",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Hook mode",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_hook_exit_contract"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Hook mode is not edited.",
+      "test": "gate_hook_exit_contract"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Shadow verification replay is not edited.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "gate/Traceability report",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_reports_counterexample"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Traceability report is not edited.",
+      "test": "gate_reports_counterexample"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Detect changed obligations is not edited.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "impact/Fresh native evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate checks bound evidence", "gate/Evidence receipt"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Fresh native evidence is not edited.",
+      "test": "gate checks bound evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "init/Set up OpenSpec",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::openspec_setup_preserves_existing_project",
+        "actions::tests::setup_failure_does_not_apply_installation"
+      ],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Set up OpenSpec is not edited.",
+      "test": "actions::tests::openspec_setup_preserves_existing_project"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "mutation/Caller mutation evidence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["mutation/Caller mutation evidence"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Caller mutation evidence is not edited.",
+      "test": "mutation/Caller mutation evidence"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "observations/Observed conformance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["observations/Observed conformance"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Observed conformance is not edited.",
+      "test": "observations/Observed conformance"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "product-direction/Native Rust implementation",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Verus process exit", "gate_hook_exit_contract"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Native Rust implementation is not edited.",
+      "test": "formal-check/Verus process exit"
+    },
+    {
+      "path": "src/main.rs",
+      "requirement": "refinement/Evidence identity",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["refinement/Evidence identity"],
+      "decision": "unaffected",
+      "reason": "main.rs routes gate and verify through the recording wrapper and adds the gate-stats command; the behavior of Evidence identity is not edited.",
+      "test": "refinement/Evidence identity"
+    },
+    {
+      "path": "openspec/specs/ci-workflow/spec.md",
+      "requirement": "ci-workflow/Gate run records from CI",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["ci-workflow/Gate run records"],
+      "decision": "new",
+      "reason": "A separate job pushes CI records with the permissions the caller grants and stays quiet without write access.",
+      "test": "ci-workflow/Gate run records",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Countable gate outcomes",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["gate_records_merge_across_machines"],
+      "decision": "new",
+      "reason": "Records the decision that gate runs from every machine can be gathered and counted.",
+      "test": "gate_records_merge_across_machines",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The behavior depends on runtime Git and process state, which the tests exercise."
+      }
+    }
+  ]
+}

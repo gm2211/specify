@@ -41,6 +41,9 @@ jobs:
   # Specify gates itself with real tools and fresh results on every run.
   gate-self:
     needs: check
+    # Lets the records job push gate run records. The gate job itself stays read-only.
+    permissions:
+      contents: write
     uses: ./.github/workflows/formal.yml
     with:
       root: .
@@ -50,6 +53,8 @@ jobs:
       test-reports-artifact: test-reports
       specify-ref: ${{ github.sha }}
   formal-example:
+    permissions:
+      contents: write
     uses: ./.github/workflows/formal.yml
     with:
       root: examples/counter

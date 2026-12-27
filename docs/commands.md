@@ -196,7 +196,7 @@ Related commands include `specify verify`, `specify gate`, `specify formal check
    the ratchet toward strict, and `--tighten` once `ratchet.ready` is tighter than the policy.
 
 Related commands include `specify status`, `specify drift`, `specify baseline`, `specify gate`,
-`specify doctor`, `specify upgrade`, `specify converge`.
+`specify gate-stats`, `specify doctor`, `specify upgrade`, `specify converge`.
 
 ## Guide topics
 
@@ -378,6 +378,23 @@ Run the formal checks linked from OpenSpec requirements
 - `--verus-bin` — Verus executable (default verus on PATH)
 - `--ael-bin` — AEL executable (default ael on PATH)
 
+### specify gate-stats
+
+Pass rate, failure reasons and wall time from gate run records
+
+- **When** Finding how often the gate fails, why, and how long it takes across machines.
+- **Prerequisites** A Git repository with gate run records. Records from other machines must be
+  pushed to origin.
+- **Examples** `specify gate-stats --since 2026-01-01` `specify gate-stats --json`
+- **Evidence** Counts from local notes, fetched notes and the local record file, by reason, week and
+  host hash.
+- **Limits** Counts only recorded runs. Opted-out, unpushed and older-release runs are missing, and
+  records are not authenticated.
+- **On failure** Fetch from origin, check gate.record and gate.pushRecords, and confirm that CI may
+  write contents.
+- `--root` — Project root inside the Git repository (default: current directory)
+- `--since` — Count runs on or after this UTC date (YYYY-MM-DD)
+
 ### specify gate
 
 One verdict: formal checks, coverage policy, Verify test results and the drift lock
@@ -392,6 +409,8 @@ One verdict: formal checks, coverage policy, Verify test results and the drift l
   covered claims.
 - **On failure** Repair the cause or propose a reviewed requirement change. Preserve negative
   controls and required checks.
+- `--push-records` — After the run, merge and push gate run records (refs/notes/specify-gate) to
+  origin
 - `--root` — Project root containing openspec/ (default: current directory)
 - `--policy` — strict, incremental or warn (default: formal/specify.json, else warn)
 - `--changed` — Skip unchanged Quint and ordinary Lean links
