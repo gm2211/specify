@@ -408,9 +408,11 @@ inside a crate. Specify does not run the linter.
 - Formal: none (rendering of an external tool's report, covered by native tests)
 - Implementation: src/architecture/lint.rs
 - Implementation: src/checks.rs
+- Implementation: src/common.rs
 - Implementation: src/main.rs
 - Test-source: src/architecture/lint.rs
 - Verify: test architecture::lint::tests::boundary_lint_export
+- Verify: test architecture::lint::tests::lint_exports_config_accepted
 - Verify: test architecture::lint::tests::boundary_region_update
 - Verify: test architecture::lint::tests::boundary_exports_in_gate
 
@@ -430,6 +432,12 @@ inside a crate. Specify does not run the linter.
 
 - **WHEN** `.ael` changes and a file listed in `architecture.lintExports` still has the old rules
 - **THEN** the gate reports the file and the command that refreshes it
+
+#### Scenario: Listed exports
+
+- **WHEN** `formal/specify.json` sets `architecture.lintExports` to a list, empty or of entries with
+  a supported `linter` and a project-relative `path`
+- **THEN** the configuration loads, and any other value is rejected with the expected shape
 
 #### Scenario: Rust sources
 

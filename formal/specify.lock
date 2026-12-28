@@ -1209,17 +1209,19 @@
       "models": []
     },
     "formal-check/Boundary lint export": {
-      "intent": "861a932df6bfb5df",
+      "intent": "54d47aac48e150fc",
       "tests": [
         "architecture::lint::tests::boundary_exports_in_gate",
         "architecture::lint::tests::boundary_lint_export",
         "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
         "Implementation src/architecture/lint.rs",
         "Implementation src/checks.rs",
+        "Implementation src/common.rs",
         "Implementation src/main.rs",
         "Test-source src/architecture/lint.rs",
         "receipt: reports/receipt.json"

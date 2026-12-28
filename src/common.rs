@@ -3,6 +3,8 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::Path};
 type R<T> = Result<T, String>;
 const CONFIG: &str = "formal/specify.json";
+/// Linters that `specify boundaries` can export rules for.
+pub(crate) const LINTERS: &[&str] = &["eslint", "depguard", "import-linter"];
 /// Managed installer for verification tools.
 pub(crate) const TOOLS_SCRIPT: &str = "formal/install-tools.sh";
 /// Project-local tool folder that the installer fills and the CLI puts on PATH.
@@ -119,18 +121,12 @@ pub fn config(root: &Path) -> Result<Value, String> {
             "{CONFIG}: testReports must be a list of file paths"
         ));
     }
-    if let Some(v) = cfg.get("receipt") {
-        let f = s(v);
-        if f.trim().is_empty()
-            || f.starts_with('/')
-            || f.contains('\\')
-            || f.split('/').any(|p| p == "..")
-            || regex::Regex::new("^[A-Za-z]:").unwrap().is_match(f)
-        {
-            return Err(format!(
-                "{CONFIG}: receipt must be a project-relative file path"
-            ));
-        }
+    if let Some(v) = cfg.get("receipt")
+        && !relative_file(s(v))
+    {
+        return Err(format!(
+            "{CONFIG}: receipt must be a project-relative file path"
+        ));
     }
     if let Some(policy) = cfg.get("architecture") {
         let fields = policy.as_object().ok_or("architecture must be an object")?;
@@ -139,6 +135,26 @@ pub fn config(root: &Path) -> Result<Value, String> {
                 "required" | "requireNegativeControl" => value == true,
                 "tool" => value == "ael",
                 "allowCoverageRegression" => value == false,
+                "lintExports" => {
+                    let entries = value.as_array().ok_or_else(|| {
+                        format!("{CONFIG}: architecture.lintExports must be a list")
+                    })?;
+                    for e in entries {
+                        let linters = LINTERS;
+                        let ok = e.as_object().is_some_and(|o| {
+                            o.len() == 2
+                                && linters.contains(&s(&e["linter"]))
+                                && relative_file(s(&e["path"]))
+                        });
+                        if !ok {
+                            return Err(format!(
+                                "{CONFIG}: architecture.lintExports entries take linter ({}) and path, a project-relative file",
+                                linters.join(", ")
+                            ));
+                        }
+                    }
+                    true
+                }
                 "waiver" => value.as_object().is_some_and(|w| {
                     w.len() == 2
                         && ["reason", "reviewedBy"]
@@ -155,6 +171,15 @@ pub fn config(root: &Path) -> Result<Value, String> {
         }
     }
     Ok(cfg)
+}
+
+/// A nonempty project-relative file path: not absolute, no `..` and no backslashes.
+fn relative_file(f: &str) -> bool {
+    !(f.trim().is_empty()
+        || f.starts_with('/')
+        || f.contains('\\')
+        || f.split('/').any(|p| p == "..")
+        || regex::Regex::new("^[A-Za-z]:").unwrap().is_match(f))
 }
 
 /// Validates the `waivers` section of formal/specify.json.
