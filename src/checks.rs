@@ -544,7 +544,15 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         &cfg,
         crate::architecture::inspect_with(root, root, bin, ms),
     );
-    let baseline = workflow::assess_baseline(root, scan, base, incremental, &extra, &architecture);
+    let baseline = workflow::assess_baseline(
+        root,
+        scan,
+        base,
+        incremental,
+        !strict,
+        &extra,
+        &architecture,
+    );
     let list = |k: &str| {
         arr(&baseline[k])
             .iter()

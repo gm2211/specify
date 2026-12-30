@@ -83,7 +83,8 @@ fn incremental_coverage() {
     put(root, "src/q.ts", "export default 1");
     assert_eq!(init(root)["adoption"]["gaps"], 1);
     let main = spec::parse(root).unwrap();
-    let assess = |extra: &[Value]| assess_baseline(root, &main, "HEAD", true, extra, &Value::Null);
+    let assess =
+        |extra: &[Value]| assess_baseline(root, &main, "HEAD", true, false, extra, &Value::Null);
     assert_eq!(assess(&[])["grandfathered"], json!(["queue/Retry"]));
     put(root, "src/q.ts", "export default 2");
     assert!(!arr(&assess(&[])["errors"]).is_empty());
@@ -123,7 +124,7 @@ fn resolved_debt_only_warns() {
     save(root);
     let assess = || {
         let scan = spec::parse(root).unwrap();
-        assess_baseline(root, &scan, "HEAD", true, &[], &Value::Null)
+        assess_baseline(root, &scan, "HEAD", true, false, &[], &Value::Null)
     };
     assert_eq!(assess()["errors"], json!([]));
     // Binding a recorded source pays debt down; the stale entry is a reminder, not a failure.
@@ -382,7 +383,7 @@ fn architecture_debt() {
     let scan = scan(root, None).unwrap();
     let inventory = json!({"restricted":true,"error":null,"uncovered":["src/old.go"]});
     let evaluate = |inventory: &Value| {
-        assess_baseline(root, &scan, "HEAD", true, &[], inventory)["errors"].clone()
+        assess_baseline(root, &scan, "HEAD", true, false, &[], inventory)["errors"].clone()
     };
     assert!(!arr(&evaluate(&inventory)).is_empty());
     let mut ledger: Value =
@@ -577,4 +578,48 @@ fn project_rules_per_language() {
         assert!(text.contains("AST"), "{text}");
         assert!(text.contains("boundaries"), "{text}");
     }
+}
+#[test]
+fn warn_changed_gaps() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let spec = format!(
+        "{LEGACY}- Implementation: src/q.ts\n\n### Requirement: Order\n\nThe queue SHALL keep order.\n- Formal: none (boundary)\n"
+    );
+    put(root, RULE, &spec);
+    put(root, "src/q.ts", "export default 1");
+    init(root);
+    save(root);
+    put(root, "src/q.ts", "export default 2");
+    let gate = |policy: &str| {
+        let opts = json!({"policy":policy,"skip-verify":true,"base":"HEAD"});
+        crate::checks::run("gate", root, &opts).unwrap()
+    };
+    let (report, exit) = gate("warn");
+    assert_eq!(exit, 0, "{report}");
+    assert!(
+        report["warnings"]
+            .to_string()
+            .contains("Changed coverage gap: "),
+        "{report}"
+    );
+    for policy in ["incremental", "strict"] {
+        let (report, exit) = gate(policy);
+        assert_eq!(exit, 1, "{report}");
+        assert!(
+            report["failures"]
+                .to_string()
+                .contains("New or changed coverage gap: "),
+            "{report}"
+        );
+    }
+    // A gap the baseline does not record still fails under warn.
+    let drop = "### Requirement: Drop\n\nThe queue SHALL drop.\n";
+    put(root, RULE, &format!("{spec}\n{drop}"));
+    let (report, exit) = gate("warn");
+    assert_eq!(exit, 1, "{report}");
+    assert!(
+        report["failures"].to_string().contains("queue/Drop"),
+        "{report}"
+    );
 }

@@ -189,7 +189,9 @@ each active OpenSpec change. The policy in `formal/specify.json` controls enforc
 Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
 rules produce warnings. Failed formal checks and malformed links block all policies. Under
 `incremental` only unchanged coverage gaps recorded in the baseline get a warning. Missing or
-failing linked tests still block the full gate.
+failing linked tests still block the full gate. When a change alters the inputs of a recorded gap,
+`warn` reports it as `Changed coverage gap` and `incremental` and `strict` fail with
+`New or changed coverage gap`.
 
 `specify init` preserves existing settings. For first-time setup it selects `strict` in an empty
 project and `incremental` for existing work, an existing `openspec/` directory or an incomplete
@@ -404,14 +406,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.4
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.15.3 # keep equal to the tag above
+      specify-ref: v0.15.4 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -432,12 +434,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.4
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.3
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.4
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -465,7 +467,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.3
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.4
     with: { test-reports-artifact: test-reports }
 ```
 

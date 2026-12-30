@@ -422,6 +422,7 @@ pub fn assess_baseline(
     scan: &Value,
     base: &str,
     incremental: bool,
+    warn: bool,
     extra: &[Value],
     architecture: &Value,
 ) -> Value {
@@ -479,10 +480,27 @@ pub fn assess_baseline(
                 grandfathered.insert(s(id).to_owned());
             }
         }
+        // Under warn, a recorded gap whose inputs changed is reported without failing.
+        // Gaps the baseline does not record still fail.
+        let mut changed_gaps = false;
+        if warn {
+            remaining["findings"]
+                .as_object_mut()
+                .unwrap()
+                .retain(|k, hash| {
+                    let changed = allowed["findings"].get(k).is_some_and(|h| h != hash);
+                    if changed {
+                        changed_gaps = true;
+                        warnings.push(format!("Changed coverage gap: {k}"));
+                    }
+                    !changed
+                });
+        }
         let gaps = expansion(&allowed, &remaining);
         // Paying debt down is progress, not a failure: say how to record it, but only
         // new or changed gaps (and edits to the baseline itself) fail the gate.
         if gaps.is_empty()
+            && !changed_gaps
             && categories(&allowed)
                 .filter(|&k| incremental || k != "architecture")
                 .any(|k| {

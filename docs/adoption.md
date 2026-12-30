@@ -62,9 +62,12 @@ requirement lock. Run `gate --base origin/main --no-cache` after refreshing nati
 
 Strict requires complete ownership. Incremental allows reviewed existing files outside AEL's active
 scope. Record them once with `baseline --refresh` after modeling. Compare against the target branch.
-New or modified gaps fail. Refresh again as coverage improves. Warn reports project architecture
-gaps. AEL still enforces every active rule. The policy defaults in `formal/specify.json` are
-mandatory even for older installations that omit this object.
+New or modified gaps fail under incremental and strict. Refresh again as coverage improves. Warn
+reports project architecture gaps. It also reports, without failing, a changed coverage gap: a
+requirement gap that `formal/specify.baseline.json` already records, after a change to a file bound
+to that requirement or to its text. A requirement gap the baseline does not record still fails, as
+does a new or changed unbound source. AEL still enforces every active rule. The policy defaults in
+`formal/specify.json` are mandatory even for older installations that omit this object.
 
 ```json
 {
