@@ -28,7 +28,10 @@ lint_pushed_readme() (
   mkdir "$snapshot/tree"
   ln -s "$REPO_ROOT/node_modules" "$snapshot/node_modules"
   git archive "$1" | tar -x -C "$snapshot/tree"
-  (cd "$snapshot/tree" && node --test scripts/readme.test.mjs)
+  # Git exports GIT_DIR and related variables to hooks. Clear them so the tests' own Git
+  # repositories are not redirected to this one.
+  (cd "$snapshot/tree" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX \
+    node --test scripts/readme.test.mjs)
 )
 
 while read -r local_ref local_sha remote_ref remote_sha; do
