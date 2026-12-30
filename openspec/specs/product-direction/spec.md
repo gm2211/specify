@@ -16,8 +16,6 @@ Source (2026-11-04, approving the plan "OpenSpec plus a small formal checker"): 
 into this? how do I replicate this setup across all projects" and "tell the specify coordinator to
 do it".
 
-- Formal: none (product decision)
-
 #### Scenario: Actions unavailable
 
 - **WHEN** hosted checks cannot run
@@ -44,7 +42,6 @@ chain from requirement to model to test, and agents, git hooks and CI run it. Sp
 project's test reports and MUST NOT run application tests. New projects start `strict`; existing
 ones start `incremental` unless a prior configuration is present.
 
-- Formal: none (product decision)
 - Verify: test gate_requires_delta_for_weakening
 - Verify: test waiver_evidence
 
@@ -80,7 +77,6 @@ the requirement they represent.
 Source (2026-10-03): "also I wanted it to be a companion that helped encode properties in formal
 validation languages like quint.sh or Lean".
 
-- Formal: none (product decision)
 - Verify: test agent-workflow/Capture a candidate with a falsifiable formal model
 - Verify: test gate_requires_before_model
 
@@ -98,7 +94,6 @@ Source (2026-11-04): "how do I replicate this setup across all projects". Delive
 `specify init` plus the reusable workflow `formal.yml`. Specify installs from GitHub because the npm
 name `specify` belongs to someone else.
 
-- Formal: none (product decision)
 - Verify: test init/Upgrade safety
 - Verify: test init/Release integrity
 
@@ -116,8 +111,6 @@ Source (2026-10-04): "I want all my projects and all the users of specify to sea
 get a ui to see the spec". The bundled viewer was removed with Specify's own spec format; the CI job
 summary is the shared view for now.
 
-- Formal: none (product decision)
-
 #### Scenario: Reading results today
 
 - **WHEN** a user runs `specify gate --format text` or opens the CI job summary
@@ -133,8 +126,6 @@ SHALL be able to use the gate without porting their application or installing un
 
 Source (2026-12-15): "specify must be able to use all of specify's tools for its own verification,
 including verus and ael - though it must work with any language"
-
-- Formal: none (product decision enforced by the self-gate workflow)
 
 #### Scenario: Specify checks itself
 
@@ -159,7 +150,6 @@ application language.
 
 Source (2026-12-16, approving the five proposed integrations) "do it".
 
-- Formal: none (product decision)
 - Verify: test formal-check/Approved theorem comparison
 - Verify: test formal-check/Mutation controls
 - Verify: test gate/Rust trace replay
@@ -174,7 +164,6 @@ Source (2026-12-16, approving the five proposed integrations) "do it".
 Specify SHALL let agents investigate behavioral bugs and propose reviewable requirements with formal
 checks and native regressions.
 
-- Formal: none (product direction)
 - Verify: test agent-workflow/Inspect a project before adoption
 - Verify: test agent-workflow/Capture a candidate and inspect native regression evidence
 
@@ -201,7 +190,6 @@ Specify SHALL lint README commands, options, release pins, local links, example 
 screenshot alternatives and reading length. Reviewers SHALL check the rendered page and the meaning
 of the claims when changing user-visible behavior.
 
-- Formal: none (Markdown consistency and presentation are checked by tests and visual review)
 - Verify: test product-direction/README stays current
 
 #### Scenario: The example changes
@@ -226,7 +214,6 @@ of the claims when changing user-visible behavior.
 Specify SHALL help teams discover candidate properties, review them against intent and check the
 observed behavior of real callers. It SHALL keep the limits of that evidence visible.
 
-- Formal: none (product decision)
 - Verify: test observations/Observed conformance
 - Verify: test mutation/Caller mutation evidence
 
@@ -243,7 +230,6 @@ observed behavior of real callers. It SHALL keep the limits of that evidence vis
 Specify SHALL help agents discover existing practices, investigate invariants and iterate on
 readable feature behavior across languages.
 
-- Formal: none (product decision)
 - Verify: test feature-design/Design iterations preserve history and evidence through acceptance
 
 #### Scenario: Feature conversation
@@ -261,7 +247,6 @@ Source (2026-12-16)
 Specify SHALL guide agents across project maturity levels, keep discovery current and apply its own
 adoption workflow to this repository.
 
-- Formal: none (product direction)
 - Verify: test adoption/Incremental coverage
 - Verify: test discovery ranks inferred properties and distinguishes evidence across subsystems
 
@@ -286,7 +271,6 @@ adoption workflow to this repository.
 Specify SHALL supply the evidence an agent needs to explain a system in a portable HTML walkthrough.
 The agent owns the narrative and presentation.
 
-- Formal: none (product direction)
 - Verify: test agent-workflow/Brief an agent for a walkthrough
 
 #### Scenario: Source of the decision
@@ -304,7 +288,6 @@ Source (2026-12-16)
 
 > rewrite all of specify's typescript to rust while preserving its spec
 
-- Formal: none (implementation language and integration are checked by the build and native tests)
 - Implementation: src/main.rs
 - Implementation: src/actions.rs
 - Implementation: src/workflow.rs
@@ -330,8 +313,6 @@ Source (2026-12-16)
 > something you feel like is missing, tell me about it using this tool" - and then the tool should
 > file a github issue with the report
 
-- Formal: none (product direction)
-
 #### Scenario: Agent discovers feedback
 
 - **WHEN** an agent reads the general guide
@@ -348,8 +329,6 @@ Source (2026-12-16)
 > I want PRs for repos using specify to have a quick high-level (ideally with charts, tiny code
 > snippets, properties, ...) easy to digest spec for new features or spec changes for modifications
 > to be included in pull requests
-
-- Formal: none (reviewer comprehension requires human review)
 
 #### Scenario: Review a feature
 
@@ -371,7 +350,6 @@ reviewed design in stages.
 
 > implement and ship
 
-- Formal: none (rollout boundary exercised through both command entry points)
 - Verify: test shadow pilot replays frozen observations
 - Test-source: scripts/shadow.test.mjs
 
@@ -392,7 +370,6 @@ Source (2026-12-16)
 > we should also encourage usage of logs and metrics to observe prod behavior against current spec
 > (or no spec)
 
-- Formal: none (agent guidance and reporting)
 - Verify: test workflow::tests::proactive_assessment
 
 #### Scenario: Existing verification
@@ -409,7 +386,6 @@ Source (2026-12-16), "what can we change in specify so that agents are more comp
 in response to the proposal for mandatory review, CI enforcement, YAML support, planning context,
 changed symbols, a historical audit and independent review.
 
-- Formal: none (product decision)
 - Verify: test review::tests::reconcile_changes
 
 #### Scenario: Review a proposed change
@@ -430,7 +406,6 @@ Source (2026-12-18)
 
 > the spec has to be committed though
 
-- Formal: none (product decision)
 - Verify: test review::tests::reviewer_authors_a_record_outside_the_tree
 
 #### Scenario: A factory reviews a change
@@ -446,7 +421,6 @@ Source (2026-12-24), on where the review record lives for the long term
 
 > both the task + ADR-style folder in the repo (near the spec folder?)
 
-- Formal: none (product decision)
 - Verify: test review::tests::a_folder_keeps_one_record_per_change
 
 #### Scenario: Look back at a change
@@ -464,7 +438,6 @@ Source (2026-12-16)
 
 > make that change and then we'll try again
 
-- Formal: none (the adoption policy is tested through the project gate)
 - Verify: test checks::tests::architecture_without_links
 
 #### Scenario: No architecture link
@@ -489,7 +462,6 @@ Source (2026-12-16)
 - **WHEN** the user asks an agent to assess this repo using Specify
 - **THEN** the agent compares releases, upgrades, adopts applicable checks and verifies the result
 
-- Formal: none (agent behavior requires scenario evaluation)
 - Verify: test actions::tests::architecture_migration
 
 ### Requirement: Linters for every language
@@ -503,7 +475,6 @@ Source (2026-12-19), asked whether Specify should add code quality scoring
 
 > uhm.. agents read reports, specify should help make it clear we need to setup linters
 
-- Formal: none (product decision)
 - Verify: test workflow::tests::linter_setup_per_language
 
 #### Scenario: Agent adopts Specify
@@ -522,7 +493,6 @@ was blocked
 
 > specify onbaording should have. done this
 
-- Formal: none (product decision)
 - Verify: test actions::tests::verification_tool_setup
 
 #### Scenario: Blocked local install
@@ -545,7 +515,6 @@ Source (2026-12-23), sharing a note on custom golangci-lint and dylint boundary 
 - **WHEN** a project models a forbidden dependency in `.ael` and exports it
 - **THEN** its own linter reports the forbidden import with the component that forbids it
 
-- Formal: none (product decision)
 - Verify: test architecture::lint::tests::boundary_lint_export
 
 ### Requirement: Project properties as static checks
@@ -565,7 +534,6 @@ Source (2026-12-24)
 - **THEN** the guidance tells the agent to encode it as a tested AST-based lint rule run by CI and a
   hook
 
-- Formal: none (product decision)
 - Verify: test workflow::tests::project_rules_per_language
 
 ### Requirement: Recorded static rule choice
@@ -585,7 +553,6 @@ Source (2026-12-24), after the guidance on encoding project properties as AST li
 - **WHEN** a linter cannot express a changed requirement
 - **THEN** the review record keeps the agent's reason next to the decision
 
-- Formal: none (product decision)
 - Verify: test review::tests::static_rule_choice
 
 ### Requirement: Idempotent convergence
@@ -600,7 +567,6 @@ Source (2026-12-26)
 
 > ideally all of this would be possible with an idem-potent command/tool driven by an agent.
 
-- Formal: none (product decision)
 - Verify: test converge::tests::converge_is_idempotent
 
 #### Scenario: Fleet upgrade
@@ -636,7 +602,6 @@ unchanged:
 
 > ok
 
-- Formal: none (product decision)
 - Verify: test converge::tests::converge_ratchets_policy
 - Verify: test warn_changed_gaps
 
@@ -655,7 +620,6 @@ s with `--jobs 1` and 105 s with `--jobs 8`, with identical results
 - **WHEN** an agent runs the gate without `--jobs`
 - **THEN** checks run concurrently and the verdicts match a `--jobs 1` run
 
-- Formal: none (product decision)
 - Verify: test concurrent_quint_runs_match_serial_runs
 
 ### Requirement: Countable gate outcomes
@@ -667,7 +631,6 @@ Source (2026-12-27), replying to a report that gate runs could not be counted ac
 
 > let's fix this
 
-- Formal: none (product decision)
 - Verify: test gate_records_merge_across_machines
 
 #### Scenario: Several machines
@@ -683,6 +646,7 @@ Source (2026-12-27), replying to a report that a project's waivers had grown fro
 
 > what's a waiver? sounds like letting agents cheat
 
+- Invariant: yes
 - Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=Waivers
 - Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=WaiversBefore expect=fails
 - Verify: test waiver_approval_by_listed_reviewer

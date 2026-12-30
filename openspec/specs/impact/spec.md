@@ -12,7 +12,6 @@ Specify SHALL report affected requirements and unmapped files against a Git base
 require a matching changed OpenSpec delta for edits to existing intent, selectors, evidence
 bindings, reviewed plans, dependencies, model helpers and exploration bounds, even after relocking.
 
-- Formal: none (observes Git and file contents)
 - Implementation: src/workflow/reports.rs
 - Implementation: src/checks/lock.rs
 - Test-source: src/workflow/tests.rs
@@ -36,7 +35,6 @@ A strict gate SHALL reject missing bound files, unsuccessful requirement-specifi
 configured receipt that no longer matches its declared inputs and reports. Hooks MAY defer report
 validation until native tests have run.
 
-- Formal: none (consumes native reports)
 - Implementation: src/checks/evidence.rs
 - Test-source: src/checks/tests.rs
 - Verify: test gate checks bound evidence

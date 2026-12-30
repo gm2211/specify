@@ -13,7 +13,6 @@ active changes run. Auto installs linked tools. A single tool filters behavioral
 installs the selected tools and gates all links. A configured `.ael/kcl.mod` SHALL always select
 AEL.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Reusable workflow
 
 #### Scenario: Minimal adoption
@@ -35,7 +34,6 @@ On pull requests the workflow SHALL pass the proposed merge’s base parent to t
 When the `test-reports-artifact` input names an artifact uploaded earlier in the run, the workflow
 SHALL download it into the root before the gate runs.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Base ref and test reports
 
 #### Scenario: Weakened property in a pull request
@@ -59,7 +57,6 @@ The workflow SHALL install pinned versions of Quint and LemmaScript (registry ta
 Apalache, which also provides TLC (sha256), Lean, Dafny, Verus and AEL (release archives, sha256)
 when selected, and MUST fail before running checks when a download does not match its checksum.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Checksum-pinned tools
 - Implementation: scripts/install-ael.sh
 
@@ -73,7 +70,6 @@ when selected, and MUST fail before running checks when a download does not matc
 The workflow SHALL write the gate's traceability table and failures to the job log and the GitHub
 job summary, and the job SHALL fail when the gate does.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Results in the job summary
 
 #### Scenario: Reading results on a PR
@@ -87,7 +83,6 @@ The workflow SHALL restore and save the gate's cache directory with actions/cach
 specify ref, tool versions and a hash of the model files, unless the `cache` input is `false`, in
 which case it SHALL pass `--no-cache` to the gate.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Gate result cache
 
 #### Scenario: Second run of an unchanged model
@@ -102,7 +97,6 @@ A separate `gate-comment.yml` workflow, declaring `pull-requests: write`, SHALL 
 later runs. `formal.yml` SHALL keep `permissions: contents: read` and have no comment input. The
 comment SHALL show the gate's waiver list outside the folded results.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Opt-in pull request comment
 
 #### Scenario: Updated pull request
@@ -120,7 +114,6 @@ comment SHALL show the gate's waiver list outside the folded results.
 When Lean is selected and the root has a `lakefile.lean` or `lakefile.toml`, the workflow SHALL run
 `lake build` and run the checks under `lake env`.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Lean projects
 
 #### Scenario: Lake project
@@ -134,7 +127,6 @@ A push to `main` whose `package.json` version has no release yet SHALL publish a
 tagged `v<version>` with the packed `specify-<version>.tgz` and its `SHA256SUMS`, so projects can
 install a pinned version globally.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Release tarballs
 - Implementation: Cargo.toml
 - Dependency: .github/workflows/release.yml
@@ -153,7 +145,6 @@ When a release run fails because a job was cancelled before it ran, such as a na
 hosted runner picked up, the failed jobs SHALL re-run automatically, at most twice. Runs that fail
 for any other reason SHALL NOT be retried.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Release retry
 - Dependency: .github/workflows/release-retry.yml
 
@@ -174,7 +165,6 @@ Specify SHALL share core checks with CI, including README lint and both demos. L
 match hosted targets, use fresh reports, save tables and propagate failures without Actions.
 Maintainers SHALL be able to pack and smoke-test a host release with a checksum locally.
 
-- Formal: none (repository workflow integration tested with the local runner and GitHub Actions)
 - Verify: test ci-workflow/Local and CI checks agree
 
 #### Scenario: Cloud minutes exhausted
@@ -207,7 +197,6 @@ Maintainers SHALL be able to pack and smoke-test a host release with a checksum 
 Managed CI SHALL summarize new, changed and removed requirements in one updated PR comment. Show a
 count chart, behavior excerpts, declared properties and short code examples when available.
 
-- Formal: none (Markdown rendering and GitHub permissions are integration behavior)
 - Implementation: src/workflow/pr_spec.rs
 - Verify: test ci-workflow/Local pull request description
 - Verify: test ci-workflow/Pull request spec preview
@@ -253,7 +242,6 @@ The reusable workflow SHALL push the run's gate records to `refs/notes/specify-g
 runs no project code, using the permissions the caller grants. The job running the gate SHALL keep a
 read-only token. Without `contents: write` the push SHALL be skipped without failing the run.
 
-- Formal: none (GitHub workflow behavior, exercised by CI itself)
 - Verify: test ci-workflow/Gate run records
 
 #### Scenario: Read-only caller

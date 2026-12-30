@@ -12,8 +12,6 @@ Specify SHALL require a decision per production path and affected requirement. T
 enforce the target's review policy and reject stale decisions, unrelated edits and unsupported
 claims of passing tests. Independent findings SHALL remain advisory.
 
-- Formal: none (Git snapshots, native reports and reviewer integration)
-
 #### Scenario: An existing file gains a new action
 
 - **WHEN** a mapped file changes and only an unrelated requirement is updated
@@ -48,8 +46,6 @@ rule SHALL name an existing project lint rule file that enforces the requirement
 linter is not a good fit. Specify SHALL check that the choice and its reason are present and that a
 named file exists, and SHALL leave whether the rule matches the requirement to the reviewer.
 
-- Formal: none (presence and file checks on the review record)
-
 #### Scenario: Rule recorded
 
 - **WHEN** a changed requirement is enforced by an ast-grep rule in `lint/once.yml`
@@ -76,8 +72,6 @@ unchanged, whatever the base commit. The gate SHALL validate a record the caller
 tree exactly as a committed one. A trusted reviewer MAY author every decision, and its record SHALL
 be written only after passing the same validation. A project MAY keep one record per change in a
 configured folder.
-
-- Formal: none (Git snapshots, native reports and reviewer integration)
 
 #### Scenario: The target moves on
 
@@ -118,8 +112,6 @@ Specify SHALL rank relevant requirements for a task and summarize first-parent h
 merge commits, distinguishing spec edits, model edits and possible gaps. Review, planning and
 history SHALL support selected legacy YAML directories without migration. Historical file counts
 MUST NOT be presented as semantic compliance.
-
-- Formal: none (Git history and spec format interoperability)
 
 #### Scenario: Existing project
 

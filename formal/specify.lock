@@ -1,24 +1,6 @@
 {
   "version": 2,
   "requirements": {
-    "adoption/Agent evaluations": {
-      "waived": "fixture and agent evaluation"
-    },
-    "adoption/Convergence": {
-      "waived": "composes upgrade with read-only inventory; idempotence is tested on fixtures"
-    },
-    "adoption/Convergence checklist": {
-      "waived": "finite report composition, tested on fixtures"
-    },
-    "adoption/Greenfield": {
-      "waived": "setup and migration"
-    },
-    "adoption/Guidance stays current": {
-      "waived": "CLI documentation tests"
-    },
-    "adoption/Impact": {
-      "waived": "Git diff and report integration"
-    },
     "adoption/Incremental coverage": {
       "links": [
         {
@@ -28,111 +10,6 @@
         }
       ]
     },
-    "adoption/Linter setup per language": {
-      "waived": "read-only inventory of configuration and CI text"
-    },
-    "adoption/Policy ratchet": {
-      "waived": "policy transitions are tested on a fixture repository"
-    },
-    "adoption/Proactive assessment": {
-      "waived": "read-only inventory and finite report composition"
-    },
-    "adoption/Project rules per language": {
-      "waived": "static guidance and read-only inventory"
-    },
-    "adoption/Read-only discovery": {
-      "waived": "filesystem and history heuristics"
-    },
-    "adoption/Setup maintenance": {
-      "waived": "installation and release integration"
-    },
-    "adoption/Source budget": {
-      "waived": "Git and filesystem comparisons"
-    },
-    "adoption/Submit feedback": {
-      "waived": "GitHub CLI integration test"
-    },
-    "agent-audit/Advisory handoff": {
-      "waived": "advisory agent workflow"
-    },
-    "agent-workflow/Brief an agent for a walkthrough": {
-      "waived": "advisory output and filesystem behavior"
-    },
-    "agent-workflow/Capture a candidate and inspect native regression evidence": {
-      "waived": "OpenSpec rendering and report integration"
-    },
-    "agent-workflow/Inspect a project before adoption": {
-      "waived": "filesystem inventory and advisory output"
-    },
-    "agent-workflow/Investigate Git drift for changed requirements": {
-      "waived": "Git and test report integration"
-    },
-    "agent-workflow/Reject capture path escapes and collisions": {
-      "waived": "filesystem validation"
-    },
-    "change-review/Account for changed behavior": {
-      "waived": "Git snapshots, native reports and reviewer integration"
-    },
-    "change-review/Plan and audit changes": {
-      "waived": "Git history and spec format interoperability"
-    },
-    "change-review/Review as factory evidence": {
-      "waived": "Git snapshots, native reports and reviewer integration"
-    },
-    "change-review/Static rule choice": {
-      "waived": "presence and file checks on the review record"
-    },
-    "ci-workflow/Base ref and test reports": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Checksum-pinned tools": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Gate result cache": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Gate run records from CI": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Lean projects": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Local and CI checks agree": {
-      "waived": "repository workflow integration tested with the local runner and GitHub Actions"
-    },
-    "ci-workflow/Opt-in pull request comment": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Pull request spec preview": {
-      "waived": "Markdown rendering and GitHub permissions are integration behavior"
-    },
-    "ci-workflow/Release retry": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Release tarballs": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Results in the job summary": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "ci-workflow/Reusable workflow": {
-      "waived": "GitHub workflow behavior, exercised by CI itself"
-    },
-    "feature-design/Acceptance guards": {
-      "waived": "filesystem and revision checks"
-    },
-    "feature-design/Agent guidance": {
-      "waived": "filesystem inventory and instructions"
-    },
-    "feature-design/Behavior review": {
-      "waived": "natural language heuristics"
-    },
-    "feature-design/Design iterations": {
-      "waived": "Markdown and filesystem integration"
-    },
-    "formal-check/Approved theorem comparison": {
-      "waived": "runner behavior covered by regression tests"
-    },
     "formal-check/Architecture checks": {
       "links": [
         {
@@ -141,15 +18,6 @@
           "definition": "tree:4a5adab155c2a514"
         }
       ]
-    },
-    "formal-check/Boundary lint export": {
-      "waived": "rendering of an external tool's report, covered by native tests"
-    },
-    "formal-check/Caller-owned tools": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "formal-check/Evidence boundary": {
-      "waived": "input/output behavior, covered by unit tests"
     },
     "formal-check/Expected outcomes": {
       "links": [
@@ -180,15 +48,6 @@
         }
       ]
     },
-    "formal-check/Formal lines link checks to requirements": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "formal-check/Invariant and temporal Quint properties": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "formal-check/Lean theorems": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
     "formal-check/Mutation controls": {
       "links": [
         {
@@ -212,12 +71,6 @@
         }
       ]
     },
-    "formal-check/Project architecture coverage": {
-      "waived": "project discovery and external tool execution require integration checks"
-    },
-    "formal-check/Quint backends": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
     "formal-check/Report and exit status": {
       "links": [
         {
@@ -237,27 +90,6 @@
         }
       ]
     },
-    "formal-check/Rust verification": {
-      "waived": "tool integration covered by runner tests and the verdict proof"
-    },
-    "formal-check/TypeScript verification": {
-      "waived": "adapter behavior covered by tests"
-    },
-    "gate/Active changes are checked": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Before models are required": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Changed-only runs": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Checks run concurrently": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Counterexamples are shown": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
     "gate/Coverage policy": {
       "links": [
         {
@@ -266,9 +98,6 @@
           "definition": "file:09f5b8d73f86b4c3"
         }
       ]
-    },
-    "gate/Drift lock": {
-      "waived": "input/output behavior, covered by unit tests"
     },
     "gate/Gate records wait for a writable repository": {
       "links": [
@@ -283,21 +112,6 @@
           "definition": "24cf2566212ed3d8"
         }
       ]
-    },
-    "gate/Gate run records": {
-      "waived": "input/output behavior, covered by tests"
-    },
-    "gate/Gate statistics": {
-      "waived": "input/output behavior, covered by tests"
-    },
-    "gate/Hook mode": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Lock covers Quint model inputs": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Passing checks are cached": {
-      "waived": "input/output behavior, covered by unit tests"
     },
     "gate/Policy strictness": {
       "links": [
@@ -317,30 +131,6 @@
         }
       ]
     },
-    "gate/Required linters": {
-      "waived": "read-only inventory of configuration and CI text, covered by a gate test"
-    },
-    "gate/Rust trace replay": {
-      "waived": "trace sampling checks the Rust implementation"
-    },
-    "gate/Shadow verification replay": {
-      "waived": "fixture replay exercises CLI and packaged decision paths without a live verifier"
-    },
-    "gate/Shared gate records": {
-      "waived": "input/output behavior, covered by tests"
-    },
-    "gate/Trace export": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Traceability report": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Unfinished test reports fail verification": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "gate/Verify links read test reports": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
     "gate/Waivers need approval": {
       "links": [
         {
@@ -354,33 +144,6 @@
           "definition": "ed6caec594801a18"
         }
       ]
-    },
-    "gate/Weakening needs a change proposal": {
-      "waived": "input/output behavior, covered by unit tests"
-    },
-    "impact/Detect changed obligations": {
-      "waived": "observes Git and file contents"
-    },
-    "impact/Fresh native evidence": {
-      "waived": "consumes native reports"
-    },
-    "init/Agent command": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Agent Stop hook": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/CI for GitHub projects": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Claude Code skill": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Formal folder": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Gate policy file": {
-      "waived": "file setup behavior, covered by unit tests"
     },
     "init/Managed agent instructions": {
       "links": [
@@ -396,126 +159,6 @@
         }
       ]
     },
-    "init/Pre-push hook": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Set up OpenSpec": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "init/Verification tool installer": {
-      "waived": "installer behavior, covered by unit tests"
-    },
-    "init/Verification tool report": {
-      "waived": "file setup behavior, covered by unit tests"
-    },
-    "mutation/Caller mutation evidence": {
-      "waived": "evidence validation and process boundary"
-    },
-    "observations/Candidate discovery": {
-      "waived": "inference over finite observations"
-    },
-    "observations/Observed conformance": {
-      "waived": "finite evidence check"
-    },
-    "observations/Telemetry scope": {
-      "waived": "finite sample aggregation"
-    },
-    "product-direction/Agent change reconciliation": {
-      "waived": "product decision"
-    },
-    "product-direction/Agent feedback": {
-      "waived": "product direction"
-    },
-    "product-direction/Agent independent adoption": {
-      "waived": "product direction"
-    },
-    "product-direction/Agent led feature design": {
-      "waived": "product decision"
-    },
-    "product-direction/Agent-authored walkthroughs": {
-      "waived": "product direction"
-    },
-    "product-direction/Architecture by default": {
-      "waived": "the adoption policy is tested through the project gate"
-    },
-    "product-direction/Boundaries in native linters": {
-      "waived": "product decision"
-    },
-    "product-direction/Check production behavior": {
-      "waived": "product decision"
-    },
-    "product-direction/Concurrent checks by default": {
-      "waived": "product decision"
-    },
-    "product-direction/Continuous discovery and incremental adoption": {
-      "waived": "product direction"
-    },
-    "product-direction/Countable gate outcomes": {
-      "waived": "product decision"
-    },
-    "product-direction/Encode properties formally": {
-      "waived": "product decision"
-    },
-    "product-direction/Enforce spec-driven development": {
-      "waived": "product decision"
-    },
-    "product-direction/Experimental verification rollout": {
-      "waived": "rollout boundary exercised through both command entry points"
-    },
-    "product-direction/Factory change review": {
-      "waived": "product decision"
-    },
-    "product-direction/Idempotent convergence": {
-      "waived": "product decision"
-    },
-    "product-direction/Language-independent self-verification": {
-      "waived": "product decision enforced by the self-gate workflow"
-    },
-    "product-direction/Linters for every language": {
-      "waived": "product decision"
-    },
-    "product-direction/Native Rust implementation": {
-      "waived": "implementation language and integration are checked by the build and native tests"
-    },
-    "product-direction/OpenSpec formal companion": {
-      "waived": "product decision"
-    },
-    "product-direction/Proactive adoption": {
-      "waived": "agent guidance and reporting"
-    },
-    "product-direction/Project properties as static checks": {
-      "waived": "product decision"
-    },
-    "product-direction/Proof review and conformance": {
-      "waived": "product decision"
-    },
-    "product-direction/Ratchet to strict": {
-      "waived": "product decision"
-    },
-    "product-direction/README stays current": {
-      "waived": "Markdown consistency and presentation are checked by tests and visual review"
-    },
-    "product-direction/Recorded static rule choice": {
-      "waived": "product decision"
-    },
-    "product-direction/Results visible in a UI": {
-      "waived": "product decision"
-    },
-    "product-direction/Review records as history": {
-      "waived": "product decision"
-    },
-    "product-direction/Reviewable feature specs": {
-      "waived": "reviewer comprehension requires human review"
-    },
-    "product-direction/Same setup across projects": {
-      "waived": "product decision"
-    },
-    "product-direction/Short assessment request": {
-      "waived": "agent behavior requires scenario evaluation"
-    },
-    "product-direction/Tools installed during onboarding": {
-      "waived": "product decision"
-    },
     "product-direction/Waivers are not self-approved": {
       "links": [
         {
@@ -529,12 +172,6 @@
           "definition": "ed6caec594801a18"
         }
       ]
-    },
-    "refinement/Evidence identity": {
-      "waived": "filesystem and report checks"
-    },
-    "refinement/Finite case coverage": {
-      "waived": "finite comparison of reports"
     }
   },
   "review": {
@@ -1299,7 +936,8 @@
       ],
       "models": [
         "formal/Verdict.qnt 3ce5d1f1af4e90661e447b5a0e13f1fcebcde5ad859a74cf9b16bf72b551e75e"
-      ]
+      ],
+      "invariant": true
     },
     "formal-check/Formal lines link checks to requirements": {
       "intent": "d216b107d11bbbbe",
@@ -1371,7 +1009,8 @@
       "bounds": [],
       "models": [
         "formal/Overlay.qnt 81fa963c858930978600c3a21fb29d51400c41ec0f4d75ac09691f7a6f184ad0"
-      ]
+      ],
+      "invariant": true
     },
     "formal-check/Project architecture coverage": {
       "intent": "7cb4f1633ef59812",
@@ -1443,7 +1082,8 @@
       "bounds": [],
       "models": [
         "formal/Verdict.qnt 3ce5d1f1af4e90661e447b5a0e13f1fcebcde5ad859a74cf9b16bf72b551e75e"
-      ]
+      ],
+      "invariant": true
     },
     "formal-check/Rust verification": {
       "intent": "5bc4baa1bbefec52",
@@ -1594,7 +1234,8 @@
       "bounds": [],
       "models": [
         "formal/GateRecords.qnt d9e115866d4ef9f5180e6ab75aba8020e8295b49a8530e15243cf45554b47d53"
-      ]
+      ],
+      "invariant": true
     },
     "gate/Gate run records": {
       "intent": "55c4312e422b927e",
@@ -1849,7 +1490,8 @@
       "bounds": [],
       "models": [
         "formal/Waivers.qnt 789521e3f0a049ed642f0de890744092081da075b9b69660ca4e1349472a8de4"
-      ]
+      ],
+      "invariant": true
     },
     "gate/Weakening needs a change proposal": {
       "intent": "0f2472f89a0b1604",
@@ -1999,7 +1641,8 @@
       "bounds": [],
       "models": [
         "formal/ManagedRegion.qnt 960c975ffd05d85228eed1fd2dc3a226910565507d72e739e90e965fe89ca058"
-      ]
+      ],
+      "invariant": true
     },
     "init/Pre-push hook": {
       "intent": "31fcfacf0bdb8b6a",
@@ -2586,7 +2229,8 @@
       "bounds": [],
       "models": [
         "formal/Waivers.qnt 789521e3f0a049ed642f0de890744092081da075b9b69660ca4e1349472a8de4"
-      ]
+      ],
+      "invariant": true
     },
     "refinement/Evidence identity": {
       "intent": "8c1fee83b6790d27",

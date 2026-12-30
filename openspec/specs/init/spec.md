@@ -12,7 +12,6 @@ Init SHALL run `openspec init --tools <tools> .` (default `claude,codex`) in the
 `openspec/` does not exist, using `openspec` on PATH or a pinned `@fission-ai/openspec` through npx,
 and SHALL preserve existing specs. `--skip-openspec` skips this step.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Implementation: src/main.rs
 
 #### Scenario: New project
@@ -33,7 +32,6 @@ and SHALL preserve existing specs. `--skip-openspec` skips this step.
 Init SHALL create `formal/` with a short README pointing to the current guide, without overwriting
 an existing README.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test init/Portable bootstrap
 
 #### Scenario: Repeated init
@@ -72,6 +70,7 @@ SHALL cover links, waivers, before models, `Verify:` lines, the gate and the loc
 - Implementation: src/actions/workflow.yml.in
 - Implementation: src/actions/updater.yml.in
 - Implementation: bin/specify
+- Invariant: yes
 
 ### Requirement: Claude Code skill
 
@@ -79,7 +78,6 @@ By default init SHALL install `specify-sdd` in `.claude/skills` and `.agents/ski
 skill SHALL consult the installed CLI. `--tools none` uses repository instructions alone for agent
 guidance.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test init/Portable bootstrap
 
 #### Scenario: Default tools
@@ -93,7 +91,6 @@ Init SHALL preserve existing configuration. A new configuration SHALL use versio
 policy for empty projects and incremental policy when discovery finds existing work, and SHALL keep
 change review records in the `openspec/reviews` folder.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test adoption/Greenfield
 - Verify: test converge::tests::converge_is_idempotent
 
@@ -108,7 +105,6 @@ When the OpenSpec tools include `claude` or `all`, init SHALL add one Stop hook 
 `.claude/settings.json` that runs `gate --hook stop --changed --skip-verify`, preserving every other
 setting and updating its own hook in place on later runs.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test init/Portable bootstrap
 
 #### Scenario: Repeated init
@@ -122,7 +118,6 @@ Init SHALL install `.git/hooks/pre-push` running `gate --hook pre-push --changed
 the project is a git repository with no pre-push hook and no `core.hooksPath`, and SHALL NOT replace
 or edit an existing hook.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test init/Portable bootstrap
 - Implementation: src/actions/install.rs
 
@@ -136,7 +131,6 @@ or edit an existing hook.
 The managed instructions SHALL name `./specify` in Specify itself and use the pinned
 `./formal/specify` launcher for other projects.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test init/Release integrity
 
 #### Scenario: Global install
@@ -151,7 +145,6 @@ model need, whether it is on PATH or in `.specify/tools/bin`, and whether a proj
 the reusable Specify workflow. Doctor SHALL fail while a required tool is installed neither locally
 nor by CI.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test actions::tests::verification_tool_setup
 
 #### Scenario: Missing architecture checker
@@ -166,7 +159,6 @@ Init and upgrade SHALL write `formal/install-tools.sh`. It SHALL install the reu
 pinned tool versions into `.specify/tools`, verify every download's checksum and use no package
 manager or sudo. The CLI SHALL put `.specify/tools/bin` first on PATH.
 
-- Formal: none (installer behavior, covered by unit tests)
 - Implementation: src/actions/install-tools.sh.in
 - Implementation: formal/install-tools.sh
 
@@ -184,7 +176,6 @@ A first init SHALL install the pinned GitHub Actions workflow when the `origin` 
 unless `--no-ci` is passed. Later runs SHALL keep the recorded choice, and `upgrade --ci` SHALL add
 the workflow.
 
-- Formal: none (file setup behavior, covered by unit tests)
 - Verify: test actions::tests::github_projects_get_ci
 
 #### Scenario: GitHub repository
