@@ -173,11 +173,12 @@ Run `specify impact --base origin/main` to find affected requirements and tests,
 ### Enforce the agreed behavior
 
 Add [links](docs/formal.md#linking-a-check) under each requirement. Under strict, a passing
-`Verify: test` covers a requirement. A requirement marked `Invariant: yes` also needs a `Formal:`
-model. Use `Formal: none (reason)` only for an invariant or a requirement with no test. A new or
-changed waiver needs a [listed reviewer's approval](docs/formal.md#approval) on the pull request.
-[Existing test exemptions](docs/formal.md#waivers) remain visible as unverified. Point `testReports`
-in [formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
+`Verify: test` covers a requirement. One marked `Invariant: yes` also needs a `Formal:` model. Point
+`testReports` in [formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
+
+Use `Formal: none (reason)` only for an invariant or a requirement with no test. A new or changed
+waiver needs a [listed reviewer's approval](docs/formal.md#approval) on the pull request.
+[Existing test exemptions](docs/formal.md#waivers) remain visible as unverified.
 
 ```sh
 specify lock    # review and commit formal/specify.lock with the contract

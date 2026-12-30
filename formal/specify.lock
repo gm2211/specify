@@ -757,12 +757,13 @@
       "models": []
     },
     "adoption/Source budget": {
-      "intent": "59be6c1d2f559933",
+      "intent": "a5fcca98557f41f2",
       "tests": [
         "adoption/Source budget",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
-        "resolved_debt_only_warns"
+        "resolved_debt_only_warns",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "Implementation src/workflow/debt.rs",
@@ -1223,17 +1224,19 @@
       "models": []
     },
     "formal-check/Boundary lint export": {
-      "intent": "861a932df6bfb5df",
+      "intent": "54d47aac48e150fc",
       "tests": [
         "architecture::lint::tests::boundary_exports_in_gate",
         "architecture::lint::tests::boundary_lint_export",
         "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
         "Implementation src/architecture/lint.rs",
         "Implementation src/checks.rs",
+        "Implementation src/common.rs",
         "Implementation src/main.rs",
         "Test-source src/architecture/lint.rs",
         "receipt: reports/receipt.json"
@@ -1673,12 +1676,13 @@
       "models": []
     },
     "gate/Policy strictness": {
-      "intent": "4c2f7e4fa5b1d2c6",
+      "intent": "4f2aee6de7060ebc",
       "tests": [
         "Policy strictness puts invalid Verify links",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
-        "strict gate: closes on policy findings"
+        "strict gate: closes on policy findings",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "Caller src/checks.rs",
@@ -2437,11 +2441,12 @@
       "models": []
     },
     "product-direction/Ratchet to strict": {
-      "intent": "99fb8ba02d87f898",
+      "intent": "8ebda73013214ba2",
       "tests": [
         "converge::tests::converge_ratchets_policy",
         "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
+        "report: reports/quint-connect.tap",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "receipt: reports/receipt.json"
@@ -2543,7 +2548,7 @@
       "models": []
     },
     "product-direction/Tests count under strict": {
-      "intent": "eb8c2234c39252cc",
+      "intent": "088c904add9e24ab",
       "tests": [
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",

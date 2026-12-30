@@ -25,17 +25,6 @@ SHALL report a finding for a requirement with no test, link or waiver, for an in
 or waiver, and for a requirement with both a waiver and links. A waiver without a reason SHALL be an
 invalid line.
 
-- Formal: verus src/formal/policy.rs
-- Verify: test waiver_evidence
-- Verify: test strict_gate_counts_a_passing_test
-- Verify: test strict_gate_requires_a_model_for_an_invariant
-- Verify: test strict_gate_fails_without_a_test_or_waiver
-- Test-source: tests/cli.rs
-- Implementation: src/spec.rs
-- Implementation: src/checks/lock.rs
-- Implementation: src/checks/report.rs
-- Implementation: src/checks.rs
-
 #### Scenario: Unlinked requirement under the strict policy
 
 - **WHEN** a requirement has no `Verify: test`, no `Formal:` line and no waiver and the policy is
@@ -69,6 +58,17 @@ invalid line.
   reason, intent and reviewed inputs in the target lock, even if test execution is skipped
 - **AND** it rejects new exemptions in active changes and reports missing approvals in warn mode
 
+- Formal: verus src/formal/policy.rs
+- Verify: test waiver_evidence
+- Verify: test strict_gate_counts_a_passing_test
+- Verify: test strict_gate_requires_a_model_for_an_invariant
+- Verify: test strict_gate_fails_without_a_test_or_waiver
+- Test-source: tests/cli.rs
+- Implementation: src/spec.rs
+- Implementation: src/checks/lock.rs
+- Implementation: src/checks/report.rs
+- Implementation: src/checks.rs
+
 ### Requirement: Policy strictness
 
 The gate SHALL read `strict`, `incremental` or `warn` from `formal/specify.json` (default `warn`),
@@ -79,6 +79,7 @@ fail under every policy.
 - Formal: verus src/formal/policy.rs
 - Verify: test Policy strictness puts invalid Verify links
 - Verify: test strict gate: closes on policy findings
+- Verify: test warn_changed_gaps
 
 #### Scenario: Existing project
 
@@ -89,6 +90,12 @@ fail under every policy.
 
 - **WHEN** requirements exist but none has a `Verify:` line, a link or a waiver
 - **THEN** the gate fails under either policy
+
+#### Scenario: Changed recorded gap
+
+- **WHEN** a change edits a file bound to a requirement whose coverage gap the baseline records
+- **THEN** a warn gate reports the changed gap and does not fail on it
+- **AND** an incremental or strict gate fails
 
 - Implementation: src/formal/policy.rs
 - Implementation: src/checks.rs

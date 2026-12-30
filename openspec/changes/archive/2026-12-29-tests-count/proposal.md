@@ -14,4 +14,9 @@ so strict asked for hundreds of models or approved waivers. Giulio decided that 
 - The coverage rule is a Verus-checked function in `src/formal/policy.rs`, which the Coverage policy
   requirement now links instead of a waiver.
 
-The Cargo.lock dependency binding changes with the version bump to 0.16.0. Behavior bound by Native Rust implementation is otherwise unchanged.
+The Cargo.lock dependency binding changes with the version bump to 0.16.0. Behavior bound by Native
+Rust implementation is otherwise unchanged.
+
+Adding the two functions changes `src/formal/policy.rs`, which adoption/Incremental coverage also
+links, and the `src/verdict.rs` re-export that formal-check/Expected outcomes depends on. Their
+behavior is unchanged.

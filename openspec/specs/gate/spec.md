@@ -16,17 +16,6 @@ SHALL report a finding for a requirement with no test, link or waiver, for an in
 or waiver, and for a requirement with both a waiver and links. A waiver without a reason SHALL be an
 invalid line.
 
-- Formal: verus src/formal/policy.rs
-- Verify: test waiver_evidence
-- Verify: test strict_gate_counts_a_passing_test
-- Verify: test strict_gate_requires_a_model_for_an_invariant
-- Verify: test strict_gate_fails_without_a_test_or_waiver
-- Test-source: tests/cli.rs
-- Implementation: src/spec.rs
-- Implementation: src/checks/lock.rs
-- Implementation: src/checks/report.rs
-- Implementation: src/checks.rs
-
 #### Scenario: Unlinked requirement under the strict policy
 
 - **WHEN** a requirement has no `Verify: test`, no `Formal:` line and no waiver and the policy is
@@ -59,6 +48,17 @@ invalid line.
 - **THEN** it accepts only a sole exemption on a waived main requirement with identical waiver,
   reason, intent and reviewed inputs in the target lock, even if test execution is skipped
 - **AND** it rejects new exemptions in active changes and reports missing approvals in warn mode
+
+- Formal: verus src/formal/policy.rs
+- Verify: test waiver_evidence
+- Verify: test strict_gate_counts_a_passing_test
+- Verify: test strict_gate_requires_a_model_for_an_invariant
+- Verify: test strict_gate_fails_without_a_test_or_waiver
+- Test-source: tests/cli.rs
+- Implementation: src/spec.rs
+- Implementation: src/checks/lock.rs
+- Implementation: src/checks/report.rs
+- Implementation: src/checks.rs
 
 ### Requirement: Redundant waivers
 

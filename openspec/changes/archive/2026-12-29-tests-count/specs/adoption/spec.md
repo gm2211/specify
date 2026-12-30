@@ -35,3 +35,21 @@ SHALL be advisory and SHALL NOT block convergence.
 - Test-source: src/actions/converge.rs
 - Verify: test converge::tests::converge_reports_adoption
 - Verify: test converge::tests::converge_is_idempotent
+
+### Requirement: Incremental coverage
+
+Only unchanged, recorded coverage findings on main requirements MAY become warnings under
+incremental policy. Failed checks and failed or missing required tests SHALL still block a full
+gate.
+
+- Formal: verus src/formal/policy.rs
+- Implementation: src/formal/policy.rs
+- Caller: src/workflow/debt.rs
+- Caller: src/checks.rs
+- Test-source: src/workflow/tests.rs
+- Verify: test adoption/Incremental coverage
+
+#### Scenario: Edited obligation
+
+- **WHEN** a proposal edits a requirement with an old coverage gap
+- **THEN** the proposal must close the gap even if the main requirement still has it

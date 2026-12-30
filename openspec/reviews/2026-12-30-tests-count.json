@@ -1,0 +1,638 @@
+{
+  "base": "883d21e85fd5670d206a200652447ce2cbc2ff23",
+  "digest": "6d9d817d2395a7dc3de26b1232c958b31d263b80b4ef5b817dfb10a01a0a208c",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, only the usage comment and the specify-ref default move to v0.16.0; the change review step is untouched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the version pin bump does not change how the spec preview is built or posted.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml, only the package version moves to 0.16.0.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "In formal/install-tools.sh, only the comment naming the matching workflow tag changes; pins and checksums are the same.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "In skills/specify-sdd/SKILL.md, the added sentences describe test coverage, invariants and redundant waivers; the planning and audit steps are unchanged.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "skills/specify-sdd/SKILL.md",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In skills/specify-sdd/SKILL.md, the pr-spec step is unchanged; only step 6 gains the coverage rule.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "In src/actions/agents.md.in, the assess and investigation guidance is unchanged; only the waiver sentence in the linking paragraph is replaced.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "In src/actions/agents.md.in, the static-rule paragraph is unchanged.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "In src/actions/agents.md.in, the start and review instructions are unchanged.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/agents.md.in, the pr-spec paragraph is unchanged.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "src/actions/agents.md.in",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "src/actions/agents.md.in still renders one formal-workflow region covering links, waivers, before models, Verify lines, the gate and the lock; only the waiver guidance text changes.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs, the new item is advisory, so converge still exits 0 once required items are done and reruns stay idempotent.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence checklist",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "changed",
+      "reason": "src/actions/converge.rs adds a redundant-waivers advisory listing each Formal: none line beside a Verify test on a non-invariant; converge_is_idempotent checks it appears without blocking convergence.",
+      "test": "converge::tests::converge_is_idempotent",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Whether a waiver is redundant depends on the parsed spec contents, which the converge fixture tests; no structural lint rule expresses it."
+      }
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs, the ratchet code is untouched; fewer gate findings can only make a stricter policy clean sooner.",
+      "test": "converge::tests::converge_ratchets_policy"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs, the waiver-approval advisory is unchanged; the new advisory sits beside it and approves nothing.",
+      "test": "waiver_approval_by_listed_reviewer"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, review::enforce is still called the same way; only coverage findings and warnings changed.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, boundary export checks are not touched by the coverage change.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, results are still compared with expectations through verdict::matches; the new verdict functions only decide coverage.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, Formal links are still collected and run as before.",
+      "test": "tests::parser_fences_bindings_and_invalid_links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, the architecture assessment and its gaps are unchanged.",
+      "test": "architecture::contract_coverage"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, the exit status still follows the failures list; the summary only gains redundantWaivers.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, active change overlays still go through policy() and are checked the same way.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
+        "waiver_evidence"
+      ],
+      "decision": "changed",
+      "reason": "policy() in src/checks.rs now treats a Verify: test as coverage unless the requirement is marked Invariant: yes, through verdict::coverage_gap; the tests cover a tested requirement passing, an invariant without a model failing and an untested requirement failing.",
+      "test": "strict_gate_counts_a_passing_test",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Coverage depends on which directives each requirement carries at run time, which the gate tests and the Verus contract check."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Gate run records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, the summary passed to records keeps its fields; failure codes for coverage are the same.",
+      "test": "gate_run_records_are_written"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, the lock comparison inputs for Quint models are unchanged.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings",
+        "warn_changed_gaps"
+      ],
+      "decision": "changed",
+      "reason": "In src/checks.rs, the nothing-linked failure now also counts Verify lines, so a project covered only by tests is not reported as unlinked; strict, incremental and warn handling is otherwise the same.",
+      "test": "strict gate: closes on policy findings",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Policy handling depends on configuration and findings at run time, covered by the gate tests and the Verus policy contract."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Redundant waivers",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_reports_redundant_waivers"],
+      "decision": "new",
+      "reason": "src/checks.rs adds redundant_waivers() and a single gate warning plus redundantWaivers in the JSON report; gate_reports_redundant_waivers checks the warning, the list and that an invariant's waiver is not redundant.",
+      "test": "gate_reports_redundant_waivers",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Redundancy depends on the parsed directives of each requirement, which the test exercises; no lint rule can see it."
+      }
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, the required-linters check is untouched.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, waiver approval is still assessed for every new or changed waiver, including redundant ones.",
+      "test": "waiver_approval_by_listed_reviewer"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
+        "waiver_evidence"
+      ],
+      "decision": "changed",
+      "reason": "src/checks/lock.rs records invariant: true in a requirement's review entry, so the Invariant: yes marker that decides coverage is part of the lock; strict_gate_counts_a_passing_test locks and gates a tested requirement with no marker.",
+      "test": "strict_gate_counts_a_passing_test",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The lock entry is built from parsed spec data at run time, which the gate and lock tests check."
+      }
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Drift lock",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_detects_stale_lock"],
+      "decision": "unaffected",
+      "reason": "In src/checks/lock.rs, the invariant field is only written when set, so existing locks are not stale and staleness is still detected.",
+      "test": "gate_detects_stale_lock"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks/lock.rs, Quint model and bound entries are computed as before.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks/lock.rs",
+      "requirement": "impact/Detect changed obligations",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["impact detects"],
+      "decision": "unaffected",
+      "reason": "In src/checks/lock.rs, impact reads the same intent, tests and bindings fields; the optional invariant field does not change obligations it reports.",
+      "test": "impact detects"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the converge command metadata is unchanged; only the implement and verify guide steps gain text.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the implement and verify guide steps gain text on the new rule; topics, commands and options are unchanged, so the guide still matches the CLI.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the assess guidance is unchanged.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the static-rule step is unchanged.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the feedback command entry is unchanged.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the start, review and audit entries are unchanged.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, the shadow step in the verify topic is unchanged.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/formal/policy.rs",
+      "requirement": "adoption/Incremental coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Incremental coverage"],
+      "decision": "unaffected",
+      "reason": "src/formal/policy.rs keeps allow_coverage_gap and verify_failure_blocks_gate unchanged; the two new functions are separate.",
+      "test": "adoption/Incremental coverage"
+    },
+    {
+      "path": "src/formal/policy.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
+        "waiver_evidence"
+      ],
+      "decision": "changed",
+      "reason": "src/formal/policy.rs adds coverage_gap with a Verus contract: a gap exists only without a Formal link or waiver, and for a non-invariant only without a test.",
+      "test": "strict_gate_requires_a_model_for_an_invariant",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The rule is a Verus contract on boolean inputs; Verus checks it rather than a lint rule."
+      }
+    },
+    {
+      "path": "src/formal/policy.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings",
+        "warn_changed_gaps"
+      ],
+      "decision": "changed",
+      "reason": "src/formal/policy.rs keeps allow_coverage_gap and verify_failure_blocks_gate as they were and adds the coverage functions the nothing-linked scenario now relies on; Verus checks the file this requirement links.",
+      "test": "strict gate: closes on policy findings",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The policy is a Verus contract on boolean inputs; Verus checks it rather than a lint rule."
+      }
+    },
+    {
+      "path": "src/formal/policy.rs",
+      "requirement": "gate/Redundant waivers",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["gate_reports_redundant_waivers"],
+      "decision": "new",
+      "reason": "src/formal/policy.rs adds redundant_waiver with a Verus contract: a waiver is redundant exactly when the requirement is tested, unlinked and not an invariant.",
+      "test": "gate_reports_redundant_waivers",
+      "staticRule": {
+        "rule": "none",
+        "reason": "The rule is a Verus contract on boolean inputs; Verus checks it rather than a lint rule."
+      }
+    },
+    {
+      "path": "src/spec.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/spec.rs, Formal and Verify parsing is unchanged; Invariant: yes or no is consumed as its own directive and other Invariant: lines stay prose.",
+      "test": "tests::parser_fences_bindings_and_invalid_links"
+    },
+    {
+      "path": "src/spec.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
+        "waiver_evidence"
+      ],
+      "decision": "changed",
+      "reason": "src/spec.rs reads Invariant: yes under a requirement and marks it invariant, which the coverage rule uses; strict_gate_requires_a_model_for_an_invariant parses that line.",
+      "test": "strict_gate_requires_a_model_for_an_invariant",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Directive parsing depends on spec text at run time, which the gate tests exercise."
+      }
+    },
+    {
+      "path": "src/verdict.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "src/verdict.rs only re-exports the two new policy functions; matches and valid are unchanged.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "openspec/specs/gate/spec.md",
+      "requirement": "gate/Weakening needs a change proposal",
+      "state": "changed",
+      "contractOnly": true,
+      "selectors": [
+        "gate_ignores_target_spec_changes_the_branch_did_not_make",
+        "gate_requires_delta_for_retargeted_test_selector",
+        "gate_requires_delta_for_weakening",
+        "removing_an_invariant_marker_is_a_weakening"
+      ],
+      "decision": "changed",
+      "reason": "The gate spec adds a removed Invariant: yes marker to the weakenings; removing_an_invariant_marker_is_a_weakening checks diff_locks reports invariant-removed.",
+      "test": "removing_an_invariant_marker_is_a_weakening",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Weakenings are found by comparing lock contents, which the test checks; no lint rule applies."
+      }
+    },
+    {
+      "path": "openspec/specs/product-direction/spec.md",
+      "requirement": "product-direction/Tests count under strict",
+      "state": "new",
+      "contractOnly": true,
+      "selectors": ["strict_gate_counts_a_passing_test"],
+      "decision": "new",
+      "reason": "The product-direction spec records Giulio's decision that a passing linked test counts at strict and only invariants need a model; strict_gate_counts_a_passing_test shows a tested requirement passing strict.",
+      "test": "strict_gate_counts_a_passing_test",
+      "staticRule": {
+        "rule": "none",
+        "reason": "A product decision is enforced by the gate behavior and its tests, not a lint rule."
+      }
+    }
+  ]
+}

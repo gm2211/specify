@@ -2,13 +2,12 @@
 
 ### Requirement: Tests count under strict
 
-Under the strict policy a requirement whose linked `Verify:` test passes SHALL count as covered
-without a `Formal:` link or a waiver. Only requirements marked as invariants SHALL still need a
-formal model. Waivers SHALL be for requirements with neither a test nor a model, and still need
-approval.
+Under strict a requirement whose linked `Verify:` test passes SHALL count as covered. Only
+requirements marked as invariants SHALL still need a formal model. Waivers SHALL be for requirements
+with neither a test nor a model.
 
-Source (2026-12-29), Giulio's answer when asked whether a requirement with a linked passing test
-should count at strict, with a model needed only for requirements marked as invariants:
+Source (2026-12-29), asked whether a passing linked test should count at strict, with models only
+for invariants, Giulio answered:
 
 > Tests count
 
