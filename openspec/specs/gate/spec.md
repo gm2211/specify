@@ -64,6 +64,7 @@ fail under every policy.
 - Formal: verus src/formal/policy.rs
 - Verify: test Policy strictness puts invalid Verify links
 - Verify: test strict gate: closes on policy findings
+- Verify: test warn_changed_gaps
 
 #### Scenario: Existing project
 
@@ -74,6 +75,12 @@ fail under every policy.
 
 - **WHEN** requirements exist but none has a link or a waiver
 - **THEN** the gate fails under either policy
+
+#### Scenario: Changed recorded gap
+
+- **WHEN** a change edits a file bound to a requirement whose coverage gap the baseline records
+- **THEN** a warn gate reports the changed gap and does not fail on it
+- **AND** an incremental or strict gate fails
 
 - Implementation: src/formal/policy.rs
 - Implementation: src/checks.rs

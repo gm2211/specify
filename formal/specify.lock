@@ -742,12 +742,13 @@
       "models": []
     },
     "adoption/Source budget": {
-      "intent": "59be6c1d2f559933",
+      "intent": "a5fcca98557f41f2",
       "tests": [
         "adoption/Source budget",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
-        "resolved_debt_only_warns"
+        "resolved_debt_only_warns",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "Implementation src/workflow/debt.rs",
@@ -1655,12 +1656,13 @@
       "models": []
     },
     "gate/Policy strictness": {
-      "intent": "838e195ffd0db563",
+      "intent": "f28cabef35045f49",
       "tests": [
         "Policy strictness puts invalid Verify links",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
-        "strict gate: closes on policy findings"
+        "strict gate: closes on policy findings",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "Caller src/checks.rs",
@@ -2338,7 +2340,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 332e2e25a0c1dab57741e85251f8bbce414a4f2d6b5a5d7d40e5f84828ccc7f6",
+        "Dependency Cargo.lock 429ceef176467fe601aed3b87a78dfe3414f1a99d8d600126e2538fc440f1392",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2404,11 +2406,12 @@
       "models": []
     },
     "product-direction/Ratchet to strict": {
-      "intent": "99fb8ba02d87f898",
+      "intent": "8ebda73013214ba2",
       "tests": [
         "converge::tests::converge_ratchets_policy",
         "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
+        "report: reports/quint-connect.tap",
+        "warn_changed_gaps"
       ],
       "bindings": [
         "receipt: reports/receipt.json"

@@ -624,8 +624,21 @@ treat the strict gate, then
 - **WHEN** an onboarded project's strict gate runs clean
 - **THEN** the agent moves it to strict and later runs keep it there
 
+#### Scenario: Recorded debt touched under warn
+
+- **WHEN** a change edits a file covered by a requirement with recorded debt under `warn`
+- **THEN** the gate reports it as a warning without closing, while `incremental` and `strict` fail
+
+Source (2026-12-29), replying to a proposal that under policy `warn` only, an edit to a file whose
+coverage debt is already recorded would show as a warning in the gate output and on the PR instead
+of failing the gate, with `incremental`, `strict`, lock checks, weakening checks and waiver approval
+unchanged:
+
+> ok
+
 - Formal: none (product decision)
 - Verify: test converge::tests::converge_ratchets_policy
+- Verify: test warn_changed_gaps
 
 ### Requirement: Concurrent checks by default
 
