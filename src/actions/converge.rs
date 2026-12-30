@@ -350,6 +350,31 @@ fn waivers(root: &Path, o: &Value, list: &mut Checklist) {
     list.suggest(v)
 }
 
+/// An advisory for `Formal: none` waivers that a `Verify: test` link already makes unnecessary.
+/// Only requirements marked `Invariant: yes` need a model, so the waiver lines can be deleted.
+fn redundant_waivers(root: &Path, cmd: &str, list: &mut Checklist) {
+    let Ok(scan) = crate::spec::parse(root) else {
+        return;
+    };
+    let redundant = crate::checks::redundant_waivers(&scan);
+    if redundant.is_empty() {
+        return;
+    }
+    let mut v = item(
+        "redundant-waivers",
+        format!(
+            "{} \"Formal: none\" waivers are redundant: each requirement has a Verify test and is not marked Invariant: yes.",
+            redundant.len()
+        ),
+        format!(
+            "Delete each listed \"Formal: none\" line (keep its Verify line), then run {cmd} lock and {cmd} gate"
+        ),
+        "specify guide verify",
+    );
+    v["detail"] = json!(redundant);
+    list.suggest(v)
+}
+
 fn architecture(root: &Path, assess: &Value, cfg: &Value, cmd: &str, list: &mut Checklist) {
     let gaps = vals(&assess["architecture"]["gaps"]);
     if !gaps.is_empty() {
@@ -652,6 +677,7 @@ pub(crate) fn run(root: &Path, o: &Value) -> R<(Value, i32)> {
     let (assess, _) = crate::workflow::reports::run("assess", root, &json!({"format":"json"}))?;
     linters(&assess, &cfg, &cmd, &mut list);
     waivers(root, o, &mut list);
+    redundant_waivers(root, &cmd, &mut list);
     architecture(root, &assess, &cfg, &cmd, &mut list);
     coverage(root, &assess, &cmd, &mut list);
     let ratchet = if installed && list.remaining.iter().all(|i| i["status"] != "blocked") {
@@ -851,6 +877,11 @@ mod tests {
         let (v, code) = converge(root);
         assert_eq!((code, v["converged"].clone()), (0, json!(true)), "{v}");
         assert!(ids(&v, "applied").is_empty() && ids(&v, "remaining").is_empty());
+        // The waiver beside a Verify test is redundant, so converge suggests deleting it.
+        assert!(
+            ids(&v, "advisory").contains(&"redundant-waivers".to_owned()),
+            "{v}"
+        );
         let settled = snapshot(root);
         let (again, code) = converge(root);
         assert_eq!(code, 0);

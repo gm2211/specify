@@ -196,7 +196,7 @@ pub fn scan(text: &str, capability: &str, file: &str) -> V {
     static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(#{1,3})\s").unwrap());
     static REMOVED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^##\s+REMOVED\b").unwrap());
     static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^([-*+]\s+)?(?:\*\*|__)?(Formal|Verify|Implementation|Test-source|Test-file|Dependency|Caller|Decision|Evidence):(?:\*\*|__)?\s*(.*)$").unwrap()
+        Regex::new(r"^([-*+]\s+)?(?:\*\*|__)?(Formal|Verify|Invariant|Implementation|Test-source|Test-file|Dependency|Caller|Decision|Evidence):(?:\*\*|__)?\s*(.*)$").unwrap()
     });
     let mut out = empty();
     let mut section = None::<usize>;
@@ -315,7 +315,23 @@ pub fn scan(text: &str, capability: &str, file: &str) -> V {
                     );
                     continue;
                 }
+                // `Invariant: yes` marks a requirement that needs a formal model: a passing test
+                // alone does not cover it. Other values are prose, so a sentence that happens to
+                // start with "Invariant:" stays part of the requirement text.
+                let answer = unquote(body).trim().to_ascii_lowercase();
+                if kind == "Invariant"
+                    && let Some(idx) = section
+                    && matches!(answer.as_str(), "yes" | "no")
+                {
+                    if answer == "yes" {
+                        let req = &mut out["requirements"][idx];
+                        req["invariant"] = json!(true);
+                        req["invariantSource"] = source;
+                    }
+                    continue;
+                }
                 if let Some(idx) = section
+                    && kind != "Invariant"
                     && c.get(1).is_some()
                     && let Some(result) = binding(kind, body, &source)
                 {

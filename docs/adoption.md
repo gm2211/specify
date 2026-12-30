@@ -174,8 +174,11 @@ state to tests and models.
 
 ## Waivers
 
-A requirement may waive modeling with `Formal: none (reason)`. A new or changed waiver needs
-approval from a reviewer listed on the target branch, so configure one while adopting:
+A requirement with a passing `Verify: test` needs no waiver and no model unless it is marked
+`Invariant: yes`. Most adopted requirements therefore need neither. Use `Formal: none (reason)` only
+for an invariant without a model or a requirement without a test, and delete the waivers that
+`specify converge` lists under `redundant-waivers`. A new or changed waiver needs approval from a
+reviewer listed on the target branch, so configure one while adopting:
 
 ```json
 { "waivers": { "approvers": ["your-github-login"] } }
@@ -266,7 +269,6 @@ alone cannot detect a change already committed.
    - Caller: src/api.py
    - Dependency: src/capacity.py
    - Test-source: tests/test_queue.py
-   - Formal: none (native I/O boundary tested through the public API)
    - Verify: test test_reject_full_queue
 
    #### Scenario: Full queue

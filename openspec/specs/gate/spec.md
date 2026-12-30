@@ -10,12 +10,17 @@ same command.
 
 ### Requirement: Coverage policy
 
-The gate SHALL report a finding for every requirement that has neither a `Formal:` link nor a
-`Formal: none (<reason>)` waiver, and for every requirement that has both. A waiver without a reason
-SHALL be an invalid line.
+A passing `Verify: test` SHALL cover a requirement without a `Formal:` link. A requirement marked
+`Invariant: yes` SHALL also need a `Formal:` link or a `Formal: none (<reason>)` waiver. The gate
+SHALL report a finding for a requirement with no test, link or waiver, for an invariant with no link
+or waiver, and for a requirement with both a waiver and links. A waiver without a reason SHALL be an
+invalid line.
 
-- Formal: none (input/output behavior, covered by unit tests)
+- Formal: verus src/formal/policy.rs
 - Verify: test waiver_evidence
+- Verify: test strict_gate_counts_a_passing_test
+- Verify: test strict_gate_requires_a_model_for_an_invariant
+- Verify: test strict_gate_fails_without_a_test_or_waiver
 - Test-source: tests/cli.rs
 - Implementation: src/spec.rs
 - Implementation: src/checks/lock.rs
@@ -24,8 +29,22 @@ SHALL be an invalid line.
 
 #### Scenario: Unlinked requirement under the strict policy
 
-- **WHEN** a requirement has no `Formal:` line and the policy is `strict`
+- **WHEN** a requirement has no `Verify: test`, no `Formal:` line and no waiver and the policy is
+  `strict`
 - **THEN** the gate fails and names the requirement
+
+#### Scenario: Tested requirement under the strict policy
+
+- **WHEN** a requirement that is not marked `Invariant: yes` has a passing `Verify: test` and no
+  `Formal:` line
+- **THEN** the strict gate counts it as covered
+- **AND** the gate still fails if that test is missing, skipped or red
+
+#### Scenario: Invariant without a model
+
+- **WHEN** a requirement marked `Invariant: yes` has a passing `Verify: test` but no `Formal:` link
+  and no waiver
+- **THEN** the strict gate fails and says the invariant needs a model
 
 #### Scenario: Waived requirement under the strict policy
 
@@ -40,6 +59,21 @@ SHALL be an invalid line.
 - **THEN** it accepts only a sole exemption on a waived main requirement with identical waiver,
   reason, intent and reviewed inputs in the target lock, even if test execution is skipped
 - **AND** it rejects new exemptions in active changes and reports missing approvals in warn mode
+
+### Requirement: Redundant waivers
+
+The gate SHALL warn about each `Formal: none` waiver on a requirement that has a `Verify: test` and
+is not marked `Invariant: yes`, and SHALL list it under `redundantWaivers`, without failing the
+gate.
+
+- Formal: verus src/formal/policy.rs
+- Verify: test gate_reports_redundant_waivers
+- Implementation: src/checks.rs
+
+#### Scenario: Redundant waiver
+
+- **WHEN** a requirement that is not an invariant has `Formal: none (reason)` and a `Verify: test`
+- **THEN** the gate passes, warns that the waiver is redundant and lists it under `redundantWaivers`
 
 ### Requirement: Before models are required
 
@@ -73,7 +107,7 @@ fail under every policy.
 
 #### Scenario: Nothing linked
 
-- **WHEN** requirements exist but none has a link or a waiver
+- **WHEN** requirements exist but none has a `Verify:` line, a link or a waiver
 - **THEN** the gate fails under either policy
 
 #### Scenario: Changed recorded gap
@@ -192,10 +226,10 @@ lock SHALL be a weakening unless an OpenSpec delta names the requirement.
 ### Requirement: Weakening needs a change proposal
 
 The gate SHALL compare the specs with the lock at the base ref (`--base`, default `HEAD`). A removed
-requirement or link, a waiver replacing links, a flipped expectation, an edited property or a
-changed `Verify:` selector SHALL be a weakening unless an active or archived delta changed in the
-same diff names that requirement. Requirements unchanged since HEAD forked from the base SHALL NOT
-count.
+requirement or link, a waiver replacing links, a flipped expectation, an edited property, a changed
+`Verify:` selector or a removed `Invariant: yes` marker SHALL be a weakening unless an active or
+archived delta changed in the same diff names that requirement. Requirements unchanged since HEAD
+forked from the base SHALL NOT count.
 
 #### Scenario: Flipped expectation
 
@@ -214,6 +248,13 @@ count.
 - **THEN** the strict gate fails with `tests-changed` against the base lock
 
 - Verify: test gate_requires_delta_for_retargeted_test_selector
+
+#### Scenario: Invariant marker removed
+
+- **WHEN** a requirement loses its `Invariant: yes` line and no change proposal names it
+- **THEN** the lock comparison reports `invariant-removed` for it
+
+- Verify: test removing_an_invariant_marker_is_a_weakening
 
 #### Scenario: Target moved on
 

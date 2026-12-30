@@ -86,7 +86,7 @@ guides it to find undocumented behavior, challenge one important property throug
 caller and report what improved. Run `specify assess` to see where to start.
 
 ```sh
-npm install --global https://github.com/gm2211/specify/releases/download/v0.15.5/specify-0.15.5.tgz
+npm install --global https://github.com/gm2211/specify/releases/download/v0.16.0/specify-0.16.0.tgz
 specify discover    # read-only, works before setup
 specify init
 ```
@@ -172,9 +172,10 @@ Run `specify impact --base origin/main` to find affected requirements and tests,
 
 ### Enforce the agreed behavior
 
-Add [links](docs/formal.md#linking-a-check) under each requirement. Strict mode requires a named
-passing test even with `Formal: none (reason)`. That waiver covers modeling only, and a new or
-changed one needs a [listed reviewer's approval](docs/formal.md#approval) on the pull request.
+Add [links](docs/formal.md#linking-a-check) under each requirement. Under strict, a passing
+`Verify: test` covers a requirement. A requirement marked `Invariant: yes` also needs a `Formal:`
+model. Use `Formal: none (reason)` only for an invariant or a requirement with no test. A new or
+changed waiver needs a [listed reviewer's approval](docs/formal.md#approval) on the pull request.
 [Existing test exemptions](docs/formal.md#waivers) remain visible as unverified. Point `testReports`
 in [formal/specify.json](examples/snooze/formal/specify.json) at your runner's output.
 
@@ -208,7 +209,7 @@ the receipt to detect stale results. Add this job alongside `test`.
 jobs:
   formal:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.0
     with:
       policy: strict
       test-reports-artifact: test-reports

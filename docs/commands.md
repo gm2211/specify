@@ -111,10 +111,12 @@ Related commands include `specify assess`, `specify discover`, `specify investig
    expected and observed results. Preview `specify capture --input finding.json`. Review the draft
    before running `specify capture --input finding.json --write` to create an OpenSpec proposal. For
    existing requirements, use a MODIFIED delta and preserve prior evidence.
-9. Choose a Formal link from `specify guide verify` when it adds confidence. Otherwise document a
-   specific reason with `- Formal: none (external I/O covered by integration tests)`. A modeling
-   waiver still requires a named passing test. Keep each link on its own list item. Use
-   project-relative paths.
+9. A passing `Verify: test` covers the requirement under strict. Choose a Formal link from
+   `specify guide verify` when it adds confidence. Mark a requirement `- Invariant: yes` when it
+   states a property that must always hold; an invariant needs a Formal link, and a test alone does
+   not cover it. Use `- Formal: none (reason)` only for an invariant you cannot model yet or a
+   requirement with no test, and delete waivers that `specify converge` lists as redundant. Keep
+   each link on its own list item. Use project-relative paths.
 10. Prefer contracts on the actual implementation. For a model, document the state and action
     mapping and replay traces through the production API. Test propagation of the result through
     callers, including a deliberately wrong return value.
@@ -133,34 +135,38 @@ Related commands include `specify design`, `specify impact`, `specify capture`,
    not run application tests.
 2. Check the exact test names and assertions. A matching name alone cannot show that the production
    path ran. Exercise both a success and a counterexample.
-3. Choose evidence that could falsify the claim. Compare recorded executions against independent
+3. Under strict, a requirement is covered by a passing `Verify: test`, a Formal link or, for a
+   requirement with no test, a reviewed `Formal: none (reason)` waiver. A requirement marked
+   `- Invariant: yes` also needs a Formal link or a reviewed waiver. The gate and `specify converge`
+   list waivers that a test already makes redundant; delete them and run `specify lock`.
+4. Choose evidence that could falsify the claim. Compare recorded executions against independent
    rules with `specify conform --observations events.jsonl --rules rules.json`. For a finite
    decision, run `specify refine` against reviewed cases. For integration faults, run
    `specify mutate` against native observations from the original and changed caller.
-4. Link native evidence under the corresponding requirement. Use one list item per check, such as
+5. Link native evidence under the corresponding requirement. Use one list item per check, such as
    `- Evidence: conform rules.json events.jsonl`,
    `- Evidence: refine formal/refinement.json reports/refinement.json` or
    `- Evidence: mutate formal/mutations.json reports/mutations.json`. Keep Formal and Verify links
    for their own checks.
-5. Review the English requirement against the checked statement, inputs, assumptions and observable
+6. Review the English requirement against the checked statement, inputs, assumptions and observable
    output. Try a mutation that should violate it. Every positive Quint property needs a matching
    `expect=fails` control on the same property.
-6. For changed Quint models run `specify trace export` and replay the traces in native tests. After
+7. For changed Quint models run `specify trace export` and replay the traces in native tests. After
    reviewing changes to intent, selectors, links, properties, dependencies or report paths, run
    `specify lock` and commit the lock. Compare drift with the intended Git base.
-7. When a receipt path is configured, save the JSON output of `specify receipt` at that path in the
+8. When a receipt path is configured, save the JSON output of `specify receipt` at that path in the
    native test job after all reports are complete. Transfer the receipt with those reports. Rerun
    the jobs if inputs change.
-8. Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing
+9. Run `specify verify` without filtering for the final verdict. Resolve missing tools, missing
    reports, unexpected outcomes and drift. Never weaken a property, flip expectations or remove
    links just to pass.
-9. After committing, run `specify pr-spec --base origin/main --format markdown` with the actual PR
-   target. Include the output in the PR description. Refresh with `--body current.md` after pushes,
-   preserving other text.
-10. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
+10. After committing, run `specify pr-spec --base origin/main --format markdown` with the actual PR
+    target. Include the output in the PR description. Refresh with `--body current.md` after pushes,
+    preserving other text.
+11. Separate proof outcomes, exhaustive finite checks, bounded or sampled runs, architecture checks,
     native tests, advisory findings and unverified assumptions. Include scope, bounds, skipped or
     cached checks and counterexamples.
-11. Use `specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json`
+12. Use `specify shadow --policy-file examples/shadow/policy.json --input examples/shadow/run.json`
     to replay simulated claim decisions separately from the gate.
 
 Related commands include `specify verify`, `specify gate`, `specify formal check`,
