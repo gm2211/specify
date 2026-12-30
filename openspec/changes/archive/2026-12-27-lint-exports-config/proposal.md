@@ -9,4 +9,5 @@ listing `boundaries-export` and the gate never checked exported boundary files f
   supported linter and a project-relative path.
 - Other values fail with the expected shape.
 
-The Cargo.lock dependency binding changes with the version bump to 0.15.4.
+The Cargo.lock dependency binding changes with the version bump to 0.15.5. Behavior bound by Native
+Rust implementation is otherwise unchanged.

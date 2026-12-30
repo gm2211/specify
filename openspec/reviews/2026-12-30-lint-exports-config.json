@@ -1,0 +1,180 @@
+{
+  "base": "2ae5fc41457e4be2b25bc40c8f8cce2b64bc1ea3",
+  "digest": "4c4ecea905fbfdf3012291eb5fe8f654e2f57dd03370bef78dbe2f2525023461",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, only the usage comment and the specify-ref default move to v0.15.5; the change review step is untouched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the version pin bump does not change how the spec preview is built or posted.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml, only the package version moves to 0.15.5.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "In formal/install-tools.sh, only the comment naming the matching workflow tag changes; the pins and checksums are the same.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/architecture/lint.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted"
+      ],
+      "decision": "changed",
+      "reason": "src/architecture/lint.rs now takes the supported linter list from common.rs and adds a test that formal/specify.json accepts lintExports entries and rejects malformed ones, restoring the documented configuration.",
+      "test": "architecture::lint::tests::lint_exports_config_accepted",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Whether a configuration value is accepted depends on its runtime JSON shape, so the regression test covers it rather than a lint rule."
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, the ratchet reads and writes the policy field, which config() validates exactly as before; only lintExports and the shared path check changed.",
+      "test": "converge::tests::converge_ratchets_policy"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, change review does not read architecture.lintExports or receipt, so its rows and reconciliation are unchanged.",
+      "test": "review::tests::reconcile_changes"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted"
+      ],
+      "decision": "changed",
+      "reason": "config() in src/common.rs rejected every architecture.lintExports value because the key was missing from the allowed set; it now accepts a list of {linter, path} entries with a supported linter and a project-relative path.",
+      "test": "architecture::lint::tests::lint_exports_config_accepted",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Validating configuration values is a runtime check on parsed JSON, which the regression test exercises; no structural lint rule expresses it."
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, required, tool, requireNegativeControl, allowCoverageRegression and waiver are validated with the same rules as before, so architecture coverage is unchanged.",
+      "test": "architecture::contract_coverage"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Gate run records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, the gate records opt-out is read through config() with no change to its handling.",
+      "test": "gate_records_opt_out"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, the policy value is not part of the edited validation, so strictness levels and their findings stay the same.",
+      "test": "strict gate: closes on policy findings"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, the new LINTERS constant lists boundary export targets only; required project linters are configured and checked separately.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, validate_waivers and the architecture waiver check are unchanged; the refactor only shares the receipt path check.",
+      "test": "waiver_approval_by_listed_reviewer"
+    }
+  ]
+}
