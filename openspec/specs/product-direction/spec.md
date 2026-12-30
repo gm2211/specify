@@ -691,3 +691,26 @@ Source (2026-12-27), replying to a report that a project's waivers had grown fro
 
 - **WHEN** an agent's change adds `Formal: none` and no listed reviewer approves it
 - **THEN** the gate is closed
+
+### Requirement: Tests count under strict
+
+Under strict a requirement whose linked `Verify:` test passes SHALL count as covered. Only
+requirements marked as invariants SHALL still need a formal model. Waivers SHALL be for requirements
+with neither a test nor a model.
+
+Source (2026-12-29), asked whether a passing linked test should count at strict, with models only
+for invariants, Giulio answered:
+
+> Tests count
+
+- Verify: test strict_gate_counts_a_passing_test
+
+#### Scenario: Tested requirement
+
+- **WHEN** a requirement that is not marked `Invariant: yes` has a passing `Verify: test`
+- **THEN** the strict gate needs no model or waiver for it
+
+#### Scenario: Invariant
+
+- **WHEN** a requirement is marked `Invariant: yes`
+- **THEN** it needs a `Formal:` link or an approved waiver even with a passing test

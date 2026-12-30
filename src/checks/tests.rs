@@ -159,7 +159,86 @@ fn strict_gate_closes_on_policy_findings() {
     let (v, exit) = run("gate", root, &json!({"policy":"strict"})).unwrap();
     assert_eq!(exit, 1);
     assert_eq!(v["findings"][0]["rule"], "unlinked");
-    assert!(s(&v["failures"][0]).contains("no Formal link and no waiver"));
+    assert!(s(&v["failures"][0]).contains("no Verify test, no Formal link and no waiver"));
+}
+#[test]
+fn strict_gate_counts_a_passing_test() {
+    let dir = project("- Verify: test counter stays bounded");
+    let root = dir.path();
+    fs::write(root.join("tests.tap"), "ok 1 - counter stays bounded\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    let opts = json!({"policy":"strict","test-report":"tests.tap"});
+    let (v, exit) = run("gate", root, &opts).unwrap();
+    assert_eq!(exit, 0, "{v}");
+    assert_eq!(v["findings"], json!([]), "{v}");
+    // The test still has to pass.
+    fs::write(root.join("tests.tap"), "not ok 1 - counter stays bounded\n").unwrap();
+    let (v, exit) = run("gate", root, &opts).unwrap();
+    assert_eq!(exit, 1, "{v}");
+    assert_eq!(v["verify"][0]["status"], "failed", "{v}");
+}
+#[test]
+fn strict_gate_requires_a_model_for_an_invariant() {
+    let dir = project("- Invariant: yes\n- Verify: test counter stays bounded");
+    let root = dir.path();
+    fs::write(root.join("tests.tap"), "ok 1 - counter stays bounded\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    let opts = json!({"policy":"strict","test-report":"tests.tap"});
+    let (v, exit) = run("gate", root, &opts).unwrap();
+    assert_eq!(exit, 1, "{v}");
+    assert_eq!(v["findings"][0]["rule"], "unlinked", "{v}");
+    assert!(
+        s(&v["findings"][0]["message"]).contains("Invariant: yes"),
+        "{v}"
+    );
+}
+#[test]
+fn strict_gate_fails_without_a_test_or_waiver() {
+    let dir = project("The counter SHALL stay bounded.");
+    let root = dir.path();
+    run("lock", root, &json!({})).unwrap();
+    let (v, exit) = run("gate", root, &json!({"policy":"strict"})).unwrap();
+    assert_eq!(exit, 1, "{v}");
+    assert_eq!(v["findings"][0]["rule"], "unlinked", "{v}");
+}
+#[test]
+fn gate_reports_redundant_waivers() {
+    let dir = project("- Formal: none (pure function)\n- Verify: test counter stays bounded");
+    let root = dir.path();
+    fs::write(root.join("tests.tap"), "ok 1 - counter stays bounded\n").unwrap();
+    run("lock", root, &json!({})).unwrap();
+    let opts = json!({"policy":"strict","test-report":"tests.tap"});
+    let (v, exit) = run("gate", root, &opts).unwrap();
+    assert_eq!(exit, 0, "{v}");
+    assert_eq!(
+        v["redundantWaivers"][0]["requirementId"], "sample/Safety",
+        "{v}"
+    );
+    assert!(
+        arr(&v["warnings"])
+            .iter()
+            .any(|w| s(w).contains("waivers are redundant")),
+        "{v}"
+    );
+    // An invariant's waiver is not redundant: it stands in for the model.
+    let dir = project(
+        "- Invariant: yes\n- Formal: none (pure function)\n- Verify: test counter stays bounded",
+    );
+    let scan = spec::parse(dir.path()).unwrap();
+    assert_eq!(redundant_waivers(&scan), Vec::<Value>::new());
+    assert_eq!(policy(&scan), Vec::<Value>::new());
+}
+#[test]
+fn removing_an_invariant_marker_is_a_weakening() {
+    let dir = project("- Invariant: yes\n- Formal: none (pure function)\n- Verify: test x");
+    let base = build_lock(dir.path(), &spec::parse(dir.path()).unwrap()).unwrap();
+    let dir = project("- Formal: none (pure function)\n- Verify: test x");
+    let current = build_lock(dir.path(), &spec::parse(dir.path()).unwrap()).unwrap();
+    let kinds: Vec<_> = diff_locks(&base, &current, &HashSet::new())
+        .into_iter()
+        .map(|w| w["kind"].clone())
+        .collect();
+    assert_eq!(kinds, vec![json!("invariant-removed")]);
 }
 #[test]
 fn report_failure_beats_pass_and_skips() {

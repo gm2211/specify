@@ -3,9 +3,9 @@
 Specify reads `Formal:` and `Verify:` lines under OpenSpec requirements. Projects in any language
 can use models, theorems and test reports. For example, a Python project can run
 `pytest --junitxml=reports/junit.xml`, link a Quint model and name the relevant test with
-`Verify: test`. It needs only Quint and its backend to check that model. Projects using only tests
-may explicitly waive modeling with `Formal: none (reason)` and still require reported test results
-with `Verify:`.
+`Verify: test`. It needs only Quint and its backend to check that model. Under `strict`, a
+requirement with a passing `Verify: test` is covered without a model. Only a requirement marked
+`Invariant: yes` must also have a `Formal:` link.
 
 ## Linking a check
 
@@ -179,7 +179,8 @@ each active OpenSpec change. The policy in `formal/specify.json` controls enforc
 
 | Rule           | Fails when                                                                                   |
 | -------------- | -------------------------------------------------------------------------------------------- |
-| Coverage       | A requirement has neither a `Formal:` link nor a waiver, or has both                         |
+| Coverage       | A requirement has no `Verify: test`, `Formal:` link or waiver, an invariant has no model or  |
+|                | waiver, or a requirement has both a waiver and links                                         |
 | Waivers        | A waiver is new or changed and no listed reviewer approved it                                |
 | Before models  | A Quint property with `expect=holds` has no `expect=fails` link in the same requirement      |
 | Test evidence  | A requirement lacks a selector or approved exemption, or its test is missing, skipped or red |
@@ -189,9 +190,7 @@ each active OpenSpec change. The policy in `formal/specify.json` controls enforc
 Under `strict` each rule fails the gate. Under `warn` (the default without a config file) these
 rules produce warnings. Failed formal checks and malformed links block all policies. Under
 `incremental` only unchanged coverage gaps recorded in the baseline get a warning. Missing or
-failing linked tests still block the full gate. When a change alters the inputs of a recorded gap,
-`warn` reports it as `Changed coverage gap` and `incremental` and `strict` fail with
-`New or changed coverage gap`.
+failing linked tests still block the full gate.
 
 `specify init` preserves existing settings. For first-time setup it selects `strict` in an empty
 project and `incremental` for existing work, an existing `openspec/` directory or an incomplete
@@ -211,12 +210,32 @@ specify gate --jobs 1                      # one check at a time (default: one p
 
 ### Waivers
 
-Not every requirement should be modeled. Say so explicitly, with a reason:
+Since 0.16.0 a passing `Verify: test` covers a requirement under `strict`. It needs no `Formal:`
+link and no waiver:
 
 ```markdown
-- Formal: none (pure input/output)
 - Verify: test rejects duplicate delivery
 ```
+
+Mark a requirement that states a property which must always hold, such as "a job never runs twice",
+as an invariant. An invariant needs a `Formal:` link, or a reviewed waiver while the model is
+missing. A passing test alone does not cover it:
+
+```markdown
+- Invariant: yes
+- Formal: quint formal/jobs.qnt runsOnce main=Jobs
+- Formal: quint formal/jobs.qnt runsOnce main=JobsBefore expect=fails
+- Verify: test runs each job once
+```
+
+The line is `Invariant: yes` (or `no`) on its own list item under the requirement. Removing it is a
+weakening and needs a change proposal, like removing a link.
+
+A waiver, `Formal: none (reason)`, is for an invariant without a model or a requirement without a
+test. A waiver beside a `Verify: test` on a requirement that is not an invariant is redundant: the
+gate warns with the count, its JSON lists them under `redundantWaivers`, and `specify converge`
+lists them as the `redundant-waivers` advisory. Delete those lines and run `specify lock`. Deleting
+a waiver needs no approval.
 
 Since 0.13.6, strict mode requires a passing named test even when modeling is waived. To migrate,
 run `specify status`, link real JUnit or TAP cases, add missing tests, and include the matching
@@ -406,14 +425,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.0
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.15.5 # keep equal to the tag above
+      specify-ref: v0.16.0 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -434,12 +453,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.0
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.15.5
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.16.0
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -467,7 +486,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.15.5
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.0
     with: { test-reports-artifact: test-reports }
 ```
 

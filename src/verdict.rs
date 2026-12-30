@@ -3,7 +3,7 @@
 mod core;
 #[path = "formal/policy.rs"]
 mod policy;
-pub use policy::{allow_coverage_gap, verify_failure_blocks_gate};
+pub use policy::{allow_coverage_gap, coverage_gap, redundant_waiver, verify_failure_blocks_gate};
 
 fn code(status: &str) -> u32 {
     match status {

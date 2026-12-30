@@ -109,10 +109,15 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                     "Formal: none waives modeling only. Add Verify: test <test name>",
                 );
             }
-            if !waived {
+            let invariant = is_invariant(scan, id);
+            if verdict::coverage_gap(invariant, false, verified, waived) {
                 add(
                     "unlinked",
-                    "no Formal link and no waiver; add a link or \"Formal: none (reason)\"",
+                    if invariant {
+                        "is marked Invariant: yes, so it needs a Formal link or a reviewed \"Formal: none (reason)\" waiver"
+                    } else {
+                        "no Verify test, no Formal link and no waiver; add \"Verify: test <test name>\" or a Formal link"
+                    },
                 )
             }
             continue;
@@ -147,6 +152,25 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                 "no-verify",
                 "no Verify line ties its checks to a test; add \"Verify: test <test name>\"",
             )
+        }
+    }
+    out
+}
+fn is_invariant(scan: &Value, id: &Value) -> bool {
+    own(&scan["requirements"], id).any(|r| r["invariant"] == true)
+}
+/// `Formal: none` waivers that a `Verify: test` link already makes unnecessary: the requirement is
+/// not an invariant and has no Formal link. They can be deleted.
+pub fn redundant_waivers(scan: &Value) -> Vec<Value> {
+    let mut out = vec![];
+    for id in arr(&scan["requirementIds"]) {
+        let formal = own(&scan["references"], id).next().is_some();
+        let tested = own(&scan["verifies"], id).next().is_some();
+        let exempt = own(&scan["exemptions"], id).next().is_some();
+        for w in own(&scan["waivers"], id) {
+            if !exempt && verdict::redundant_waiver(is_invariant(scan, id), formal, tested, true) {
+                out.push(json!({"requirementId":id,"reason":w["reason"],"source":w["source"]}))
+            }
         }
     }
     out
@@ -743,6 +767,20 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
             problem!(coverage_code(s(&f["rule"])), s(id), msg)
         }
     }
+    let redundant = redundant_waivers(scan);
+    if !redundant.is_empty() {
+        let shown: Vec<_> = redundant
+            .iter()
+            .take(5)
+            .map(|w| format!("{}:{}", s(&w["source"]["file"]), w["source"]["line"]))
+            .collect();
+        warnings.push(format!(
+            "{} \"Formal: none\" waivers are redundant because a Verify test covers each requirement; delete those lines ({}{}). The JSON report lists them under redundantWaivers.",
+            redundant.len(),
+            shown.join(", "),
+            if redundant.len() > shown.len() { ", ..." } else { "" }
+        ))
+    }
     for v in &verify {
         if v["ok"] == true {
             continue;
@@ -802,10 +840,12 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         && !incremental
         && results.is_empty()
         && arr(&scan["waivers"]).is_empty()
+        && arr(&scan["verifies"]).is_empty()
         && pending.is_empty()
     {
         codes.push(("coverage:none", String::new()));
-        failures.push("No Formal lines or waivers found under any OpenSpec requirement".into())
+        failures
+            .push("No Verify, Formal or waiver lines found under any OpenSpec requirement".into())
     }
     let ok = results.iter().filter(|r| r["ok"] == true).count();
     codes.sort();
@@ -821,7 +861,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         })
         .collect();
     Ok(
-        json!({"failureCodes":failure_codes,"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"waiverApprovals":approvals,"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
+        json!({"failureCodes":failure_codes,"valid":failures.is_empty(),"scope":if results.is_empty()&&!verify.is_empty(){"test-reports-only"}else{scope(&results)},"root":root,"architecture":architecture,"linters":linters,"policy":mode,"results":results,"skippedChecks":pending.len()-selected.len(),"cachedChecks":results.iter().filter(|r|r["cached"]==true).count(),"waivers":scan["waivers"],"waiverApprovals":approvals,"redundantWaivers":redundant,"unverified":exemptions,"findings":findings,"verify":verify,"evidence":evidence,"lock":{"status":status,"weakenings":weakenings},"matrix":matrix,"failures":failures,"warnings":warnings,"totals":{"requirements":count,"unverified":exemptions.len(),"checks":results.len(),"ok":ok,"notOk":results.len()-ok}}),
     )
 }
 #[cfg(test)]

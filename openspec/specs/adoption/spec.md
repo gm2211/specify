@@ -188,6 +188,13 @@ SHALL be advisory and SHALL NOT block convergence.
 - **WHEN** a language has an AST rule mechanism or the repository has inferred properties
 - **THEN** `project-rules:<language>` and `invariants` items are listed as advisory
 
+#### Scenario: Redundant waivers
+
+- **WHEN** a requirement that is not marked `Invariant: yes` has both `Formal: none (reason)` and a
+  `Verify: test`
+- **THEN** a `redundant-waivers` advisory lists the waiver line so it can be deleted
+- **AND** converge lists no modeling gap for tested requirements that are not invariants
+
 - Formal: none (finite report composition, tested on fixtures)
 - Implementation: src/actions/converge.rs
 - Test-source: src/actions/converge.rs

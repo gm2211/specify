@@ -197,6 +197,9 @@ pub fn build_lock(root: &Path, scan: &Value) -> Result<Value, String> {
         bounds.sort();
         links.sort_by_key(|l| s(&l["link"]).to_lowercase());
         review[s(id)] = json!({"intent":short(&json!(intent).to_string()),"tests":tests,"bindings":bindings,"bounds":bounds,"models":models});
+        if own(&scan["requirements"], id).any(|r| r["invariant"] == true) {
+            review[s(id)]["invariant"] = json!(true);
+        }
         if !links.is_empty() {
             req[s(id)] = json!({"links":links})
         } else if let Some(w) = own(&scan["waivers"], id).next() {
@@ -285,6 +288,12 @@ pub fn diff_locks(base: &Value, current: &Value, covered: &HashSet<String>) -> V
                 }
                 if a["intent"] != b["intent"] {
                     add("intent-changed", "requirement text or scenario changed")
+                }
+                if b["invariant"] == true && a["invariant"] != true {
+                    add(
+                        "invariant-removed",
+                        "the Invariant: yes marker was removed, so a test alone now covers it",
+                    )
                 }
                 for k in ["tests", "bindings", "bounds", "models"] {
                     if (k == "models" && def) || a[k] == b[k] {

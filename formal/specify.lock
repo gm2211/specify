@@ -24,7 +24,7 @@
         {
           "link": "verus src/formal/policy.rs",
           "expect": "holds",
-          "definition": "file:d0d817958171a1c5"
+          "definition": "file:09f5b8d73f86b4c3"
         }
       ]
     },
@@ -259,7 +259,13 @@
       "waived": "input/output behavior, covered by unit tests"
     },
     "gate/Coverage policy": {
-      "waived": "input/output behavior, covered by unit tests"
+      "links": [
+        {
+          "link": "verus src/formal/policy.rs",
+          "expect": "holds",
+          "definition": "file:09f5b8d73f86b4c3"
+        }
+      ]
     },
     "gate/Drift lock": {
       "waived": "input/output behavior, covered by unit tests"
@@ -298,7 +304,16 @@
         {
           "link": "verus src/formal/policy.rs",
           "expect": "holds",
-          "definition": "file:d0d817958171a1c5"
+          "definition": "file:09f5b8d73f86b4c3"
+        }
+      ]
+    },
+    "gate/Redundant waivers": {
+      "links": [
+        {
+          "link": "verus src/formal/policy.rs",
+          "expect": "holds",
+          "definition": "file:09f5b8d73f86b4c3"
         }
       ]
     },
@@ -557,7 +572,7 @@
       "models": []
     },
     "adoption/Convergence checklist": {
-      "intent": "476940574a260efd",
+      "intent": "f89ccf96abf0c72e",
       "tests": [
         "converge::tests::converge_is_idempotent",
         "converge::tests::converge_reports_adoption",
@@ -1267,7 +1282,7 @@
       ],
       "bindings": [
         "Caller src/main.rs",
-        "Dependency src/verdict.rs 9802af75ec03db1d00a92dfc1b3e2a15660190d6d3943a6adccbcf72ac218cca",
+        "Dependency src/verdict.rs 9b7cdaa8cdc8b5f57adb805d383715c981c9d847a29d30b4e14168320b89b037",
         "Implementation src/checks.rs",
         "Implementation src/formal/verdict.rs",
         "Implementation src/verdict.rs",
@@ -1531,10 +1546,13 @@
       "models": []
     },
     "gate/Coverage policy": {
-      "intent": "b3ac76e81996d2fd",
+      "intent": "674b6066db5f974d",
       "tests": [
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
         "waiver_evidence"
       ],
       "bindings": [
@@ -1658,7 +1676,7 @@
       "models": []
     },
     "gate/Policy strictness": {
-      "intent": "f28cabef35045f49",
+      "intent": "4f2aee6de7060ebc",
       "tests": [
         "Policy strictness puts invalid Verify links",
         "report: reports/junit.xml",
@@ -1671,6 +1689,20 @@
         "Implementation src/checks.rs",
         "Implementation src/common.rs",
         "Implementation src/formal/policy.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "gate/Redundant waivers": {
+      "intent": "3bcc2697e33607d7",
+      "tests": [
+        "gate_reports_redundant_waivers",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1820,11 +1852,12 @@
       ]
     },
     "gate/Weakening needs a change proposal": {
-      "intent": "4ae18453977897e6",
+      "intent": "0f2472f89a0b1604",
       "tests": [
         "gate_ignores_target_spec_changes_the_branch_did_not_make",
         "gate_requires_delta_for_retargeted_test_selector",
         "gate_requires_delta_for_weakening",
+        "removing_an_invariant_marker_is_a_weakening",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
@@ -2342,7 +2375,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 7906b7977719efd94b6869632ebf46054b96e829b26d35d9d02b5d8877b16100",
+        "Dependency Cargo.lock 1d452c4825728bb7532fe84c032f09f0f843abffa14e0e5e04dff88df92c666f",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
@@ -2507,6 +2540,19 @@
         "actions::tests::architecture_migration",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "product-direction/Tests count under strict": {
+      "intent": "088c904add9e24ab",
+      "tests": [
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap",
+        "strict_gate_counts_a_passing_test"
       ],
       "bindings": [
         "receipt: reports/receipt.json"
