@@ -12,7 +12,6 @@ Identify production behavior which remains untested even when a linked helper ve
 mutation needs a matching baseline and the exact predicted violation. Missing, duplicated, stale,
 inconclusive or surviving cases MUST fail. The command SHALL read files only.
 
-- Formal: none (evidence validation and process boundary)
 - Implementation: src/actions/evidence.rs
 - Test-source: src/actions/tests.rs
 - Verify: test mutation/Caller mutation evidence

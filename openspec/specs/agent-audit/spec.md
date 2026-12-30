@@ -12,7 +12,6 @@ Help reviewers compare prose with formal claims and reproduce findings in the im
 mappings for Dafny lemmas and Meta code-proof Breeze or Flight workflows. It MUST NOT send code to a
 provider or treat agent findings as passing gate evidence.
 
-- Formal: none (advisory agent workflow)
 - Verify: test agent-audit/Advisory handoff
 - Implementation: src/main.rs
 - Implementation: src/workflow/finding.rs

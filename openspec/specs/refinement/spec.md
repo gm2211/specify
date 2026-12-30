@@ -13,7 +13,6 @@ requirement. Empty selections, unknown requirements, duplicates, missing cases, 
 contradictory outcomes SHALL fail. Reports SHALL distinguish observed agreement from a proof over
 all possible inputs.
 
-- Formal: none (finite comparison of reports)
 - Implementation: src/actions/evidence.rs
 - Test-source: src/actions/tests.rs
 - Verify: test refinement/Finite case coverage
@@ -33,7 +32,6 @@ all possible inputs.
 Refinement evidence SHALL carry the SHA-256 of the reviewed contract and each declared source and
 build artifact. Missing, stale or out-of-project inputs SHALL fail.
 
-- Formal: none (filesystem and report checks)
 - Implementation: src/actions/evidence.rs
 - Test-source: src/actions/tests.rs
 - Verify: test refinement/Evidence identity

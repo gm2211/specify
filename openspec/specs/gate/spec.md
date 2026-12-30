@@ -80,7 +80,6 @@ gate.
 For every Quint property a requirement expects to hold, the gate SHALL report a finding unless the
 same requirement links the same property with `expect=fails`.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_requires_before_model
 
 #### Scenario: Property that cannot be shown to fail
@@ -129,7 +128,6 @@ A `Verify: test <name>` line SHALL pass only when the project's test reports (JU
 match passed and none failed. Every requirement with a formal link SHALL have a `Verify:` line.
 Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of the verdict.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test report_failure_beats_pass_and_skips
 
 #### Scenario: Linked test is missing
@@ -150,7 +148,6 @@ A report that shows its run did not finish SHALL fail every `Verify:` link as `i
 whatever other reports hold. `ok` and `not ok` SHALL count only as whole words, and JUnit attributes
 SHALL be read in single or double quotes.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test report_completeness_and_token_boundaries
 - Verify: test strict_gate_rejects_incomplete_and_single_quoted_reports
 - Implementation: src/checks/evidence.rs
@@ -180,7 +177,6 @@ SHALL be read in single or double quotes.
 whole Lean files (the approved file for comparisons), linked Rust and TypeScript files, mutation
 recipes and the AEL configuration. The gate SHALL report missing or stale locks.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Implementation: src/checks/lock.rs
 
 #### Scenario: Edit after a blank line
@@ -201,7 +197,6 @@ The lock SHALL hash each linked Quint file and every file it imports with `from`
 through other imports, and record its exploration bounds. A change to any of them against the base
 lock SHALL be a weakening unless an OpenSpec delta names the requirement.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Implementation: src/checks/lock.rs
 - Implementation: src/checks.rs
 
@@ -263,7 +258,6 @@ forked from the base SHALL NOT count.
 - **THEN** the gate reports no weakening for it
 - **AND** a requirement this branch changes itself still needs a proposal
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_requires_delta_for_weakening
 - Verify: test gate_ignores_target_spec_changes_the_branch_did_not_make
 
@@ -274,7 +268,6 @@ For Quint and Lean without a challenge, the gate SHALL reuse a passing check's s
 `--version` output are unchanged. Failing checks SHALL always re-run, an unreadable tool version
 SHALL disable caching, and `--no-cache` SHALL bypass it.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Implementation: src/checks/runner.rs
 
 #### Scenario: Unchanged model
@@ -289,8 +282,6 @@ SHALL disable caching, and `--no-cache` SHALL bypass it.
 The gate SHALL run up to `--jobs` checks at the same time, by default one per available core and at
 most eight, and report them in link order. `--jobs 1` SHALL run them one at a time. Concurrent
 checks SHALL reach the same verdicts as serial ones.
-
-- Formal: none (input/output behavior, covered by unit tests)
 
 #### Scenario: Mixed results
 
@@ -326,7 +317,6 @@ The gate SHALL run the `Formal:` links in the delta specs of every active OpenSp
 directory under `openspec/changes` except `archive`) and apply the policy to each change's overlay,
 without a `--change` option.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_checks_active_change
 - Implementation: src/checks.rs
 - Caller: src/main.rs
@@ -342,8 +332,6 @@ Verus, LemmaScript, Lean Comparator and AEL SHALL always run uncached, including
 runs, because dependencies can span the project. With `--changed`, the gate SHALL otherwise run only
 the links whose spec file or model file differs from the base ref or is uncommitted, and SHALL still
 apply the policy and the lock to every requirement. Outside a git work tree it SHALL run every link.
-
-- Formal: none (input/output behavior, covered by unit tests)
 
 #### Scenario: Nothing changed
 
@@ -361,7 +349,6 @@ for `pre-push` on failure. For `stop`, it SHALL exit 0 without checking when the
 standard input has `stop_hook_active` set, so an agent is sent back at most once per attempt to
 finish.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_hook_exit_contract
 
 #### Scenario: Agent finishes on a red gate
@@ -376,7 +363,6 @@ finish.
 When a property expected to hold fails, the text report SHALL include the counterexample states the
 tool printed, and the JSON result SHALL carry them as `trace`.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_reports_counterexample
 
 #### Scenario: Violated invariant
@@ -390,7 +376,6 @@ tool printed, and the JSON result SHALL carry them as `trace`.
 hold into `formal/traces/<module>/`, sampled with a fixed seed and without timestamps, so
 conformance tests can replay them against the implementation and the files can be committed.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_exports_deterministic_traces
 - Implementation: src/checks/report.rs
 
@@ -406,7 +391,6 @@ and its `Verify:` tests, followed by every reason the gate is closed, and SHALL 
 cover only the linked evidence. TypeScript, Rust, mutation and architecture checks SHALL be
 identified separately from model checks.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test gate_reports_counterexample
 
 #### Scenario: Reading the verdict
@@ -422,7 +406,6 @@ identified separately from model checks.
 Specify's CI SHALL replay seeded Quint verdict traces against the executable Rust verdict via Quint
 Connect and check that discarding a result breaks conformance.
 
-- Formal: none (trace sampling checks the Rust implementation)
 - Verify: test gate/Rust trace replay
 - Implementation: verification/quint-connect/verdict.rs
 
@@ -436,7 +419,6 @@ Connect and check that discarding a result breaks conformance.
 Specify SHALL replay frozen claims separately from the gate, report simulated trust and grant no
 proof credit.
 
-- Formal: none (fixture replay exercises CLI and packaged decision paths without a live verifier)
 - Verify: test shadow pilot replays frozen observations
 - Test-source: scripts/shadow.test.mjs
 - Implementation: src/checks/shadow.rs
@@ -470,8 +452,6 @@ When `linters.required` is set in `formal/specify.json`, the gate SHALL treat ev
 language without an enforced linter as a policy problem. A language MAY be waived only with a
 language, reason and reviewer that the base revision already carries.
 
-- Formal: none (read-only inventory of configuration and CI text, covered by a gate test)
-
 #### Scenario: Missing linter
 
 - **WHEN** linters are required and a Python source has no linter that CI or a hook runs
@@ -498,7 +478,6 @@ language, reason and reviewer that the base revision already carries.
 Every `specify gate` run in a Git repository SHALL keep a record in Git. Records MUST NOT hold file
 contents or the raw host name, and recording MUST NOT change the verdict.
 
-- Formal: none (input/output behavior, covered by tests)
 - Verify: test gate_run_records_are_written
 - Verify: test gate_records_opt_out
 - Verify: test gate_recording_never_fails_the_gate
@@ -532,7 +511,6 @@ With `--push-records` or `gate.pushRecords`, the gate SHALL merge the records on
 local ones and push `refs/notes/specify-gate`, so that machines pushing at the same time lose no
 record.
 
-- Formal: none (input/output behavior, covered by tests)
 - Verify: test gate_records_merge_across_machines
 - Implementation: src/checks/records.rs
 
@@ -547,7 +525,6 @@ record.
 p95 wall time, overall, by week and by host hash, counting each record once. `--since` SHALL limit
 the dates and `--json` SHALL print the numbers as JSON.
 
-- Formal: none (input/output behavior, covered by tests)
 - Verify: test gate_stats_aggregate
 - Verify: test gate_records_merge_across_machines
 - Implementation: src/checks/records.rs
@@ -586,6 +563,7 @@ review of a commit that carries the same waiver.
 - **THEN** the gate's Markdown list shows every waiver with its reason, whether it is new or changed
   and its approval, and `converge` reports unapproved ones as advisory
 
+- Invariant: yes
 - Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=Waivers
 - Formal: quint formal/Waivers.qnt onlyApprovedWaivers main=WaiversBefore expect=fails
 - Verify: test waivers_replay
@@ -615,6 +593,7 @@ into the notes by a later run or `gate-stats`, without losing or doubling it.
 - **THEN** the waiting records of every worktree are appended to the notes and removed from where
   they waited, and an interrupted collection repeats without doubling a record
 
+- Invariant: yes
 - Formal: quint formal/GateRecords.qnt noneLostOrDoubled main=GateRecords
 - Formal: quint formal/GateRecords.qnt noneLostOrDoubled main=GateRecordsBefore expect=fails
 - Verify: test gate_records_wait_while_the_common_directory_is_read_only

@@ -11,7 +11,6 @@ Maintain a project-wide inventory while improving one requirement at a time.
 Discovery SHALL report project and subsystem evidence, languages, gaps, partial scans and ranked
 leads before setup. It SHALL identify inferred properties by source and leave user intent open.
 
-- Formal: none (filesystem and history heuristics)
 - Implementation: src/workflow/inventory.rs
 - Verify: test discovery ranks inferred properties and distinguishes evidence across subsystems
 
@@ -62,7 +61,6 @@ a warning. Resolved debt SHALL NOT fail the gate: it SHALL warn to retire it wit
 - **THEN** it reports the gap as a warning
 - **AND** a coverage gap the baseline does not record still fails
 
-- Formal: none (Git and filesystem comparisons)
 - Implementation: src/workflow/debt.rs
 - Test-source: src/workflow/tests.rs
 - Verify: test adoption/Source budget
@@ -74,7 +72,6 @@ a warning. Resolved debt SHALL NOT fail the gate: it SHALL warn to retire it wit
 Initialization SHALL use strict policy for an empty project, incremental policy for existing work
 and preserve a configured policy. New installations SHALL track a baseline and seed missing locks.
 
-- Formal: none (setup and migration)
 - Implementation: src/main.rs
 - Decision: openspec/specs/product-direction/spec.md
 - Verify: test adoption/Greenfield
@@ -90,7 +87,6 @@ Status, impact and drift SHALL trace requirements to implementation, callers, de
 sources and checks. Report changed and lost links, missing inputs, test outcomes and evidence
 limitations separately. Verification SHALL run the gate.
 
-- Formal: none (Git diff and report integration)
 - Implementation: src/workflow/reports.rs
 - Caller: src/main.rs
 - Test-source: src/workflow/tests.rs
@@ -107,7 +103,6 @@ limitations separately. Verification SHALL run the gate.
 Each CLI command and formal backend SHALL describe use, prerequisites, examples, evidence,
 limitations and failure recovery. CI SHALL check examples, portable instructions and generated docs.
 
-- Formal: none (CLI documentation tests)
 - Implementation: src/commands.json
 - Implementation: src/guide.rs
 - Implementation: scripts/commands.mjs
@@ -125,7 +120,6 @@ Doctor SHALL detect stale managed installations. Compatible upgrades SHALL suppo
 user files and reject unknown schemas or unsafe paths. Optional CI SHALL support reviewable upgrade
 PRs.
 
-- Formal: none (installation and release integration)
 - Verify: test init/Installation drift
 - Verify: test init/Upgrade safety
 - Verify: test init/Release integrity
@@ -157,7 +151,6 @@ installation it SHALL write nothing and report adoption.
 - **WHEN** a repository has no `formal/specify.json`
 - **THEN** converge writes nothing and lists `adopt` with linter, surface and legacy items
 
-- Formal: none (composes upgrade with read-only inventory; idempotence is tested on fixtures)
 - Implementation: src/actions/converge.rs
 - Implementation: src/main.rs
 - Implementation: src/commands.json
@@ -195,7 +188,6 @@ SHALL be advisory and SHALL NOT block convergence.
 - **THEN** a `redundant-waivers` advisory lists the waiver line so it can be deleted
 - **AND** converge lists no modeling gap for tested requirements that are not invariants
 
-- Formal: none (finite report composition, tested on fixtures)
 - Implementation: src/actions/converge.rs
 - Test-source: src/actions/converge.rs
 - Verify: test converge::tests::converge_reports_adoption
@@ -224,7 +216,6 @@ Converge SHALL never loosen a policy at or below its floor and SHALL report the 
 - **WHEN** a project with a strict floor fails the gate
 - **THEN** the policy stays strict and a required `gate` item names the failures
 
-- Formal: none (policy transitions are tested on a fixture repository)
 - Implementation: src/actions/converge.rs
 - Implementation: src/common.rs
 - Test-source: src/actions/converge.rs
@@ -244,7 +235,6 @@ mismatch from an unlinked hypothesis.
 - **THEN** the evaluation expects an upgrade preview and checks that the assessment left files
   unchanged
 
-- Formal: none (fixture and agent evaluation)
 - Implementation: scripts/eval-adoption.sh
 - Test-source: src/tests.rs
 - Verify: test guide topics work without a project and reject misspellings
@@ -261,7 +251,6 @@ mismatch from an unlinked hypothesis.
 `specify feedback` SHALL explain how to give public feedback. With a nonblank `--title` and
 `--body`, it SHALL use GitHub CLI to file an issue in gm2211/specify and return its URL.
 
-- Formal: none (GitHub CLI integration test)
 - Implementation: src/main.rs
 - Implementation: src/feedback.rs
 - Implementation: src/commands.json
@@ -288,8 +277,6 @@ mismatch from an unlinked hypothesis.
 Assessment SHALL rank gaps and telemetry leads, separate intended, inferred, observed and verified
 behavior, and identify unlinked operations and unsampled requirements. Setup and upgrade SHALL
 direct agents to investigate one behavior and report what improved.
-
-- Formal: none (read-only inventory and finite report composition)
 
 #### Scenario: Unspecified operation
 
@@ -323,8 +310,6 @@ Discovery and assessment SHALL report, for each production language, whether a l
 configured but never run by CI or a hook, or enforced. They SHALL name a setup step for every
 language that is not enforced and rank those gaps first. Specify MUST NOT run linters or read their
 output.
-
-- Formal: none (read-only inventory of configuration and CI text)
 
 #### Scenario: No linter
 
@@ -361,8 +346,6 @@ Discovery SHALL name, for each production language, how to encode a project prop
 lint rule, and assessment SHALL list those mechanisms on a Project rules line. The agent
 instructions, the skill and the `implement` guide SHALL tell agents when and how to write such
 rules. Specify MUST NOT run these rules or read their results.
-
-- Formal: none (static guidance and read-only inventory)
 
 #### Scenario: Rust project
 

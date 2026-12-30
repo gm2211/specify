@@ -12,7 +12,6 @@ Specify SHALL offer a portable guide, inventory and advisory investigation witho
 executing application tests. Discovery SHALL label heuristic observations unconfirmed and expose
 truncation.
 
-- Formal: none (filesystem inventory and advisory output)
 - Verify: test agent-workflow/Inspect a project before adoption
 - Verify: test discovery inventories
 - Implementation: src/workflow/inventory.rs
@@ -36,7 +35,6 @@ Status SHALL distinguish declared links from reported test outcomes.
 - **WHEN** the named test fails before a fix and passes afterwards
 - **THEN** separate reports yield separate outcomes for the active proposal
 
-- Formal: none (OpenSpec rendering and report integration)
 - Verify: test agent-workflow/Capture a candidate and inspect native regression evidence
 - Verify: test agent-workflow/Capture a candidate with a falsifiable formal model
 - Implementation: src/workflow/finding.rs
@@ -48,7 +46,6 @@ Status SHALL distinguish declared links from reported test outcomes.
 Capture SHALL refuse invalid paths, duplicate requirements and existing change directories. Writing
 SHALL require OpenSpec specs to be initialized first.
 
-- Formal: none (filesystem validation)
 - Verify: test agent-workflow/Reject capture path escapes and collisions
 
 #### Scenario: Existing rule
@@ -62,7 +59,6 @@ Specify SHALL compare main requirements and their declared evidence to Git, dist
 signals from structural mismatches, expose unmapped files, and prioritize failed reports before
 untested hypotheses.
 
-- Formal: none (Git and test report integration)
 - Verify: test agent-workflow/Investigate Git drift for changed requirements
 - Implementation: src/workflow/reports.rs
 - Test-source: src/workflow/tests.rs
@@ -83,7 +79,6 @@ untested hypotheses.
 setup. It SHALL preserve source locations and separate declarations, reported tests and leads
 without running tests, verifiers or a renderer.
 
-- Formal: none (advisory output and filesystem behavior)
 - Verify: test agent-workflow/Brief an agent for a walkthrough
 - Implementation: src/main.rs
 - Implementation: src/workflow/reports.rs

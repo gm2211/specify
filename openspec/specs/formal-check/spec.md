@@ -14,7 +14,6 @@ The checker SHALL read `Formal:` lines written under `### Requirement:` headings
 `openspec/specs/**/spec.md`, identify each by `<capability>/<requirement name>`, and resolve model
 paths relative to the project root.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test tests::parser_fences_bindings_and_invalid_links
 - Verify: test formal-check/OpenSpec change overlay
 - Implementation: src/spec.rs
@@ -46,6 +45,7 @@ With `--change <name>`, the checker SHALL also read `openspec/changes/<name>/spe
 requirements the change adds or modifies replace the main spec's links for the same requirement, and
 requirements under `## REMOVED Requirements` are dropped from the report.
 
+- Invariant: yes
 - Formal: quint formal/Overlay.qnt overlaySound main=Overlay
 - Formal: quint formal/Overlay.qnt overlaySound main=OverlayBefore expect=fails
 - Verify: test formal-check/OpenSpec change overlay
@@ -65,6 +65,7 @@ requirements under `## REMOVED Requirements` are dropped from the report.
 Checks SHALL pass exactly on matching outcomes. Only Quint before models and Verus mutants can
 expect failure.
 
+- Invariant: yes
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=VerdictBefore expect=fails
 - Formal: quint formal/Verdict.qnt errorNeverPasses main=Verdict backend=apalache max-steps=3
@@ -113,7 +114,6 @@ expect failure.
 Quint links SHALL check either an invariant (default, `--invariant`) or a temporal property
 (`temporal`, `--temporal`). Temporal properties SHALL require `mode=verify`.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test TLC temporal checks
 - Verify: test tests::parser_fences_bindings_and_invalid_links
 
@@ -129,8 +129,6 @@ Verification SHALL use TLC by default, which explores every reachable state, or 
 runner and require `max-steps`, `samples` and `seed`. Options that do not apply to the chosen
 backend or mode SHALL be rejected. The report labels evidence as exhaustive, bounded, simulation, or
 proof.
-
-- Formal: none (input/output behavior, covered by unit tests)
 
 #### Scenario: Concurrent projects
 
@@ -154,7 +152,6 @@ proof.
 Lean links SHALL compile the named file and inspect the public theorem and its transitive axioms;
 `sorry` and custom axioms fail, while `propext`, `Classical.choice` and `Quot.sound` are allowed.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms
 - Implementation: src/checks/adapters.rs
 
@@ -169,6 +166,7 @@ The command SHALL print a requirement-to-result table for text output and a JSON
 list requirements without `Formal:` lines, and exit 0 only when at least one check ran and every
 check matched its expectation.
 
+- Invariant: yes
 - Formal: quint formal/Verdict.qnt noVacuousPass main=Verdict
 - Formal: quint formal/Verdict.qnt noVacuousPass main=VerdictBefore expect=fails
 - Verify: test formal-check/Report and exit status
@@ -217,7 +215,6 @@ The checker SHALL invoke caller-provided `quint`, `lean`, `lake`, `verus`, `lsc`
 executables without downloading them. Only Lean Comparator requests sandboxing by default. Lean
 project dependencies stay caller-managed.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test missing_quint_is_unavailable
 - Verify: test formal-check/Verus process exit
 - Implementation: src/checks/runner.rs
@@ -234,7 +231,6 @@ Verus, LemmaScript or AEL runs. A gate with only test links selected SHALL use `
 A passing check MUST NOT be presented as proof that the model matches the requirement prose or that
 the application satisfies the model.
 
-- Formal: none (input/output behavior, covered by unit tests)
 - Verify: test evidence_scope_matches_the_selected_links
 
 #### Scenario: All checks pass
@@ -248,7 +244,6 @@ the application satisfies the model.
 out-of-line modules, file includes and explicit trust exclusions. Require at least one verified item
 and zero errors. The result covers checked contracts only.
 
-- Formal: none (tool integration covered by runner tests and the verdict proof)
 - Implementation: src/checks/adapters/proofs.rs
 
 #### Scenario: Unlocked Rust dependencies
@@ -297,7 +292,6 @@ A Lean `challenge=` link SHALL compare the target and any named `witness=` theor
 independent standalone challenge using Lake Comparator. A mismatch, missing theorem or unsupported
 axiom MUST fail the check.
 
-- Formal: none (runner behavior covered by regression tests)
 - Verify: test formal-check/Approved theorem comparison
 - Implementation: src/actions/comparator.rs
 
@@ -324,7 +318,6 @@ temporary copy. Only a verification failure on the mutant satisfies the link.
 LemmaScript links SHALL check standalone TypeScript function contracts with Dafny. Reject class
 declarations, selective verification, missing proof obligations and verification errors.
 
-- Formal: none (adapter behavior covered by tests)
 - Verify: test checks::tests::lemmascript_rejects_classes_and_bypass_directives
 - Verify: test lemmascript_requires_dafny
 - Implementation: src/checks/adapters/proofs.rs
@@ -364,7 +357,6 @@ SHALL report project gaps.
 - **THEN** ownership comes from as few AEL contract runs as the argument and output limits allow
 - **AND** a single run covers them, not one run per 128 files
 
-- Formal: none (project discovery and external tool execution require integration checks)
 - Verify: test architecture::contract_batches_bound_argv_not_file_count
 - Verify: test checks::tests::architecture_without_links
 - Verify: test checks::tests::architecture_control_must_fail_at_injected_import
@@ -405,7 +397,6 @@ inside a crate. Specify does not run the linter.
 - **WHEN** `.ael` lets the API reach the database only through the store
 - **THEN** the exported rules reject an API import of the database and allow the store's
 
-- Formal: none (rendering of an external tool's report, covered by native tests)
 - Implementation: src/architecture/lint.rs
 - Implementation: src/checks.rs
 - Implementation: src/common.rs

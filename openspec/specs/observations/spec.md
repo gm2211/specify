@@ -12,7 +12,6 @@ executions.
 `specify discover` SHALL group observations by requirement and operation, report repeatable
 conditional values and equalities with sample counts, and keep candidates advisory.
 
-- Formal: none (inference over finite observations)
 - Implementation: src/actions/observations.rs
 - Test-source: src/actions/tests.rs
 - Verify: test observations/Candidate discovery
@@ -29,7 +28,6 @@ selected event must match a rule and every selected rule must have a witness. Mi
 forbidden outcomes and broken trace continuity SHALL fail the check. The result covers only the
 observed sample.
 
-- Formal: none (finite evidence check)
 - Implementation: src/actions/observations.rs
 - Test-source: src/actions/tests.rs
 - Verify: test observations/Observed conformance
@@ -53,7 +51,6 @@ Discovery SHALL accept events without requirement IDs as unlinked observations. 
 require IDs. Both SHALL summarize groups, sample sizes, supplied sources, timestamp coverage,
 observation bounds and blind spots without inferring deployment freshness.
 
-- Formal: none (finite sample aggregation)
 - Implementation: src/actions/observations.rs
 - Implementation: src/actions.rs
 - Test-source: src/actions/tests.rs
