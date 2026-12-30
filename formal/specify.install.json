@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "cliVersion": "0.15.4",
+  "cliVersion": "0.15.5",
   "agents": "AGENTS.md",
   "tools": ["claude", "codex"],
   "ci": false,
   "skillSha256": "94345a026d026f614bca440c4d7c5d70c2e85d99adb076204585007a85920654",
-  "launcherSha256": "e59decdf25d9f90fd80a9cb54de7951cb817ff5e09e17e326f6e89a2e8e03553",
-  "workflowSha256": "4e6f7a6497cbdea938b36a06b2053b784350548120d24ddd3bd77dd625b84274",
-  "installToolsSha256": "3b1742087d26eeea14d6dc0a54f1ab9b03ccd4be323df2c60a92432a8c30cc19"
+  "launcherSha256": "8a6be29a3edb204acea77b5d18e6de858630699323779384a03178d5ed7c79bd",
+  "workflowSha256": "84e6b65156c94ee1cdab345d50521db76ce150814c636e1881485eb6aeeaddea",
+  "installToolsSha256": "a98d58910fda742c232abb4e6a5bb544fd2675e064d4679c36672e41cc4bb45d"
 }

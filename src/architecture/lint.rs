@@ -3,13 +3,12 @@
 //! truth: the exported rules are derived from `ael map --json` and checked for drift.
 use crate::{
     checks,
-    common::{arr, err, s},
+    common::{LINTERS, arr, err, s},
 };
 use regex::Regex;
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 
-pub(crate) const LINTERS: &[&str] = &["eslint", "depguard", "import-linter"];
 const BEGIN: &str = "specify:begin:boundaries";
 const END: &str = "specify:end:boundaries";
 
@@ -509,6 +508,34 @@ mod tests {
         assert!(glob("src/**").is_match("src/a/b.ts"));
         assert!(glob("src/**/x.ts").is_match("src/x.ts"));
         assert!(!glob("src/*.ts").is_match("src/a/b.ts"));
+    }
+
+    #[test]
+    fn lint_exports_config_accepted() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("formal")).unwrap();
+        let load = |exports: Value| {
+            let cfg = json!({"architecture":{"required":true,"lintExports":exports}});
+            fs::write(root.join("formal/specify.json"), cfg.to_string()).unwrap();
+            crate::common::config(root)
+        };
+        assert!(load(json!([])).is_ok());
+        let entry = json!([{"linter":"eslint","path":".ael/boundaries.eslint.json"}]);
+        assert_eq!(
+            load(entry.clone()).unwrap()["architecture"]["lintExports"],
+            entry
+        );
+        assert!(load(json!([{"linter":"depguard","path":".golangci.yml"}])).is_ok());
+        for bad in [
+            json!({}),
+            json!([{"linter":"clippy","path":"x"}]),
+            json!([{"linter":"eslint"}]),
+            json!([{"linter":"eslint","path":"../x.json"}]),
+            json!([{"linter":"eslint","path":"x.json","extra":1}]),
+        ] {
+            assert!(load(bad).unwrap_err().contains("lintExports"));
+        }
     }
 
     #[cfg(unix)]
