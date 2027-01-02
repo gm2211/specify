@@ -42,12 +42,12 @@ reads two local files. It never runs commands from either file.
 A run may carry `provenance` and each observation a `binding`. Every claim then reports
 `admission.eligible` and `admission.blockers`. Blockers are `provenance`, `output` (tool output not
 isolated from project writes), `protected` (observations not from a protected per-property store),
-`assumptions` (not all discharged), `corpus` (locked-control, mutation and repair corpus incomplete),
-`binding` (observation digests for tree, dependency closure, toolchain and caller inventory differ
-from the run's) and `decision` (claim not satisfied). The top-level `admission.creditEnabled` is
-always false: no proof path is enabled until the corpus passes. Rust with Kani and Verus is the
-first pilot. CrossHair (search only) and Nagini (needs checked translation) stay unsupported and
-advisory, and the policy is rejected.
+`assumptions` (not all discharged), `corpus` (locked-control, mutation and repair corpus
+incomplete), `binding` (observation digests for tree, dependency closure, toolchain and caller
+inventory differ from the run's) and `decision` (claim not satisfied). The top-level
+`admission.creditEnabled` is always false: no proof path is enabled until the corpus passes. Rust
+with Kani and Verus is the first pilot. CrossHair (search only) and Nagini (needs checked
+translation) stay unsupported and advisory, and the policy is rejected.
 
 ## Evidence limits
 
