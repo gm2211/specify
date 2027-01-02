@@ -25,4 +25,9 @@ export PATH="$PWD/.specify/tools/bin:$PATH"
 rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
 export RUSTUP_TOOLCHAIN=1.99.1
 
+# Lake checks the one `challenge=` proof inside bubblewrap, which only Linux has. This script already
+# runs the checkout's own build scripts and tests, so on a Mac the proof runs without that sandbox, and
+# the gate's report says so. CI on Linux keeps the sandbox.
+[ "$(uname -s)" = Darwin ] && export SPECIFY_TRUSTED_LOCAL_LEAN=1
+
 npm run check

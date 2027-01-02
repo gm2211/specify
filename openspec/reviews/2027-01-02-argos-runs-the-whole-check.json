@@ -1,6 +1,6 @@
 {
   "base": "983730103b285fa0c0bb11394d36a410b3d426cc",
-  "digest": "6fde3067755eecc7021d1f424aa25bca30b5bb601fb6ebbece8d9a50d50cb519",
+  "digest": "e3b939d2cde9da64f10416a1120955b28233c4ffa627d2fd9ca49a1a75f68279",
   "rows": [
     {
       "path": ".claude/hooks/merge-through-argos.sh",
@@ -23,7 +23,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "In .github/workflows/formal.yml, the change review step is untouched and only the release pin moves to v0.16.3.",
+      "reason": "In .github/workflows/formal.yml, the change review step is untouched and only the release pin moves to v0.16.4.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -36,7 +36,7 @@
         "ci-workflow/Pull request spec preview"
       ],
       "decision": "unaffected",
-      "reason": "In .github/workflows/formal.yml, the spec preview step is untouched and only the release pin moves to v0.16.3.",
+      "reason": "In .github/workflows/formal.yml, the spec preview step is untouched and only the release pin moves to v0.16.4.",
       "test": "ci-workflow/Local pull request description"
     },
     {
@@ -46,7 +46,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "In Cargo.toml, only the package version moves to 0.16.3; tarball packaging is unchanged.",
+      "reason": "In Cargo.toml, only the package version moves to 0.16.4; tarball packaging is unchanged.",
       "test": "ci-workflow/Release tarballs"
     },
     {
@@ -59,7 +59,7 @@
         "actions::tests::tool_installer_rejects_tampered_downloads"
       ],
       "decision": "unaffected",
-      "reason": "In formal/install-tools.sh, only the release tag in the header comment moves to v0.16.3; tool pins and checksums stay.",
+      "reason": "In formal/install-tools.sh, only the release tag in the header comment moves to v0.16.4; tool pins and checksums stay.",
       "test": "actions::tests::tool_installer_matches_ci_pins"
     },
     {
