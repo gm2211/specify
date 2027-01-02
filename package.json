@@ -18,7 +18,7 @@
     "check:core": "bash scripts/check-core.sh",
     "check": "npm run check:core && node scripts/check-gates.mjs",
     "sonar": "sonar-scanner",
-    "test": "npm run build && echo scripts/readme.test.mjs scripts/rust.test.mjs scripts/shadow.test.mjs | xargs node --test",
+    "test": "npm run build && echo scripts/merge.test.mjs scripts/readme.test.mjs scripts/rust.test.mjs scripts/shadow.test.mjs | xargs node --test",
     "build": "bash scripts/build.sh",
     "specify": "./specify",
     "prepare": "npm run build && (git config core.hooksPath .githooks 2>/dev/null || true)",

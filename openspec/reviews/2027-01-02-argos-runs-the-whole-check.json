@@ -1,0 +1,54 @@
+{
+  "base": "983730103b285fa0c0bb11394d36a410b3d426cc",
+  "digest": "cde95941e990a0c9a9eb4e5d5652424a38af9634b9d7b6f30d5ddfecd6bc7771",
+  "rows": [
+    {
+      "path": ".claude/hooks/merge-through-argos.sh",
+      "requirement": "ci-workflow/Agents leave merging to Argos",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["ci-workflow/Agents leave merging to Argos"],
+      "decision": "new",
+      "reason": "New hook: refuses merge commands and pushes to main, and allows everything else. The test feeds it both kinds and checks that the project settings register it.",
+      "test": "ci-workflow/Agents leave merging to Argos",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    },
+    {
+      "path": "scripts/check.sh",
+      "requirement": "ci-workflow/Local and CI checks agree",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local and CI checks agree",
+        "ci-workflow/One script prepares a machine and runs the whole check"
+      ],
+      "decision": "changed",
+      "reason": "New script: installs the pinned tools, then runs npm run check, which already holds the shared local and CI checks. Nothing in those checks changes.",
+      "test": "ci-workflow/One script prepares a machine and runs the whole check",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    },
+    {
+      "path": "scripts/install-shellcheck.sh",
+      "requirement": "ci-workflow/Local and CI checks agree",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local and CI checks agree",
+        "ci-workflow/One script prepares a machine and runs the whole check"
+      ],
+      "decision": "changed",
+      "reason": "New script: installs the pinned, checksum-verified ShellCheck that npm run lint needs when the machine has none.",
+      "test": "ci-workflow/One script prepares a machine and runs the whole check",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    }
+  ]
+}

@@ -40,10 +40,23 @@ For follow-up work discovered along the way, file a new issue and reference the 
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 
-## Merging
+## Merging: Argos merges, agents do not
 
-Agents may merge their own PRs in this repository once CI is green and no review threads are open,
-without asking first (Giulio, 2026-11-04: "do it all, merge without asking for specify").
+GitHub's own checks do not run here, so nothing on GitHub stops a broken merge. Argos does: it runs
+this repository's tests, the formal gate and a security review on the exact commit, and merges when
+all pass (Giulio, 2027-01-02: every agent that builds locally follows this, in every repository).
+
+1. Before you push, run `scripts/check.sh` and fix what fails.
+2. Push your branch and open a pull request that is not a draft.
+3. Ask for the merge, then leave it to Argos:
+   `gh api -X POST repos/OWNER/REPO/issues/NUMBER/labels -f 'labels[]=argos-merge'`
+4. Watch `argos/validate`, `argos/specify-gate` and `argos/security-review` on the commit. If one
+   fails, or Argos reports a conflict, fix it on the branch and push again.
+
+Never run `gh pr merge`, call GitHub's merge API or push to `main`, and never post an `argos/*`
+status yourself. `.claude/hooks/merge-through-argos.sh` refuses those commands for Claude; other
+agents follow the same rule. Only Giulio's own words in your conversation may skip Argos. A status
+named `argos/merge-hold` is a deliberate stop: leave it.
 
 ## README maintenance
 
