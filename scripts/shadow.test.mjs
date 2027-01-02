@@ -180,3 +180,77 @@ test('shadow pilot replays frozen observations', (t) => {
     assert.equal(p.status, 10, p.stdout + p.stderr);
   }
 });
+
+test('shadow admission names every missing live-proof requirement', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'specify-admission-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const digests = { tree: 't1', dependencies: 'd1', toolchain: 'c1', inventory: 'i1' };
+  const admit = (edit) => {
+    const run = fixture('run');
+    run.provenance = {
+      outputIsolated: true,
+      protected: true,
+      assumptionsDischarged: true,
+      ...digests,
+      corpus: { lockedControl: true, mutation: true, repair: true },
+    };
+    for (const o of run.observations) o.binding = { ...digests };
+    edit(run);
+    writeFileSync(join(root, 'policy.json'), JSON.stringify(fixture('policy')));
+    writeFileSync(join(root, 'run.json'), JSON.stringify(run));
+    const p = spawnSync(
+      native,
+      [
+        'shadow',
+        '--policy-file',
+        join(root, 'policy.json'),
+        '--input',
+        join(root, 'run.json'),
+        '--json',
+      ],
+      { encoding: 'utf8', timeout: 10000 },
+    );
+    assert.equal(p.status, 0, p.stderr);
+    const result = JSON.parse(p.stdout);
+    assert.equal(result.proofCredit, false);
+    assert.equal(result.admission.creditEnabled, false);
+    return result;
+  };
+  // The sample tree is "abc", so bind the digests to it.
+  digests.tree = 'abc';
+  const ok = admit(() => {});
+  assert.equal(ok.admission.eligible, true);
+  const blockers = (edit) => admit(edit).claims[0].admission.blockers;
+  assert.deepEqual(
+    blockers((r) => delete r.provenance),
+    ['provenance'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.provenance.outputIsolated = false)),
+    ['output'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.provenance.protected = false)),
+    ['protected'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.provenance.assumptionsDischarged = false)),
+    ['assumptions'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.provenance.corpus.repair = false)),
+    ['corpus'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.observations[0].binding.toolchain = 'other')),
+    ['binding'],
+  );
+  assert.deepEqual(
+    blockers((r) => delete r.observations[0].binding),
+    ['binding'],
+  );
+  assert.deepEqual(
+    blockers((r) => (r.observations[0].status = 'timeout')),
+    ['decision'],
+  );
+});

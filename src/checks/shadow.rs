@@ -79,7 +79,41 @@ struct Run {
     tree: String,
     run_id: String,
     isolated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provenance: Option<Provenance>,
     observations: Vec<Observation>,
+}
+
+/// Run-level facts a live adapter must establish before admission. Still only claimed by the file.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Provenance {
+    output_isolated: bool,
+    protected: bool,
+    assumptions_discharged: bool,
+    tree: String,
+    dependencies: String,
+    toolchain: String,
+    inventory: String,
+    corpus: Corpus,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Corpus {
+    locked_control: bool,
+    mutation: bool,
+    repair: bool,
+}
+
+/// Digests one property's observation was captured against.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Binding {
+    tree: String,
+    dependencies: String,
+    toolchain: String,
+    inventory: String,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -98,6 +132,8 @@ struct Observation {
     contradiction: bool,
     control: Control,
     replay: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    binding: Option<Binding>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -166,6 +202,43 @@ fn assess(c: &Claim, r: &Run, o: &Observation) -> Decision {
         status: Status::Satisfied,
         reason: "satisfied",
     }
+}
+
+/// Reasons a claim cannot yet earn live proof credit. Empty only when every admission
+/// requirement holds. Credit stays disabled regardless.
+fn blockers(r: &Run, o: Option<&&Observation>, d: Decision) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    let Some(p) = &r.provenance else {
+        return vec!["provenance"];
+    };
+    let filled = |v: &[&String]| v.iter().all(|s| !s.trim().is_empty());
+    if !p.output_isolated {
+        out.push("output");
+    }
+    if !p.protected {
+        out.push("protected");
+    }
+    if !p.assumptions_discharged {
+        out.push("assumptions");
+    }
+    if !(p.corpus.locked_control && p.corpus.mutation && p.corpus.repair) {
+        out.push("corpus");
+    }
+    let bound = filled(&[&p.tree, &p.dependencies, &p.toolchain, &p.inventory])
+        && p.tree == r.tree
+        && o.and_then(|o| o.binding.as_ref()).is_some_and(|b| {
+            b.tree == p.tree
+                && b.dependencies == p.dependencies
+                && b.toolchain == p.toolchain
+                && b.inventory == p.inventory
+        });
+    if !bound {
+        out.push("binding");
+    }
+    if d.status != Status::Satisfied {
+        out.push("decision");
+    }
+    out
 }
 
 fn evaluate(p: &Policy, r: &Run) -> Result<Value, String> {
@@ -238,6 +311,7 @@ fn evaluate(p: &Policy, r: &Run) -> Result<Value, String> {
         }
     }
     let mut status = Status::Satisfied;
+    let mut eligible = intact && inventory;
     let claims: Vec<_> = p
         .claims
         .iter()
@@ -246,11 +320,13 @@ fn evaluate(p: &Policy, r: &Run) -> Result<Value, String> {
         .map(|((c, d), left)| {
             let result = if left > 0 { unknown("premise") } else { d };
             status = status.max(result.status);
-            json!({"id":c.id,"status":result.status,"reason":result.reason,"scope":c})
+            let why = blockers(r, observations.get(&c.id), result);
+            eligible &= why.is_empty();
+            json!({"id":c.id,"status":result.status,"reason":result.reason,"scope":c,"admission":{"eligible":why.is_empty(),"blockers":why}})
         })
         .collect();
     Ok(
-        json!({"mode":"shadow","trust":"simulated","proofCredit":false,"requirement":p.requirement,"runId":r.run_id,"tree":r.tree,"status":status,"claims":claims}),
+        json!({"mode":"shadow","trust":"simulated","proofCredit":false,"requirement":p.requirement,"runId":r.run_id,"tree":r.tree,"status":status,"admission":{"eligible":eligible,"creditEnabled":false},"claims":claims}),
     )
 }
 

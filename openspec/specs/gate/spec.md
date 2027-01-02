@@ -425,6 +425,11 @@ proof credit.
 - Implementation: src/main.rs
 - Implementation: src/commands.json
 
+#### Scenario: Live admission is blocked
+
+- **WHEN** isolation, protected observations, discharged assumptions, the control, mutation and repair corpus, or per-property tree, dependency, toolchain and caller bindings are missing
+- **THEN** each claim reports its admission blockers and proof credit stays disabled
+
 #### Scenario: A caller relies on an unverified premise
 
 - **WHEN** a required premise is missing, cyclic or incompatible
