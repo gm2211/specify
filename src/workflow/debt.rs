@@ -1,5 +1,6 @@
 use super::*;
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::process::{Command, Stdio};
 pub(super) const BASELINE: &str = "formal/specify.baseline.json";
 
@@ -198,8 +199,55 @@ pub(super) fn deltas(root: &Path, files: &HashSet<String>) -> BTreeMap<String, B
 pub fn covered(root: &Path, files: &HashSet<String>) -> HashSet<String> {
     deltas(root, files).into_keys().collect()
 }
+/// A recorded gap's stable identity: requirement, rule and, for a per-property rule, the property.
+/// The message is display text and stays out of the key, so rewording a message keeps the gap.
 fn key(f: &Value) -> String {
-    json!([f["requirementId"], f["rule"], f["message"]]).to_string()
+    identity(
+        s(&f["requirementId"]),
+        s(&f["rule"]),
+        f["property"].as_str(),
+    )
+}
+fn identity(id: &str, rule: &str, property: Option<&str>) -> String {
+    match property {
+        Some(p) => json!([id, rule, p]),
+        None => json!([id, rule]),
+    }
+    .to_string()
+}
+/// Baselines before 0.16.1 (`version` 1) keyed gaps by `[requirement, rule, message]`.
+/// `no-before` messages start with the property name.
+fn legacy_key(k: &str) -> Option<String> {
+    let parts: Vec<String> = serde_json::from_str(k).ok()?;
+    let [id, rule, message] = parts.as_slice() else {
+        return None;
+    };
+    let property = if rule == "no-before" {
+        Some(message.split_once(" has no expect=fails link")?.0)
+    } else {
+        None
+    };
+    Some(identity(id, rule, property))
+}
+/// Display label for a gap key: the requirement and the current message when known.
+fn label(labels: &HashMap<String, String>, k: &str) -> String {
+    labels.get(k).cloned().unwrap_or_else(|| k.to_owned())
+}
+fn labels(scan: &Value) -> HashMap<String, String> {
+    checks::policy(scan)
+        .iter()
+        .map(|f| {
+            (
+                key(f),
+                format!(
+                    "{} ({}): {}",
+                    s(&f["requirementId"]),
+                    s(&f["rule"]),
+                    s(&f["message"])
+                ),
+            )
+        })
+        .collect()
 }
 fn bound(r: &Value) -> impl Iterator<Item = &str> {
     arr(&r["bindings"])
@@ -258,7 +306,7 @@ pub(crate) fn production_files(root: &Path, architecture: bool) -> Res<Vec<Strin
     Ok(files)
 }
 fn outstanding(root: &Path, scan: &Value, architecture: &Value) -> Res {
-    let mut debt = json!({"version":1,"sources":{},"findings":{}});
+    let mut debt = json!({"version":VERSION,"sources":{},"findings":{}});
     let findings = checks::policy(scan);
     let mut ids = HashSet::new();
     for r in arr(&scan["requirements"]) {
@@ -305,19 +353,52 @@ fn categories(d: &Value) -> impl Iterator<Item = &'static str> {
         .into_iter()
         .filter(|&k| k != "architecture" || d.get(k).is_some())
 }
+/// Baseline format. Version 1 keyed gaps by message text; version 2 by stable identity.
+const VERSION: u64 = 2;
 fn parse(text: &str) -> Res {
-    let d: Value = serde_json::from_str(text).unwrap_or_default();
-    if d["version"] != 1
+    read_baseline(text).map(|(d, _)| d)
+}
+/// Reads a baseline, translating a version 1 ledger to stable keys. The flag is true for version 1.
+/// Translation keeps every hash, so it never adds a gap or changes a recorded one.
+pub(super) fn read_baseline(text: &str) -> Res<(Value, bool)> {
+    let invalid = || format!("Invalid {BASELINE}");
+    let mut d: Value = serde_json::from_str(text).unwrap_or_default();
+    let legacy = d["version"] == 1;
+    if !(legacy || d["version"] == VERSION)
         || !categories(&d).all(|k| {
             d[k].as_object()
                 .is_some_and(|o| o.values().all(|x| re!("^[0-9a-f]{64}$").is_match(s(x))))
         })
     {
-        return Err(format!("Invalid {BASELINE}"));
+        return Err(invalid());
     }
-    Ok(d)
+    if legacy {
+        let mut findings = serde_json::Map::new();
+        for (k, hash) in d["findings"].as_object().unwrap() {
+            let id = legacy_key(k).ok_or_else(invalid)?;
+            if findings.get(&id).is_some_and(|h| h != hash) {
+                return Err(invalid());
+            }
+            findings.insert(id, hash.clone());
+        }
+        let mut keys: Vec<_> = findings.into_iter().collect();
+        keys.sort_by(|a, b| a.0.cmp(&b.0));
+        d["findings"] = Value::Object(keys.into_iter().collect());
+        d["version"] = json!(VERSION);
+    }
+    Ok((d, legacy))
 }
-fn expansion(allowed: &Value, current: &Value) -> Vec<String> {
+/// The committed baseline rewritten in the current format, when it still uses version 1.
+/// `upgrade` and `converge` write it in place; the gate accepts it because identities and hashes
+/// are unchanged.
+pub(crate) fn migrated_baseline(root: &Path) -> Option<String> {
+    if !local(root, BASELINE) {
+        return None;
+    }
+    let (d, legacy) = read_baseline(&fs::read_to_string(root.join(BASELINE)).ok()?).ok()?;
+    legacy.then(|| format!("{d:#}\n"))
+}
+fn expansion(allowed: &Value, current: &Value, labels: &HashMap<String, String>) -> Vec<String> {
     let mut errors = vec![];
     for k in categories(current) {
         for (id, hash) in current[k].as_object().unwrap() {
@@ -325,7 +406,7 @@ fn expansion(allowed: &Value, current: &Value) -> Vec<String> {
                 errors.push(match k {
                     "sources"=>format!("{id}: new or changed unbound source. Add an Implementation: binding to an OpenSpec requirement"),
                     "architecture"=>format!("{id}: new or changed source without AEL ownership. Bind it to a component."),
-                    _=>format!("New or changed coverage gap: {id}"),
+                    _=>format!("New or changed coverage gap: {}", label(labels, id)),
                 })
             }
         }
@@ -340,6 +421,7 @@ fn compare_baselines(
     base: &str,
     previous: Option<&str>,
     next: &Value,
+    labels: &HashMap<String, String>,
 ) -> Res<Vec<String>> {
     let mut prior = previous.map(parse).transpose()?;
     if prior
@@ -370,7 +452,7 @@ fn compare_baselines(
             d["architecture"] = next["architecture"].clone();
         }
     }
-    Ok(prior.map_or_else(Vec::new, |d| expansion(&d, next)))
+    Ok(prior.map_or_else(Vec::new, |d| expansion(&d, next, labels)))
 }
 pub fn baseline(root: &Path, refresh: bool) -> Res {
     let exists = local(root, BASELINE);
@@ -382,11 +464,9 @@ pub fn baseline(root: &Path, refresh: bool) -> Res {
         }
         .into());
     }
-    let mut debt = outstanding(
-        root,
-        &scan(root, None)?,
-        &crate::architecture::inspect(root),
-    )?;
+    let scanned = scan(root, None)?;
+    let labels = labels(&scanned);
+    let mut debt = outstanding(root, &scanned, &crate::architecture::inspect(root))?;
     let file = root.join(BASELINE);
     for text in [
         if exists {
@@ -396,7 +476,7 @@ pub fn baseline(root: &Path, refresh: bool) -> Res {
         },
         file_at(root, "HEAD", BASELINE),
     ] {
-        let errors = compare_baselines(root, "HEAD", text.as_deref(), &debt)?;
+        let errors = compare_baselines(root, "HEAD", text.as_deref(), &debt, &labels)?;
         if !errors.is_empty() {
             return Err(errors.join("\n"));
         }
@@ -439,12 +519,20 @@ pub fn assess_baseline(
             }
             return Ok(());
         }
-        let allowed = parse(&fs::read_to_string(root.join(BASELINE)).map_err(|e| e.to_string())?)?;
+        let (allowed, legacy) =
+            read_baseline(&fs::read_to_string(root.join(BASELINE)).map_err(|e| e.to_string())?)?;
+        if legacy {
+            warnings.push(format!(
+                "{BASELINE} uses the version 1 format, keyed by message text. Run specify upgrade to migrate it in place."
+            ));
+        }
+        let labels = labels(scan);
         errors.extend(compare_baselines(
             root,
             base,
             previous.as_deref(),
             &allowed,
+            &labels,
         )?);
         let current = outstanding(root, scan, architecture)?;
         if incremental
@@ -491,12 +579,12 @@ pub fn assess_baseline(
                     let changed = allowed["findings"].get(k).is_some_and(|h| h != hash);
                     if changed {
                         changed_gaps = true;
-                        warnings.push(format!("Changed coverage gap: {k}"));
+                        warnings.push(format!("Changed coverage gap: {}", label(&labels, k)));
                     }
                     !changed
                 });
         }
-        let gaps = expansion(&allowed, &remaining);
+        let gaps = expansion(&allowed, &remaining, &labels);
         // Paying debt down is progress, not a failure: say how to record it, but only
         // new or changed gaps (and edits to the baseline itself) fail the gate.
         if gaps.is_empty()

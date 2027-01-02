@@ -729,7 +729,8 @@ Refresh managed project guidance
 - **When** The installed CLI has changed or managed instructions are stale.
 - **Prerequisites** An initialized project. Review local edits and any breaking changes first.
 - **Examples** `specify upgrade --dry-run`
-- **Evidence** A preview or result of updating managed files.
+- **Evidence** A preview or result of updating managed files. A version 1
+  formal/specify.baseline.json is rewritten to version 2 with the same gaps and hashes.
 - **Limits** Downgrades and unknown schemas are refused. Check custom instructions, hooks and CI
   separately.
 - **On failure** Resolve customization conflicts and review the migration before allowing a breaking
@@ -747,7 +748,11 @@ Record existing gaps for incremental enforcement
 - **Prerequisites** Review current gaps and decide which can be tracked temporarily.
 - **Examples** `specify baseline`
 - **Evidence** A snapshot of existing debt in formal/specify.baseline.json for future comparisons.
+  Each coverage gap is keyed by requirement, rule and property, not by its message, so reworded
+  messages keep recorded gaps.
 - **Limits** Recorded gaps remain unverified. Refresh only removes resolved debt and rejects growth.
+  It reads a version 1 baseline (keyed by message, before 0.16.1) as the same gaps and writes
+  version 2.
 - **On failure** Inspect the diff and resolve new gaps before explicitly refreshing reviewed debt.
 - `--root` — Project root containing openspec/ (default: current directory)
 - `--refresh` — Remove resolved debt from an existing baseline

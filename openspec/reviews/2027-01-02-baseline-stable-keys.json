@@ -1,0 +1,428 @@
+{
+  "base": "6aec3da05591a89b75651f9389f72d1f3b7565a9",
+  "digest": "26a20eb42a9d45a85b1cdca21bc21fe73302daaf735b8037a098b22896befae9",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, only the specify-ref default and the usage comment move to v0.16.1; review reconciliation is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the spec preview step is untouched and only the release pin moves to v0.16.1.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml, only the package version moves to 0.16.1; tarball packaging is unchanged.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "In formal/install-tools.sh, only the release tag in the header comment moves to v0.16.1; tool pins and checksums stay.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs, the assess next step and capability notes are untouched; the plan only gains a baseline rewrite edit.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Setup maintenance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Installation drift", "init/Release integrity", "init/Upgrade safety"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs, managed file refresh, drift detection and customization checks are unchanged; the baseline rewrite is a separate plan edit owned by Source budget.",
+      "test": "init/Installation drift"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Source budget",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "adoption/Source budget",
+        "legacy_baseline_keys",
+        "resolved_debt_only_warns",
+        "warn_changed_gaps"
+      ],
+      "decision": "changed",
+      "reason": "upgrade, and converge through it, now rewrites a version 1 baseline to version 2 in place with the same hashes, so projects on 0.15 or 0.16.0 can upgrade without re-recording debt",
+      "test": "legacy_baseline_keys",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on baseline file contents, Git history and file digests at run time, which the test drives"
+      }
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs, plan_architecture and the AEL policy defaults are untouched.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs, the managed AGENTS.md region and skills are generated as before.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Pre-push hook",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Portable bootstrap"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs, the pre-push hook script and its installation are untouched.",
+      "test": "init/Portable bootstrap"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, review enforcement is called as before; only policy findings changed shape.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, stale lint export reporting is computed as before.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Expected outcomes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Expected outcomes", "formal-check/Verdict outcome matrix"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, check outcomes and expect=holds/fails judgments are untouched.",
+      "test": "formal-check/Expected outcomes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Formal lines link checks to requirements",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/OpenSpec change overlay",
+        "tests::parser_fences_bindings_and_invalid_links"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, link parsing and check selection are untouched.",
+      "test": "formal-check/OpenSpec change overlay"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, architecture gaps and the source ledger are assessed as before.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "formal-check/Report and exit status",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "formal-check/Report and exit status",
+        "formal-check/Verdict run matrix",
+        "formal-check/Verus process exit"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, a no-before finding gains a property field next to its unchanged rule and message; other findings, the report fields and the exit rule are the same.",
+      "test": "formal-check/Report and exit status"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Active changes are checked",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_checks_active_change"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, active change overlays are read as before.",
+      "test": "gate_checks_active_change"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Coverage policy",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "strict_gate_counts_a_passing_test",
+        "strict_gate_fails_without_a_test_or_waiver",
+        "strict_gate_requires_a_model_for_an_invariant",
+        "waiver_evidence"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, policy() emits the same rules and messages under the same conditions; the closure only records the property of a no-before finding.",
+      "test": "strict_gate_counts_a_passing_test"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Gate run records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, run records are written as before; baseline failures still record only the baseline code.",
+      "test": "gate_recording_never_fails_the_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Lock covers Quint model inputs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_requires_delta_for_model_and_bound_changes",
+        "gate_warns_that_a_version_one_base_lock_hides_reviewed_inputs"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, lock comparison and weakening checks are untouched.",
+      "test": "gate_requires_delta_for_model_and_bound_changes"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings",
+        "warn_changed_gaps"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, which findings fail under strict, incremental and warn is unchanged; the baseline identity change lives in src/workflow/debt.rs.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Redundant waivers",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["gate_reports_redundant_waivers"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, redundant_waivers is untouched.",
+      "test": "gate_reports_redundant_waivers"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, linter requirements are assessed as before.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/checks.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks.rs, waiver approval is assessed as before.",
+      "test": "waiver_approval_by_listed_reviewer"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, converge metadata is untouched; only the baseline and upgrade evidence and limits text describe the new key format.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Guidance stays current",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["the guide rejects stale options, commands and topics"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, no command, option or workflow is added or removed; docs/commands.md was regenerated from it.",
+      "test": "the guide rejects stale options, commands and topics"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, assess metadata is untouched.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, lint rule guidance is untouched.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "adoption/Submit feedback",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["feedback_issue"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, feedback metadata is untouched.",
+      "test": "feedback_issue"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "change-review/Plan and audit changes",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["review::tests::history_and_context"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, review and start metadata are untouched.",
+      "test": "review::tests::history_and_context"
+    },
+    {
+      "path": "src/commands.json",
+      "requirement": "gate/Shadow verification replay",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["shadow pilot replays frozen observations"],
+      "decision": "unaffected",
+      "reason": "In src/commands.json, shadow metadata is untouched.",
+      "test": "shadow pilot replays frozen observations"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "adoption/Source budget",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "adoption/Source budget",
+        "legacy_baseline_keys",
+        "resolved_debt_only_warns",
+        "warn_changed_gaps"
+      ],
+      "decision": "changed",
+      "reason": "Recorded gaps are keyed by requirement, rule and no-before property instead of message text; version 1 baselines read as the same gaps, so the reworded 0.16.0 unlinked message no longer turns every recorded gap into a new one",
+      "test": "legacy_baseline_keys",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on baseline file contents, Git history and file digests at run time, which the test drives"
+      }
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In src/workflow/debt.rs, review reconciliation is not touched; only baseline keys, parsing and labels change.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/workflow/debt.rs, the architecture ledger, its first-snapshot rule and its comparison are unchanged; version 1 translation touches only findings keys.",
+      "test": "actions::tests::architecture_migration"
+    }
+  ]
+}

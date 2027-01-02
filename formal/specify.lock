@@ -394,15 +394,17 @@
       "models": []
     },
     "adoption/Source budget": {
-      "intent": "a5fcca98557f41f2",
+      "intent": "ff8d6292feaaa05b",
       "tests": [
         "adoption/Source budget",
+        "legacy_baseline_keys",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
         "resolved_debt_only_warns",
         "warn_changed_gaps"
       ],
       "bindings": [
+        "Implementation src/actions/install.rs",
         "Implementation src/workflow/debt.rs",
         "Test-source src/workflow/tests.rs",
         "receipt: reports/receipt.json"
@@ -2018,7 +2020,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock 1d452c4825728bb7532fe84c032f09f0f843abffa14e0e5e04dff88df92c666f",
+        "Dependency Cargo.lock de2467040bd6d0eaf7362a9ee1bef2f024090b651ec55f5727a94ad2379ec945",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

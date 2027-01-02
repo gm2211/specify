@@ -16,6 +16,7 @@ const CONFIG: &str = "formal/specify.json";
 /// Where change review records go when a project has not chosen a folder.
 pub(crate) const REVIEW_RECORDS: &str = "openspec/reviews";
 const RECORD: &str = "formal/specify.install.json";
+const BASELINE: &str = "formal/specify.baseline.json";
 const WORKFLOW: &str = ".github/workflows/specify.yml";
 const UPDATES: &str = ".github/workflows/specify-updates.yml";
 const SETTINGS: &str = ".claude/settings.json";
@@ -602,6 +603,11 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, inputs: &Inputs, init: boo
     }
     if meta != old {
         plan.update(RECORD, &pretty(&meta), false, None)?
+    }
+    // A version 1 baseline keys gaps by message text, which releases reword. Rewrite its keys in
+    // place: the recorded hashes are kept, so the gate sees the same gaps.
+    if let Some(text) = crate::workflow::migrated_baseline(root) {
+        plan.update(BASELINE, &text, false, None)?
     }
     let mut findings = vec![];
     project_file(root, WORKFLOW)?;
