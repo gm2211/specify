@@ -93,7 +93,7 @@ pub(super) fn verus(root: &Path, file: &str, bin: &str, ms: u64) -> Value {
         ],
         ms,
     );
-    let v = match capture(v, &p, "Verus") {
+    let v = match capture(root, v, &p, "Verus") {
         Ok(v) => v,
         Err(v) => return v,
     };
@@ -258,6 +258,11 @@ run_elab do
                 "Lean output exceeded the capture limit; no proof result accepted.",
             ));
         }
+        if p["unavailable"] != true
+            && let Some(message) = broken(root, &p, "Lean")
+        {
+            return Ok(outcome(v, "error", message));
+        }
         if p["exitCode"] != 0 || p["timedOut"] == true {
             return Ok(outcome(
                 v,
@@ -397,6 +402,7 @@ pub(super) fn lemma(root: &Path, file: &str, bin: &str, ms: u64) -> ResultV {
     };
     let flag = format!("--config={}", config.display());
     let file = snapshot.to_str().unwrap();
+    let mut unreported = String::new();
     for mut args in [
         vec!["info", "--typed", "--axioms"],
         vec!["check", "--backend=dafny", "--extra-flags=--json-output"],
@@ -413,7 +419,7 @@ pub(super) fn lemma(root: &Path, file: &str, bin: &str, ms: u64) -> ResultV {
             remaining,
             &[("LSC_RUN_LOG", "false")],
         );
-        v = match capture(v, &p, "LemmaScript") {
+        v = match capture(d, v, &p, "LemmaScript") {
             Ok(v) => v,
             Err(v) => return Ok(v),
         };
@@ -423,7 +429,7 @@ pub(super) fn lemma(root: &Path, file: &str, bin: &str, ms: u64) -> ResultV {
                 return Ok(outcome(
                     v,
                     "error",
-                    "LemmaScript could not inspect the linked source",
+                    explain(d, &p, "LemmaScript could not inspect the linked source"),
                 ));
             }
             let i = parse(s(&p["stdout"])).unwrap_or_default();
@@ -475,6 +481,11 @@ pub(super) fn lemma(root: &Path, file: &str, bin: &str, ms: u64) -> ResultV {
             {
                 return Ok(outcome(v, "unavailable", "Dafny is unavailable on PATH"));
             }
+            unreported = explain(
+                d,
+                &p,
+                "LemmaScript did not report a valid Dafny verification result",
+            );
             let events = s(&p["stdout"])
                 .lines()
                 .filter(|l| l.starts_with('{'))
@@ -515,9 +526,5 @@ pub(super) fn lemma(root: &Path, file: &str, bin: &str, ms: u64) -> ResultV {
             }
         }
     }
-    Ok(outcome(
-        v,
-        "error",
-        "LemmaScript did not report a valid Dafny verification result",
-    ))
+    Ok(outcome(v, "error", unreported))
 }

@@ -9,7 +9,7 @@
 #   bash formal/install-tools.sh ael quint   # named tools only
 #   bash formal/install-tools.sh --check     # report missing tools, install nothing
 #
-# The pins match the defaults of gm2211/specify/.github/workflows/formal.yml@v0.16.1.
+# The pins match the defaults of gm2211/specify/.github/workflows/formal.yml@v0.16.3.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -97,14 +97,14 @@ found() { # dir suffix
 }
 
 link() { # name target
-  [[ -n "$2" ]] || return 1
+  [[ -f "$2" && -x "$2" ]] || { echo "$1 was not installed: no executable at ${2:-its expected path}" >&2; return 1; }
   mkdir -p "$bin"
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$2" > "$bin/$1"
   chmod 755 "$bin/$1"
 }
 
 extract_zst() { # archive dir
-  if tar --version 2>/dev/null | grep -q GNU; then
+  if [[ "$(tar --version 2>/dev/null)" == *GNU* ]]; then
     need zstd Lean || return 1
     tar --zstd -xf "$1" -C "$2"
   else
@@ -127,7 +127,7 @@ install_ael() {
   read -r name sum <<< "$spec"
   mkdir -p "$dir"
   download "https://github.com/0xff-ai/ael/releases/download/v${ael_version}/$name" "$work/$name" "$sum"
-  tar -xzf "$work/$name" -C "$dir"
+  tar -xzf "$work/$name" -C "$dir" || return 1
   link ael "$(found "$dir" ael)"
 }
 
@@ -137,8 +137,8 @@ install_lean() {
   read -r name sum <<< "$spec"
   mkdir -p "$dir"
   download "https://github.com/leanprover/lean4/releases/download/v${lean_version}/$name" "$work/$name" "$sum"
-  extract_zst "$work/$name" "$dir"
-  link lean "$(found "$dir" bin/lean)"
+  extract_zst "$work/$name" "$dir" || return 1
+  link lean "$(found "$dir" bin/lean)" || return 1
   link lake "$(found "$dir" bin/lake)"
 }
 
@@ -146,11 +146,11 @@ install_verus() {
   local spec name sum dir="$home/verus-$verus_version"
   spec="$(asset verus)" || { unsupported verus; return; }
   read -r name sum <<< "$spec"
-  need unzip Verus
+  need unzip Verus || return 1
   mkdir -p "$dir"
   download "https://github.com/verus-lang/verus/releases/download/release/${verus_version}/$name" "$work/$name" "$sum"
-  unzip -qo "$work/$name" -d "$dir"
-  link verus "$(found "$dir" verus)"
+  unzip -qo "$work/$name" -d "$dir" || return 1
+  link verus "$(found "$dir" verus)" || return 1
   if command -v rustup >/dev/null; then
     rustup toolchain install "$verus_rust_toolchain" --profile minimal
   else
@@ -159,32 +159,42 @@ install_verus() {
 }
 
 install_quint() {
-  need npm Quint
-  need openssl Quint
+  need npm Quint || return 1
+  need openssl Quint || return 1
   npm_tarball "https://registry.npmjs.org/@informalsystems/quint/-/quint-${quint_version}.tgz" \
     "$work/quint.tgz" "$quint_integrity"
-  npm install --global --prefix "$home/quint-$quint_version" --no-audit --no-fund "$work/quint.tgz"
-  link quint "$home/quint-$quint_version/bin/quint"
+  npm install --global --prefix "$home/quint-$quint_version" --no-audit --no-fund "$work/quint.tgz" ||
+    return 1
+  link quint "$home/quint-$quint_version/bin/quint" || return 1
   command -v java >/dev/null ||
     echo "Quint model checking (quint verify) also needs Java 17 or later on PATH." >&2
 }
 
 install_lemmascript() {
   local spec name sum dir="$home/dafny-$dafny_version"
-  need npm LemmaScript
-  need openssl LemmaScript
-  need unzip Dafny
+  need npm LemmaScript || return 1
+  need openssl LemmaScript || return 1
+  need unzip Dafny || return 1
   spec="$(asset dafny)" || { unsupported lemmascript; return; }
   read -r name sum <<< "$spec"
   npm_tarball "https://registry.npmjs.org/lemmascript/-/lemmascript-${lemmascript_version}.tgz" \
     "$work/lsc.tgz" "$lemmascript_integrity"
   npm install --global --prefix "$home/lemmascript-$lemmascript_version" --ignore-scripts \
-    --no-audit --no-fund "$work/lsc.tgz"
+    --no-audit --no-fund "$work/lsc.tgz" || return 1
   mkdir -p "$dir"
   download "https://github.com/dafny-lang/dafny/releases/download/v${dafny_version}/$name" "$work/$name" "$sum"
-  unzip -qo "$work/$name" -d "$dir"
-  link lsc "$home/lemmascript-$lemmascript_version/bin/lsc"
+  unzip -qo "$work/$name" -d "$dir" || return 1
+  link lsc "$home/lemmascript-$lemmascript_version/bin/lsc" || return 1
   link dafny "$(found "$dir" dafny)"
+}
+
+# A wrapper in .specify/tools/bin whose program is gone, as an interrupted install or a moved
+# checkout leaves behind. It shadows any working copy on PATH.
+dangling() { # command
+  [[ -f "$bin/$1" ]] || return 1
+  local target
+  target="$(sed -n 's/^exec "\(.*\)" "\$@"$/\1/p' "$bin/$1")"
+  [[ -n "$target" && ! -x "$target" ]]
 }
 
 # Tools the project links: Formal: lines in OpenSpec and an AEL model.
@@ -215,20 +225,34 @@ fi
 
 export PATH="$bin:$PATH"
 missing=()
+broken=()
 for tool in "${tools[@]}"; do
+  state=ok
   for cmd in $(commands "$tool"); do
-    if ! command -v "$cmd" >/dev/null; then missing+=("$tool"); break; fi
+    if dangling "$cmd"; then
+      state=broken
+      broken+=("$cmd")
+    elif [[ "$state" == ok ]] && ! command -v "$cmd" >/dev/null; then
+      state=missing
+    fi
   done
+  if [[ "$state" != ok ]]; then missing+=("$tool"); fi
 done
 if [[ ${#missing[@]} -eq 0 ]]; then
   echo "Installed: ${tools[*]}"
   exit 0
 fi
 if [[ "$check" == true ]]; then
+  if [[ ${#broken[@]} -gt 0 ]]; then
+    echo "Broken: ${broken[*]}. The wrapper in .specify/tools/bin points at a missing program."
+  fi
   echo "Missing: ${missing[*]}. Run bash formal/install-tools.sh ${missing[*]}"
   exit 1
 fi
 
+if [[ ${#broken[@]} -gt 0 ]]; then
+  for cmd in "${broken[@]}"; do rm -f "$bin/$cmd"; done
+fi
 mkdir -p "$home"
 printf '*\n' > "$home/.gitignore"
 work="$(mktemp -d "$home/.download.XXXXXX")"

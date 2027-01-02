@@ -203,6 +203,17 @@ SHALL be advisory and SHALL NOT block convergence.
 - **WHEN** a language has an AST rule mechanism or the repository has inferred properties
 - **THEN** `project-rules:<language>` and `invariants` items are listed as advisory
 
+#### Scenario: Project rules in place
+
+- **WHEN** an enforced ESLint, Biome, Oxlint, Ruff, Pylint, Flake8 or Clippy configuration holds a
+  project rule that a test exercises, or a change review row of that language records an existing
+  rule file as `staticRule`
+- **THEN** `project-rules:<language>` is no longer listed
+- **AND** generated `.ael` boundaries or an untested rule alone do not remove it
+
+- Implementation: src/workflow/linters.rs
+- Verify: test workflow::tests::project_rules_are_recognized
+
 #### Scenario: Redundant waivers
 
 - **WHEN** a requirement that is not marked `Invariant: yes` has both `Formal: none (reason)` and a

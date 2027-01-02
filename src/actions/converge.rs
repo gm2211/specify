@@ -273,7 +273,7 @@ fn linters(assess: &Value, cfg: &Value, cmd: &str, list: &mut Checklist) {
             v["detail"] = json!({"tool":row["tool"],"evidence":row["evidence"]});
             list.require(v)
         }
-        if !s(&row["rules"]).is_empty() {
+        if !s(&row["rules"]).is_empty() && arr(&row["projectRules"]).is_empty() {
             list.suggest(item(
                 &format!("project-rules:{key}"),
                 format!(
@@ -1008,6 +1008,27 @@ mod tests {
                 .iter()
                 .any(|r| r == "project-rules:rust")
         );
+        // The advice stops once a language has project rules.
+        let mut list = Checklist {
+            remaining: vec![],
+            advisory: vec![],
+            applied: vec![],
+        };
+        let row = |rules: Value| json!({"linters":[{"language":"Rust","status":"enforced","rules":"Clippy","projectRules":rules}]});
+        linters(
+            &row(json!(["clippy.toml"])),
+            &json!({"linters":{"required":true}}),
+            "x",
+            &mut list,
+        );
+        assert!(list.advisory.is_empty());
+        linters(
+            &row(json!([])),
+            &json!({"linters":{"required":true}}),
+            "x",
+            &mut list,
+        );
+        assert_eq!(list.advisory[0]["id"], "project-rules:rust");
         for i in arr(&v["remaining"]) {
             assert!(
                 !s(&i["next"]).is_empty() && !s(&i["guide"]).is_empty(),

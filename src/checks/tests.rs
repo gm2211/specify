@@ -1274,3 +1274,121 @@ fn linters_required_in_gate() {
         assert!(config(root).is_err(), "{bad}");
     }
 }
+#[test]
+#[cfg(unix)]
+fn tool_errors_are_shown() {
+    let dir = project(
+        "- Formal: quint formal/m.qnt safe\n- Formal: lemmascript sample.ts\n- Verify: test x",
+    );
+    let root = dir.path();
+    fs::write(root.join("formal/m.qnt"), "module m {}\n").unwrap();
+    fs::write(root.join("sample.ts"), "export const id = 1\n").unwrap();
+    let message = |tool: &str, body: &str| {
+        let bin = fixture(root, body);
+        let opts = json!({"tool":tool,format!("{tool}-bin"):bin});
+        let v = run("formal check", root, &opts).unwrap().0;
+        let o = v["results"][0]["outcome"].clone();
+        assert_eq!(o["status"], "error", "{v}");
+        assert_eq!(v["results"][0]["ok"], false);
+        s(&o["message"]).to_owned()
+    };
+    // A rejected model reports Quint's diagnostic, with colors, underlines and the root removed.
+    let m = message(
+        "quint",
+        r#"printf '\n \033[31mError\033[0m [QNT409]: Conflicting names\n\n  at %s/formal/m.qnt:1:1\n  ^^^^\nerror: parsing failed\n' "$PWD" >&2
+exit 1"#,
+    );
+    assert!(
+        m.starts_with(
+            "Quint did not report a result for safe (exit 1): Error [QNT409]: Conflicting names at "
+        ),
+        "{m}"
+    );
+    assert!(m.ends_with("formal/m.qnt:1:1 error: parsing failed"), "{m}");
+    let m = message("quint", "exit 1");
+    assert!(m.ends_with("(exit 1, no output)"), "{m}");
+    let m = message("quint", "echo error: $(printf '%02000d' 0); exit 1");
+    assert!(m.chars().count() < 700, "{m}");
+    let m = message(
+        "lemmascript",
+        "echo 'error TS2304: Cannot find name foo' >&2; exit 2",
+    );
+    assert_eq!(
+        m,
+        "LemmaScript could not inspect the linked source (exit 2): error TS2304: Cannot find name foo"
+    );
+    // A tool that cannot start says so, and names its repair. It never reads as a model problem.
+    for (tool, name) in [("quint", "Quint"), ("lemmascript", "LemmaScript")] {
+        for body in [
+            r#"exec "/nonexistent/tool" "$@""#,
+            "echo 'code: MODULE_NOT_FOUND' >&2; exit 1",
+        ] {
+            let m = message(tool, body);
+            assert!(
+                m.starts_with(&format!("{name} is broken, so nothing was checked: ")),
+                "{m}"
+            );
+            assert!(
+                m.ends_with(&format!("`bash formal/install-tools.sh {tool}`")),
+                "{m}"
+            );
+        }
+        let m = message(tool, r#"exec "/nonexistent/tool" "$@""#);
+        assert!(m.contains("/nonexistent/tool"), "{m}");
+    }
+    // A file the system refuses to start is broken too, not an unexplained result.
+    fs::write(root.join("plain"), "not executable").unwrap();
+    let opts = json!({"tool":"quint","quint-bin":root.join("plain")});
+    let v = run("formal check", root, &opts).unwrap().0;
+    let m = s(&v["results"][0]["outcome"]["message"]);
+    assert!(
+        m.starts_with("Quint is broken") && m.contains("ermission denied"),
+        "{m}"
+    );
+}
+#[test]
+#[cfg(unix)]
+fn architecture_control_keeps_python_projects() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for d in ["openspec/specs", ".ael", "scripts"] {
+        fs::create_dir_all(root.join(d)).unwrap();
+    }
+    fs::write(root.join("scripts/server.py"), "x = 1\n").unwrap();
+    fs::write(root.join(".ael/kcl.mod"), "module").unwrap();
+    fs::write(
+        root.join(".ael/control.json"),
+        r#"{"source":"scripts/server.py","import":"from vault import lock"}"#,
+    )
+    .unwrap();
+    // Like AEL, resolve a sibling import only inside a Python project.
+    let tool = fixture(
+        root,
+        r#"
+if [ "$1" = contract ]; then
+echo '{"corpus_status":"complete","items":[{"status":"ok","file":"scripts/server.py","contract":{"kind":"source","ownership":"owned","exists":true,"boundaries_enforced":true,"owners":["server"],"forbids":[{"target":"component.vault"}]}}]}'
+exit 0
+fi
+diags='[]'
+code=0
+if grep -q 'from vault' scripts/server.py && [ -f scripts/pyproject.toml ]; then
+  diags='[{"severity":"error","rule":"arch/forbidden-dep","message":"forbidden","loc":{"file":"scripts/server.py","line":3}}]'
+  code=1
+fi
+echo '{"status":"evaluated","strict":true,"entities":1,"phases":{"spec_compile":"ran","static_graph":"ran","code_boundaries":"ran","drift_and_pins":"ran"},"diagnostics":'"$diags"'}'
+exit "$code"
+"#,
+    );
+    let control = || {
+        let opts = json!({"policy":"strict","ael-bin":tool});
+        let (report, _) = run("gate", root, &opts).unwrap();
+        report["architecture"]["negativeControl"].clone()
+    };
+    assert_eq!(control(), "failed");
+    fs::write(
+        root.join("scripts/pyproject.toml"),
+        "[project]\nname = \"x\"\n",
+    )
+    .unwrap();
+    assert_eq!(control(), "rejected forbidden import");
+}

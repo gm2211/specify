@@ -209,15 +209,17 @@
       "models": []
     },
     "adoption/Convergence checklist": {
-      "intent": "f89ccf96abf0c72e",
+      "intent": "e394b134290d2df7",
       "tests": [
         "converge::tests::converge_is_idempotent",
         "converge::tests::converge_reports_adoption",
         "report: reports/junit.xml",
-        "report: reports/quint-connect.tap"
+        "report: reports/quint-connect.tap",
+        "workflow::tests::project_rules_are_recognized"
       ],
       "bindings": [
         "Implementation src/actions/converge.rs",
+        "Implementation src/workflow/linters.rs",
         "Test-source src/actions/converge.rs",
         "receipt: reports/receipt.json"
       ],
@@ -1030,11 +1032,12 @@
       "invariant": true
     },
     "formal-check/Project architecture coverage": {
-      "intent": "7cb4f1633ef59812",
+      "intent": "2abbe136c7cb04c8",
       "tests": [
         "actions::tests::architecture_migration",
         "architecture::contract_batches_bound_argv_not_file_count",
         "architecture::contract_coverage",
+        "checks::tests::architecture_control_keeps_python_projects",
         "checks::tests::architecture_control_must_fail_at_injected_import",
         "checks::tests::architecture_without_links",
         "report: reports/junit.xml",
@@ -1112,6 +1115,22 @@
       ],
       "bindings": [
         "Implementation src/checks/adapters/proofs.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "formal-check/Tool errors are explained": {
+      "intent": "2dfc6f4e0f0cd83a",
+      "tests": [
+        "checks::tests::tool_errors_are_shown",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation src/checks/adapters.rs",
+        "Implementation src/checks/adapters/proofs.rs",
+        "Test-source src/checks/tests.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -1691,16 +1710,19 @@
       "models": []
     },
     "init/Verification tool installer": {
-      "intent": "5e7ae0515b76d27a",
+      "intent": "e15ec2d44041c12f",
       "tests": [
         "actions::tests::tool_installer_matches_ci_pins",
         "actions::tests::tool_installer_rejects_tampered_downloads",
+        "actions::tests::tool_installer_reports_broken_wrappers",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
         "Implementation formal/install-tools.sh",
         "Implementation src/actions/install-tools.sh.in",
+        "Implementation src/actions/install.rs",
+        "Test-source src/actions/tests.rs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -2035,7 +2057,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock de2467040bd6d0eaf7362a9ee1bef2f024090b651ec55f5727a94ad2379ec945",
+        "Dependency Cargo.lock df3f229f6093db8b721a4f1b9af974f9a07342f00f66cc5375d14d5b2353a2e9",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

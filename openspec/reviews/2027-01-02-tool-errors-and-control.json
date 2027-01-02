@@ -1,0 +1,385 @@
+{
+  "base": "983730103b285fa0c0bb11394d36a410b3d426cc",
+  "digest": "d76c62d62aaed596fb9ac917070f1f736003cab27bd819c3055aa836652a7a0e",
+  "rows": [
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml: Only the release pin and usage comment move to v0.16.3; review reconciliation is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml: Only the release pin moves to v0.16.3; the spec preview step is the same.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml: Only the package version moves to 0.16.3.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads",
+        "actions::tests::tool_installer_reports_broken_wrappers"
+      ],
+      "decision": "changed",
+      "reason": "The generated installer stops at the first failed step, refuses to link a missing program and reports broken wrappers under --check; pins and checksums are the same",
+      "test": "actions::tests::tool_installer_reports_broken_wrappers",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on failing downloads and files on disk, which the test drives"
+      }
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs: Only the condition for one advisory changes; applied steps, required items and the converged verdict do not depend on it.",
+      "test": "converge::tests::converge_is_idempotent"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Convergence checklist",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption",
+        "workflow::tests::project_rules_are_recognized"
+      ],
+      "decision": "changed",
+      "reason": "The project-rules advisory is listed only while a language row has no projectRules evidence",
+      "test": "converge::tests::converge_reports_adoption",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the advisory depends on project files read at run time, which the test supplies"
+      }
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs: The policy ratchet code is not touched.",
+      "test": "converge::tests::converge_ratchets_policy"
+    },
+    {
+      "path": "src/actions/converge.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/actions/converge.rs: The unapproved waiver advisory is not touched.",
+      "test": "waiver_approval_by_listed_reviewer"
+    },
+    {
+      "path": "src/actions/install-tools.sh.in",
+      "requirement": "init/Verification tool installer",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads",
+        "actions::tests::tool_installer_reports_broken_wrappers"
+      ],
+      "decision": "changed",
+      "reason": "Each install step returns on failure because set -e is off inside the || list, link requires an executable target, and a wrapper whose target is gone counts as broken",
+      "test": "actions::tests::tool_installer_reports_broken_wrappers",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on failing downloads and files on disk, which the test drives"
+      }
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Proactive assessment",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::proactive_assessment"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs: The assess next step is not touched; only on_path, which fills the toolchain report, changes.",
+      "test": "workflow::tests::proactive_assessment"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Setup maintenance",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Installation drift", "init/Release integrity", "init/Upgrade safety"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs: Managed file refresh, drift detection and release integrity are not touched; doctor only stops counting a wrapper without a program as an installed tool.",
+      "test": "init/Installation drift"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "adoption/Stable baseline keys",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["legacy_baseline_keys"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs: The baseline migration edit in the upgrade plan is not touched.",
+      "test": "legacy_baseline_keys"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_keeps_python_projects",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "The contract gains the control copy scenario, which src/checks/control.rs implements; the architecture planning in install.rs keeps its behavior",
+      "test": "actions::tests::architecture_migration",
+      "staticRule": {
+        "rule": "none",
+        "reason": "planning depends on the sources found at run time, which the test supplies"
+      }
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Managed agent instructions",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Managed agent instructions"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs: The managed instructions region and skills are generated as before.",
+      "test": "init/Managed agent instructions"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Pre-push hook",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["init/Portable bootstrap"],
+      "decision": "unaffected",
+      "reason": "In src/actions/install.rs: The pre-push hook script and its installation are not touched.",
+      "test": "init/Portable bootstrap"
+    },
+    {
+      "path": "src/actions/install.rs",
+      "requirement": "init/Verification tool installer",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads",
+        "actions::tests::tool_installer_reports_broken_wrappers"
+      ],
+      "decision": "changed",
+      "reason": "on_path rejects an installer wrapper whose exec target is missing, because the CLI would find that wrapper before a working copy on PATH",
+      "test": "actions::tests::tool_installer_reports_broken_wrappers",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on failing downloads and files on disk, which the test drives"
+      }
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Architecture checks",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["formal-check/Architecture checks"],
+      "decision": "unaffected",
+      "reason": "In src/checks/adapters.rs: AEL reports are judged as before; an executable that cannot start was already an error and now says so.",
+      "test": "formal-check/Architecture checks"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Lean theorems",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks/adapters.rs: The theorem certificate and axiom checks are not touched; capture is shared, and only failed starts get a new message.",
+      "test": "checks::tests::lean_proof_requires_single_matching_certificate_and_standard_axioms"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Quint backends",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Quint never falls back to a shared server",
+        "TLC temporal checks",
+        "concurrent_quint_runs_get_distinct_endpoints"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks/adapters.rs: Backend arguments, endpoints and the holds and fails markers are the same; only the message of a run without a result changes.",
+      "test": "Quint never falls back to a shared server"
+    },
+    {
+      "path": "src/checks/adapters.rs",
+      "requirement": "formal-check/Tool errors are explained",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["checks::tests::tool_errors_are_shown"],
+      "decision": "new",
+      "reason": "explain quotes the first error lines of a run without a result, and broken recognizes exit 126 or 127, a refused start and a missing Node module; the status stays error",
+      "test": "checks::tests::tool_errors_are_shown",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the message depends on the tool's exit code and output, which the test drives"
+      }
+    },
+    {
+      "path": "src/checks/adapters/proofs.rs",
+      "requirement": "formal-check/Rust verification",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "checks::tests::verus_rejects_exclusions_and_external_inputs_before_spawn",
+        "verus_rejects_an_empty_verification"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks/adapters/proofs.rs: Whole-crate result checks are not touched; only an executable that cannot start gets a new message.",
+      "test": "checks::tests::verus_rejects_exclusions_and_external_inputs_before_spawn"
+    },
+    {
+      "path": "src/checks/adapters/proofs.rs",
+      "requirement": "formal-check/Tool errors are explained",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["checks::tests::tool_errors_are_shown"],
+      "decision": "new",
+      "reason": "LemmaScript info and check failures now carry its error, and Lean reports an executable that cannot start as broken instead of a failed theorem",
+      "test": "checks::tests::tool_errors_are_shown",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the message depends on the tool's exit code and output, which the test drives"
+      }
+    },
+    {
+      "path": "src/checks/adapters/proofs.rs",
+      "requirement": "formal-check/TypeScript verification",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "checks::tests::lemmascript_rejects_classes_and_bypass_directives",
+        "lemmascript_requires_dafny"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/checks/adapters/proofs.rs: Source restrictions, metadata checks and Dafny verdicts are not touched; failed runs keep status error with a fuller message.",
+      "test": "checks::tests::lemmascript_rejects_classes_and_bypass_directives"
+    },
+    {
+      "path": "src/checks/control.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_keeps_python_projects",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "changed",
+      "reason": "The disposable copy keeps pyproject.toml, pnpm-workspace.yaml and .ignore, so AEL resolves imports there as it does in the project",
+      "test": "checks::tests::architecture_control_keeps_python_projects",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the result depends on which files reach the copy at run time, which the test drives"
+      }
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Convergence checklist",
+      "state": "changed",
+      "deleted": false,
+      "selectors": [
+        "converge::tests::converge_is_idempotent",
+        "converge::tests::converge_reports_adoption",
+        "workflow::tests::project_rules_are_recognized"
+      ],
+      "decision": "changed",
+      "reason": "Each language row gains projectRules: rule files recorded as staticRule, or a configured rule that an enforced linter runs and a test exercises",
+      "test": "workflow::tests::project_rules_are_recognized",
+      "staticRule": {
+        "rule": "none",
+        "reason": "recognition depends on project files read at run time, which the test supplies"
+      }
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Linter setup per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "workflow::tests::assessment_ranks_missing_linters",
+        "workflow::tests::linter_setup_per_language"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/workflow/linters.rs: Linter status, evidence and setup steps are computed as before; the row only gains projectRules.",
+      "test": "workflow::tests::assessment_ranks_missing_linters"
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "adoption/Project rules per language",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["workflow::tests::project_rules_per_language"],
+      "decision": "unaffected",
+      "reason": "In src/workflow/linters.rs: The mechanism named for each language and the Project rules line are the same; Specify still runs no rules and reads no lint results.",
+      "test": "workflow::tests::project_rules_per_language"
+    },
+    {
+      "path": "src/workflow/linters.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "In src/workflow/linters.rs: The gate reads only the linter status of each row, which is computed as before.",
+      "test": "checks::tests::linters_required_in_gate"
+    }
+  ]
+}

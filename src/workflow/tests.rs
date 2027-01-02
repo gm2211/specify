@@ -737,3 +737,58 @@ fn legacy_baseline_keys() {
     let bad = json!({"version":1,"sources":{},"findings":{r#"["a/B","no-before","reworded"]"#: h}});
     assert!(read_baseline(&bad.to_string()).is_err());
 }
+#[test]
+fn project_rules_are_recognized() {
+    let found = |root: &Path, lang: &str| {
+        let rows = inventory(root)["linters"].clone();
+        arr(&rows).iter().find(|r| r["language"] == lang).unwrap()["projectRules"].clone()
+    };
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    put(root, "src/a.ts", "export const a = 1\n");
+    put(root, "src/b.py", "b = 1\n");
+    put(root, "package.json", r#"{"scripts":{"lint":"eslint ."}}"#);
+    put(
+        root,
+        ".github/workflows/ci.yml",
+        "jobs:\n  a:\n    steps:\n      - run: npm run lint\n",
+    );
+    // A linter without project rules, and generated AEL boundaries alone, keep the advice.
+    let plain = "import b from './.ael/boundaries.eslint.json' with { type: 'json' };\nexport default [b];\n";
+    put(root, "eslint.config.mjs", plain);
+    let test =
+        "import { ESLint } from 'eslint';\ntest('rule', () => new ESLint().lintText('x'));\n";
+    put(root, "tests/lint.test.ts", test);
+    assert_eq!(found(root, "TypeScript"), json!([]));
+    // Built-in selectors and a local plugin both count, once a test exercises them.
+    for config in [
+        "export default [{ rules: { 'no-restricted-syntax': ['error', 'X'] } }];\n",
+        "import project from './lint/rules.mjs';\nexport default [project];\n",
+    ] {
+        put(root, "eslint.config.mjs", config);
+        assert_eq!(found(root, "TypeScript"), json!(["eslint.config.mjs"]));
+        put(root, "tests/lint.test.ts", "test('other', () => {});\n");
+        assert_eq!(found(root, "TypeScript"), json!([]));
+        put(root, "tests/lint.test.ts", test);
+    }
+    // Rules that neither CI nor a hook runs do not count.
+    put(root, ".github/workflows/ci.yml", "jobs: {}\n");
+    assert_eq!(found(root, "TypeScript"), json!([]));
+    // Any language counts through a change review row that names an existing rule and a test.
+    let record = |rule: &str| {
+        let row = json!({"path":"src/b.py","test":"t","staticRule":{"rule":rule,"reason":"r"}});
+        put(
+            root,
+            "formal/review.json",
+            &json!({"rows":[row]}).to_string(),
+        )
+    };
+    for rule in ["none", "lint/missing.yml"] {
+        record(rule);
+        assert_eq!(found(root, "Python"), json!([]));
+    }
+    put(root, "lint/clock.yml", "language: python\n");
+    record("lint/clock.yml");
+    assert_eq!(found(root, "Python"), json!(["lint/clock.yml"]));
+    assert_eq!(found(root, "TypeScript"), json!([]));
+}

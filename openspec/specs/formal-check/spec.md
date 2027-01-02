@@ -224,6 +224,33 @@ project dependencies stay caller-managed.
 - **WHEN** `quint` is not on PATH
 - **THEN** its checks report `unavailable` and the run fails
 
+### Requirement: Tool errors are explained
+
+When a tool ends without a result, the check SHALL stay an error and its message SHALL name the exit
+code and quote the tool's own error, shortened. When the executable itself cannot start, the message
+SHALL say that the tool is broken and that nothing was checked, and SHALL name the command that
+repairs it.
+
+#### Scenario: Rejected model
+
+- **WHEN** Quint rejects a model, for example with a `QNT` diagnostic
+- **THEN** the gate shows that diagnostic and its location
+
+#### Scenario: Uninspectable source
+
+- **WHEN** LemmaScript cannot inspect the linked source
+- **THEN** the gate shows LemmaScript's error
+
+#### Scenario: Broken installation
+
+- **WHEN** `.specify/tools/bin/quint` points at a missing program
+- **THEN** the gate says Quint is broken and suggests `bash formal/install-tools.sh quint`
+
+- Implementation: src/checks/adapters.rs
+- Implementation: src/checks/adapters/proofs.rs
+- Test-source: src/checks/tests.rs
+- Verify: test checks::tests::tool_errors_are_shown
+
 ### Requirement: Evidence boundary
 
 Results SHALL retain `formal-models-only` for model-only runs and use `linked-checks-only` when
@@ -384,6 +411,13 @@ SHALL report project gaps.
 - **WHEN** a model accepts production code and also accepts the forbidden import injected in an
   isolated copy
 - **THEN** the strict gate rejects its architecture evidence
+
+#### Scenario: Control copy resolves imports like the project
+
+- **WHEN** a Python project resolves sibling imports through a nested `pyproject.toml`
+- **THEN** the isolated copy keeps that file, so AEL rejects the injected import there too
+
+- Verify: test checks::tests::architecture_control_keeps_python_projects
 
 ### Requirement: Boundary lint export
 

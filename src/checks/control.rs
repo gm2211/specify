@@ -30,7 +30,10 @@ pub(super) fn snapshot(root: &Path, dest: &Path) -> Result<(), String> {
                         | "tsconfig.json"
                         | "package.json"
                         | "jsconfig.json"
+                        | "pyproject.toml"
+                        | "pnpm-workspace.yaml"
                         | ".gitignore"
+                        | ".ignore"
                 )
             )
         {
