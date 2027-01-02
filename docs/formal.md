@@ -425,14 +425,14 @@ makes no network requests and never publishes the result.
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.3
     with: # all optional
       root: .
       tools: auto
       policy: '' # strict, incremental or warn (empty uses formal/specify.json)
       test-reports-artifact: '' # artifact holding the reports that Verify lines read
       test-reports-path: reports # where it is extracted, under the root
-      specify-ref: v0.16.2 # keep equal to the tag above
+      specify-ref: v0.16.3 # keep equal to the tag above
       cache: true # reuse passing checks between runs (actions/cache); false re-runs everything
 ```
 
@@ -453,12 +453,12 @@ read-only:
 ```yaml
 jobs:
   formal:
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.3
   comment:
     needs: formal
     if: always() && github.event_name == 'pull_request'
     permissions: { pull-requests: write }
-    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.16.2
+    uses: gm2211/specify/.github/workflows/gate-comment.yml@v0.16.3
 ```
 
 Fork pull requests skip posting. The comment links to the run and folds gate results below the
@@ -486,7 +486,7 @@ jobs:
         with: { name: test-reports, path: reports/junit.xml }
   gate:
     needs: test
-    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.2
+    uses: gm2211/specify/.github/workflows/formal.yml@v0.16.3
     with: { test-reports-artifact: test-reports }
 ```
 
