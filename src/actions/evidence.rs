@@ -1,6 +1,6 @@
 use super::*;
 fn fields(v: &Value, label: &str) -> R<()> {
-    if !v.as_object().is_some_and(|m| !m.is_empty()) {
+    if v.as_object().is_none_or(|m| m.is_empty()) {
         return Err(format!("{label} must be a nonempty JSON object"));
     }
     Ok(())
