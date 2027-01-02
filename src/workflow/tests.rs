@@ -760,6 +760,20 @@ fn project_rules_are_recognized() {
         "import { ESLint } from 'eslint';\ntest('rule', () => new ESLint().lintText('x'));\n";
     put(root, "tests/lint.test.ts", test);
     assert_eq!(found(root, "TypeScript"), json!([]));
+    // A restriction inside the generated boundaries region is not a project rule.
+    put(
+        root,
+        "eslint.config.mjs",
+        "export default [\n// specify:begin:boundaries\n{ rules: { 'no-restricted-imports': ['error', 'X'] } },\n// specify:end:boundaries\n];\n",
+    );
+    put(
+        root,
+        "tests/lint.test.ts",
+        "test('no-restricted- eslint', () => new ESLint().lintText('x'));\n",
+    );
+    assert_eq!(found(root, "TypeScript"), json!([]));
+    put(root, "eslint.config.mjs", plain);
+    put(root, "tests/lint.test.ts", test);
     // Built-in selectors and a local plugin both count, once a test exercises them.
     for config in [
         "export default [{ rules: { 'no-restricted-syntax': ['error', 'X'] } }];\n",

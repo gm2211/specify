@@ -209,7 +209,8 @@ SHALL be advisory and SHALL NOT block convergence.
   project rule that a test exercises, or a change review row of that language records an existing
   rule file as `staticRule`
 - **THEN** `project-rules:<language>` is no longer listed
-- **AND** generated `.ael` boundaries or an untested rule alone do not remove it
+- **AND** generated `.ael` boundaries (the text between `specify:begin:boundaries` and
+  `specify:end:boundaries`) or an untested rule alone do not remove it
 
 - Implementation: src/workflow/linters.rs
 - Verify: test workflow::tests::project_rules_are_recognized

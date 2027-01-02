@@ -381,6 +381,26 @@ const BUILD: &[&str] = &[
     "DESCRIPTION",
 ];
 
+/// The text without the lines from `specify:begin:boundaries` to `specify:end:boundaries`, which
+/// `specify boundaries` generates and which are not project rules.
+fn without_generated(t: &str) -> String {
+    let mut skip = false;
+    let mut out = String::new();
+    for line in t.lines() {
+        if line.contains("specify:begin:boundaries") {
+            skip = true
+        }
+        if !skip {
+            out.push_str(line);
+            out.push('\n')
+        }
+        if line.contains("specify:end:boundaries") {
+            skip = false
+        }
+    }
+    out
+}
+
 fn text(root: &Path, f: &str) -> Option<String> {
     if f.split('/').any(|p| p == ".." || p.is_empty()) {
         return None;
@@ -534,6 +554,7 @@ pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
         if runs && let Some((marker, test)) = project_markers(rule.tool) {
             let matches = |f: &str, patterns: &[&str]| {
                 text(root, f)
+                    .map(|t| without_generated(&t))
                     .is_some_and(|t| patterns.iter().all(|p| Regex::new(p).unwrap().is_match(&t)))
             };
             let configs: Vec<_> = evidence.iter().filter(|f| matches(f, &[marker])).collect();
