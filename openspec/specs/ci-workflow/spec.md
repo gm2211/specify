@@ -192,6 +192,42 @@ Maintainers SHALL be able to pack and smoke-test a host release with a checksum 
 - Test-source: scripts/rust.test.mjs
 - Dependency: scripts/rust-tests.json
 
+### Requirement: One script runs the whole check
+
+`scripts/check.sh` SHALL install the pinned tools and run the whole check on an unprepared machine.
+
+- Verify: test ci-workflow/One script prepares a machine and runs the whole check
+
+#### Scenario: Argos checks a pull request on its own Mac
+
+- **WHEN** Argos runs `scripts/check.sh` in a fresh checkout
+- **THEN** the pinned tools are installed, every check runs and any failure fails the script
+
+- Implementation: scripts/check.sh
+- Implementation: scripts/install-shellcheck.sh
+- Test-source: scripts/merge.test.mjs
+
+### Requirement: Agents leave merging to Argos
+
+The repository's Claude Code hook SHALL refuse a command that merges a pull request or pushes to
+main, and SHALL let every other command through.
+
+- Verify: test ci-workflow/Agents leave merging to Argos
+
+#### Scenario: An agent tries to merge its own pull request
+
+- **WHEN** Claude Code is about to run `gh pr merge`, GitHub's merge API or a push to main
+- **THEN** the hook blocks the command and says how to ask Argos for the merge
+
+#### Scenario: Source of the merge decision
+
+- **WHEN** a reader asks why agents do not merge
+- **THEN** the record is the request of 2027-01-02, "it should be something in all repos that all
+  agents that build locally follow"
+
+- Implementation: .claude/hooks/merge-through-argos.sh
+- Test-source: scripts/merge.test.mjs
+
 ### Requirement: Pull request spec preview
 
 Managed CI SHALL summarize new, changed and removed requirements in one updated PR comment. Show a

@@ -611,6 +611,21 @@
       "bounds": [],
       "models": []
     },
+    "ci-workflow/Agents leave merging to Argos": {
+      "intent": "800a06d5bfc5a27a",
+      "tests": [
+        "ci-workflow/Agents leave merging to Argos",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation .claude/hooks/merge-through-argos.sh",
+        "Test-source scripts/merge.test.mjs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
     "ci-workflow/Base ref and test reports": {
       "intent": "80903c5423d25150",
       "tests": [
@@ -696,6 +711,22 @@
         "Implementation scripts/lint-all.sh",
         "Implementation scripts/pack-local.sh",
         "Test-source scripts/rust.test.mjs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ci-workflow/One script runs the whole check": {
+      "intent": "17a28158431b0720",
+      "tests": [
+        "ci-workflow/One script prepares a machine and runs the whole check",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation scripts/check.sh",
+        "Implementation scripts/install-shellcheck.sh",
+        "Test-source scripts/merge.test.mjs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -2035,7 +2066,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock de2467040bd6d0eaf7362a9ee1bef2f024090b651ec55f5727a94ad2379ec945",
+        "Dependency Cargo.lock c47bb542ff2d4a43204c436f0fe49e6edcb5f1a2bb5ee859bb99b5624fd0d4c8",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",

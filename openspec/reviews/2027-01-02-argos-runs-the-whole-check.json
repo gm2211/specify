@@ -1,0 +1,94 @@
+{
+  "base": "983730103b285fa0c0bb11394d36a410b3d426cc",
+  "digest": "e3b939d2cde9da64f10416a1120955b28233c4ffa627d2fd9ca49a1a75f68279",
+  "rows": [
+    {
+      "path": ".claude/hooks/merge-through-argos.sh",
+      "requirement": "ci-workflow/Agents leave merging to Argos",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["ci-workflow/Agents leave merging to Argos"],
+      "decision": "new",
+      "reason": "New hook: refuses merge commands and pushes to main, and allows everything else. The test feeds it both kinds and checks that the project settings register it.",
+      "test": "ci-workflow/Agents leave merging to Argos",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the change review step is untouched and only the release pin moves to v0.16.4.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": ".github/workflows/formal.yml",
+      "requirement": "ci-workflow/Pull request spec preview",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "ci-workflow/Local pull request description",
+        "ci-workflow/Pull request spec preview"
+      ],
+      "decision": "unaffected",
+      "reason": "In .github/workflows/formal.yml, the spec preview step is untouched and only the release pin moves to v0.16.4.",
+      "test": "ci-workflow/Local pull request description"
+    },
+    {
+      "path": "Cargo.toml",
+      "requirement": "ci-workflow/Release tarballs",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Release tarballs"],
+      "decision": "unaffected",
+      "reason": "In Cargo.toml, only the package version moves to 0.16.4; tarball packaging is unchanged.",
+      "test": "ci-workflow/Release tarballs"
+    },
+    {
+      "path": "formal/install-tools.sh",
+      "requirement": "init/Verification tool installer",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::tool_installer_matches_ci_pins",
+        "actions::tests::tool_installer_rejects_tampered_downloads"
+      ],
+      "decision": "unaffected",
+      "reason": "In formal/install-tools.sh, only the release tag in the header comment moves to v0.16.4; tool pins and checksums stay.",
+      "test": "actions::tests::tool_installer_matches_ci_pins"
+    },
+    {
+      "path": "scripts/check.sh",
+      "requirement": "ci-workflow/One script runs the whole check",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["ci-workflow/One script prepares a machine and runs the whole check"],
+      "decision": "new",
+      "reason": "New script: installs the pinned tools, then runs npm run check, which already holds the shared local and CI checks. Nothing in those checks changes.",
+      "test": "ci-workflow/One script prepares a machine and runs the whole check",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    },
+    {
+      "path": "scripts/install-shellcheck.sh",
+      "requirement": "ci-workflow/One script runs the whole check",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["ci-workflow/One script prepares a machine and runs the whole check"],
+      "decision": "new",
+      "reason": "New script: installs the pinned, checksum-verified ShellCheck that npm run lint needs when the machine has none.",
+      "test": "ci-workflow/One script prepares a machine and runs the whole check",
+      "staticRule": {
+        "rule": "none",
+        "reason": "Shell scripts with one caller each: ShellCheck covers their form and the named test covers their steps."
+      }
+    }
+  ]
+}
