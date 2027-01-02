@@ -386,8 +386,20 @@ fn search_path() -> Option<std::ffi::OsString> {
     }
     std::env::var_os("PATH")
 }
+/// Whether an installer wrapper names a program that is gone, as an interrupted install or a moved
+/// checkout leaves behind. The CLI finds it before any working copy on PATH.
+fn dangling(wrapper: &Path) -> bool {
+    fs::read_to_string(wrapper).is_ok_and(|text| {
+        text.lines()
+            .filter_map(|l| l.strip_prefix("exec \"")?.strip_suffix("\" \"$@\""))
+            .any(|target| !Path::new(target).is_file())
+    })
+}
 fn on_path(root: &Path, name: &str) -> bool {
     let local = root.join(TOOLS_BIN);
+    if dangling(&local.join(name)) {
+        return false;
+    }
     std::iter::once(local)
         .chain(search_path().iter().flat_map(std::env::split_paths))
         .any(|dir| {

@@ -303,6 +303,61 @@ const FALLBACK: Rule = Rule {
     setup: "Run `semgrep scan --config auto --error` or adopt the language's standard linter.",
     rules: "ast-grep or Semgrep rules",
 };
+/// How a tool's configuration shows a project rule, and the texts a test of such a rule contains.
+/// Other tools count only through a `staticRule` in a change review record.
+fn project_markers(tool: &str) -> Option<(&'static str, [&'static str; 2])> {
+    Some(match tool {
+        "ESLint, Biome or Oxlint" => (
+            r#"\bno-restricted-(?:syntax|imports|properties|globals)\b|\bnoRestricted\w+|(?:\bfrom|\brequire\()\s*['"]\.{1,2}/[^'"]+\.[cm]?[jt]s['"]"#,
+            [
+                r"(?i)\b(?:eslint|biome|oxlint)\b",
+                r"\bRuleTester\b|\blintText\b|\blintFiles\b|\bnew\s+Linter\b|\bno-restricted-|\bnoRestricted",
+            ],
+        ),
+        "Ruff, Pylint or Flake8" => (
+            r"\bbanned-api\b|\bload-plugins\b|\blocal-plugins\b",
+            [
+                r"\b(?:ruff|pylint|flake8)\b",
+                r"\bTID251\b|\bbanned\b|\bCheckerTestCase\b|\bfixtures?\b",
+            ],
+        ),
+        "Clippy" => (
+            r"\bdisallowed[-_](?:methods|types|macros)\b",
+            [r"\bclippy\b", r"\bdisallowed[-_]"],
+        ),
+        _ => return None,
+    })
+}
+/// Rule files that change review records name as `staticRule`, with the language of the reviewed
+/// path. A record also names the requirement's test.
+fn recorded_rules(root: &Path) -> Vec<(&'static str, String)> {
+    let cfg = crate::common::config(root).unwrap_or_default();
+    let place = cfg["reviewRecords"]
+        .as_str()
+        .unwrap_or("formal/review.json");
+    let mut records = vec![place.to_owned()];
+    if let Ok(dir) = fs::read_dir(root.join(place)) {
+        records = dir
+            .flatten()
+            .map(|e| join(place, &e.file_name().to_string_lossy()))
+            .filter(|f| f.ends_with(".json"))
+            .collect()
+    }
+    let mut out = vec![];
+    for record in records {
+        let v: Value = text(root, &record)
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        for row in arr(&v["rows"]) {
+            let rule = s(&row["staticRule"]["rule"]);
+            if rule != "none" && !s(&row["test"]).is_empty() && text(root, rule).is_some() {
+                let lang = language(&ext(name(s(&row["path"]))).to_lowercase());
+                out.push((lang, rule.to_owned()))
+            }
+        }
+    }
+    out
+}
 const HOOKS: &[&str] = &[
     "lefthook.yml",
     ".lefthook.yml",
@@ -438,6 +493,8 @@ pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
         .iter()
         .filter_map(|f| Some((f.clone(), text(root, f)?)))
         .collect();
+    let recorded = recorded_rules(root);
+    let tests = vals(&inv["tests"]);
     let mut rows = vec![];
     for (lang, files) in counts {
         let rule = RULES
@@ -467,6 +524,23 @@ pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
         } else {
             "missing"
         };
+        // Evidence that project rules exist: a recorded staticRule, or a configured rule that an
+        // enforced linter runs together with a test that exercises it.
+        let mut project: BTreeSet<String> = recorded
+            .iter()
+            .filter(|(l, _)| *l == lang)
+            .map(|(_, f)| f.clone())
+            .collect();
+        if runs && let Some((marker, test)) = project_markers(rule.tool) {
+            let matches = |f: &str, patterns: &[&str]| {
+                text(root, f)
+                    .is_some_and(|t| patterns.iter().all(|p| Regex::new(p).unwrap().is_match(&t)))
+            };
+            let configs: Vec<_> = evidence.iter().filter(|f| matches(f, &[marker])).collect();
+            if !configs.is_empty() && tests.iter().any(|f| matches(f, &test)) {
+                project.extend(configs.into_iter().cloned())
+            }
+        }
         rows.push(json!({
             "language": lang,
             "files": files,
@@ -475,6 +549,7 @@ pub(crate) fn linters(root: &Path, inv: &Value) -> Value {
             "evidence": evidence,
             "setup": rule.setup,
             "rules": rule.rules,
+            "projectRules": project,
         }));
     }
     json!(rows)

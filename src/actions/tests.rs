@@ -693,6 +693,83 @@ fn tool_installer_rejects_tampered_downloads() {
     assert!(!root.join(".specify/tools/bin/ael").exists());
 }
 #[test]
+fn tool_installer_reports_broken_wrappers() {
+    crate::install::SEARCH_PATH.with(|p| *p.borrow_mut() = Some("/nonexistent".into()));
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "openspec/specs/a/spec.md",
+        "### Requirement: Bounded\n\nIt SHALL hold.\n\n- Formal: quint formal/a.qnt safe\n",
+    );
+    run("init", root, &json!({"skip-openspec":true,"tools":"none"})).unwrap();
+    let wrapper = root.join(".specify/tools/bin/quint");
+    let wrap = |target: &Path| {
+        let text = format!("#!/bin/sh\nexec \"{}\" \"$@\"\n", target.display());
+        executable(root, ".specify/tools/bin/quint", &text)
+    };
+    // A working quint on PATH does not hide the broken wrapper, which the CLI would find first.
+    executable(root, "fake/quint", "#!/bin/sh\necho 0\n");
+    executable(root, "fake/npm", "#!/bin/sh\nexit 1\n");
+    executable(
+        root,
+        "fake/curl",
+        "#!/bin/sh\nwhile [ $# -gt 1 ]; do if [ \"$1\" = --output ]; then : > \"$2\"; fi; shift; done\n",
+    );
+    let shell = |args: &[&str]| {
+        let out = Command::new("bash")
+            .arg(root.join("formal/install-tools.sh"))
+            .args(args)
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", root.join("fake").display()),
+            )
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).into_owned()
+                + &String::from_utf8_lossy(&out.stderr),
+        )
+    };
+    let installed = || {
+        let (v, _) = run("doctor", root, &json!({})).unwrap();
+        arr(&v["toolchain"]["tools"])
+            .iter()
+            .find(|t| t["tool"] == "quint")
+            .unwrap()["installed"]
+            .clone()
+    };
+    wrap(&root.join("gone/quint"));
+    let (ok, text) = shell(&["--check", "quint"]);
+    assert!(!ok);
+    assert!(text.contains("Broken: quint."), "{text}");
+    assert!(
+        text.contains("Run bash formal/install-tools.sh quint"),
+        "{text}"
+    );
+    assert_eq!(installed(), false);
+    wrap(&root.join("fake/quint"));
+    assert!(shell(&["--check", "quint"]).0);
+    assert_eq!(installed(), true);
+    // An install that fails halfway leaves no wrapper, not one that points at nothing.
+    fs::remove_file(root.join("fake/quint")).unwrap();
+    let script = root.join("formal/install-tools.sh");
+    let empty =
+        "z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg==";
+    let text = Regex::new(r"(?m)^quint_integrity=.*$")
+        .unwrap()
+        .replace(
+            &fs::read_to_string(&script).unwrap(),
+            format!("quint_integrity=sha512-{empty}").as_str(),
+        )
+        .into_owned();
+    fs::write(&script, text).unwrap();
+    let (ok, text) = shell(&["quint"]);
+    assert!(!ok && text.contains("Not installed: quint"), "{text}");
+    assert!(!wrapper.exists());
+}
+#[test]
 fn tool_installer_matches_ci_pins() {
     let script = include_str!("install-tools.sh.in");
     let workflow = include_str!("../../.github/workflows/formal.yml");

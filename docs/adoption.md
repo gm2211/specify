@@ -30,6 +30,9 @@ on x86-64 and arm64, verifies each checksum and installs into `.specify/tools`, 
 and the CLI puts first on PATH. It never uses sudo, brew or a global npm install. Quint model
 checking also needs Java, and Verus needs its Rust toolchain through rustup.
 
+`--check` also reports a wrapper in `.specify/tools/bin` whose program is missing, as an interrupted
+install or a moved checkout leaves behind. Run the script again to replace it.
+
 A security policy can still block a local install. Keep the requirement, the architecture policy and
 the gate policy unchanged, and rely on CI: `init` adds the workflow when the origin is on GitHub
 (`--no-ci` opts out) and `upgrade --ci` adds it later. `doctor` fails while a required tool is
@@ -171,6 +174,11 @@ lint results. Each new or changed row of the change review records the rule as `
 `none` with the reason a linter is not a good fit. Generate import boundaries from `.ael` with
 `specify boundaries` rather than writing them by hand. Leave behavior that depends on values or
 state to tests and models.
+
+`converge` lists `project-rules:<language>` until it finds such rules. It recognizes a restriction
+or a local plugin in an ESLint, Biome or Oxlint configuration, Ruff `banned-api` or a Pylint or
+Flake8 plugin, and Clippy `disallowed-*`, when CI or a hook runs the linter and a test file
+exercises the rule. For any other tool, name the rule file as `staticRule` in a change review row.
 
 ## Waivers
 
@@ -354,9 +362,10 @@ workflow pins through `upgrade`, and configuration defaults such as
 top folder such as `ios/` or `macos/` that no requirement binds, `linter:<language>`,
 `architecture`, `boundaries` for a stale export, `tools` when neither the machine nor CI installs a
 required tool, `ci-pins` and `review-records` for a single `formal/review.json`. `advisory` items do
-not block: `project-rules:<language>` for AST lint rules, `boundaries-export`, `linters-required`,
-`invariants` from inferred properties, `coverage` for unbound files in bound surfaces and `tools`
-that CI already installs. Exit 0 means converged, exit 1 means items remain.
+not block: `project-rules:<language>` until the language has tested AST lint rules,
+`boundaries-export`, `linters-required`, `invariants` from inferred properties, `coverage` for
+unbound files in bound surfaces and `tools` that CI already installs. Exit 0 means converged, exit 1
+means items remain.
 
 ### Ratchet to strict
 

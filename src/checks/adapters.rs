@@ -11,7 +11,65 @@ fn outcome(mut v: Value, status: &str, msg: impl AsRef<str>) -> Value {
     }
     v
 }
-fn capture(mut v: Value, p: &Value, tool: &str) -> Result<Value, Value> {
+/// The tool's own error on one line: from its first error line on, or the end of its output.
+fn detail(root: &Path, p: &Value) -> String {
+    let text = format!("{}\n{}", s(&p["stderr"]), s(&p["stdout"]));
+    let text = re(r"\x1b\[[0-9;]*[A-Za-z]").replace_all(&text, "");
+    let text = text.replace(&format!("{}/", root.display()), "");
+    let marks = re(r"^[\s^~|]*$");
+    let lines: Vec<_> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !marks.is_match(l))
+        .collect();
+    let start = lines
+        .iter()
+        .position(|l| re(r"(?i)\berror\b|\bQNT\d+").is_match(l))
+        .unwrap_or(lines.len().saturating_sub(4));
+    let line = lines[start..]
+        .iter()
+        .take(4)
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if line.chars().count() > 600 {
+        format!("{}…", line.chars().take(600).collect::<String>())
+    } else {
+        line
+    }
+}
+/// `what`, how the tool exited and the tool's own error.
+fn explain(root: &Path, p: &Value, what: &str) -> String {
+    let exit = p["exitCode"]
+        .as_i64()
+        .map_or("stopped by a signal".into(), |n| format!("exit {n}"));
+    let detail = detail(root, p);
+    if detail.is_empty() {
+        format!("{what} ({exit}, no output)")
+    } else {
+        format!("{what} ({exit}): {detail}")
+    }
+}
+/// A message when the tool itself never ran: the shell could not execute it, the system refused to
+/// start it, or Node could not load its files. Says nothing about the checked source.
+fn broken(root: &Path, p: &Value, tool: &str) -> Option<String> {
+    let refused = p["exitCode"].is_null() && p["timedOut"] != true && p["message"].is_string();
+    let reason = if refused {
+        s(&p["message"]).to_owned()
+    } else if matches!(p["exitCode"].as_i64(), Some(126 | 127))
+        || p["exitCode"] != 0 && s(&p["stderr"]).contains("MODULE_NOT_FOUND")
+    {
+        explain(root, p, "the executable failed to start")
+    } else {
+        return None;
+    };
+    Some(format!(
+        "{tool} is broken, so nothing was checked: {reason}. Repair it with `bash {} {}`",
+        crate::common::TOOLS_SCRIPT,
+        tool.to_lowercase()
+    ))
+}
+fn capture(root: &Path, mut v: Value, p: &Value, tool: &str) -> Result<Value, Value> {
     for k in ["stdout", "stderr", "durationMs", "exitCode"] {
         v[k] = p[k].clone()
     }
@@ -35,6 +93,9 @@ fn capture(mut v: Value, p: &Value, tool: &str) -> Result<Value, Value> {
     }
     if p["timedOut"] == true {
         return Err(outcome(v, "timeout", format!("{tool} check timed out")));
+    }
+    if let Some(message) = broken(root, p, tool) {
+        return Err(outcome(v, "error", message));
     }
     Ok(v)
 }
@@ -194,7 +255,7 @@ pub(super) fn quint_with_endpoint(
         args.extend(["--server-endpoint", &endpoint])
     }
     let p = process(root, bin, &args, ms);
-    let mut v = match capture(v, &p, "Quint") {
+    let mut v = match capture(root, v, &p, "Quint") {
         Ok(v) => v,
         Err(v) => return v,
     };
@@ -245,7 +306,11 @@ pub(super) fn quint_with_endpoint(
     outcome(
         v,
         "error",
-        format!("Quint returned an unrecognized result for {prop}"),
+        explain(
+            root,
+            &p,
+            &format!("Quint did not report a result for {prop}"),
+        ),
     )
 }
 pub(super) fn ael(root: &Path, bin: &str, ms: u64) -> Value {
@@ -279,7 +344,7 @@ pub(super) fn ael(root: &Path, bin: &str, ms: u64) -> Value {
         ],
         ms,
     );
-    let v = match capture(v, &p, "AEL") {
+    let v = match capture(root, v, &p, "AEL") {
         Ok(v) => v,
         Err(v) => return v,
     };
