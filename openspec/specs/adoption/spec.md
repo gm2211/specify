@@ -44,12 +44,6 @@ expanded debt, except that under `warn` it SHALL report a changed, already recor
 a warning. Resolved debt SHALL NOT fail the gate: it SHALL warn to retire it with
 `baseline --refresh`. A refresh MUST NOT accept new gaps.
 
-A baseline SHALL key each recorded coverage gap by its requirement, its rule and, for a per-property
-rule, its property, never by message text. It SHALL read a version 1 baseline, which keyed gaps by
-message, as the same gaps with the same hashes. `upgrade`, and so `converge`, SHALL rewrite a
-version 1 baseline in place, and a gate SHALL accept that rewrite against a base that still has
-version 1.
-
 #### Scenario: Regenerating debt
 
 - **WHEN** an agent adds a source and edits the baseline to match
@@ -67,6 +61,20 @@ version 1.
 - **THEN** it reports the gap as a warning
 - **AND** a coverage gap the baseline does not record still fails
 
+- Implementation: src/workflow/debt.rs
+- Test-source: src/workflow/tests.rs
+- Verify: test adoption/Source budget
+- Verify: test resolved_debt_only_warns
+- Verify: test warn_changed_gaps
+
+### Requirement: Stable baseline keys
+
+A baseline SHALL key each recorded coverage gap by its requirement, its rule and, for a per-property
+rule, its property, never by message text. It SHALL read a version 1 baseline, which keyed gaps by
+message, as the same gaps with the same hashes. `upgrade`, and so `converge`, SHALL rewrite a
+version 1 baseline in place, and a gate SHALL accept that rewrite against a base that still has
+version 1.
+
 #### Scenario: Reworded gap message
 
 - **WHEN** a project upgrades with a version 1 baseline whose gap messages a release reworded
@@ -77,10 +85,8 @@ version 1.
 
 - Implementation: src/workflow/debt.rs
 - Implementation: src/actions/install.rs
+- Implementation: src/common.rs
 - Test-source: src/workflow/tests.rs
-- Verify: test adoption/Source budget
-- Verify: test resolved_debt_only_warns
-- Verify: test warn_changed_gaps
 - Verify: test legacy_baseline_keys
 
 ### Requirement: Greenfield

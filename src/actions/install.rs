@@ -606,7 +606,10 @@ fn plan<'a>(root: &'a Path, version: &str, o: &Value, inputs: &Inputs, init: boo
     }
     // A version 1 baseline keys gaps by message text, which releases reword. Rewrite its keys in
     // place: the recorded hashes are kept, so the gate sees the same gaps.
-    if let Some(text) = crate::workflow::migrated_baseline(root) {
+    if let Some(text) = current(root, BASELINE)?
+        .as_deref()
+        .and_then(migrated_baseline)
+    {
         plan.update(BASELINE, &text, false, None)?
     }
     let mut findings = vec![];

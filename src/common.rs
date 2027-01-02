@@ -222,3 +222,66 @@ fn validate_linters(v: &Value) -> Result<(), String> {
     }
     Ok(())
 }
+/// Baseline format. Version 1 keyed recorded gaps by `[requirement, rule, message]`, so rewording
+/// a message looked like a new gap. Version 2 keys them by stable identity.
+pub(crate) const BASELINE_VERSION: u64 = 2;
+/// A recorded gap's stable identity: requirement, rule and, for a per-property rule, the property.
+pub(crate) fn baseline_identity(id: &str, rule: &str, property: Option<&str>) -> String {
+    match property {
+        Some(p) => json!([id, rule, p]),
+        None => json!([id, rule]),
+    }
+    .to_string()
+}
+/// The identity of a version 1 key. A `no-before` message starts with the property name.
+fn legacy_identity(k: &str) -> Option<String> {
+    let parts: Vec<String> = serde_json::from_str(k).ok()?;
+    let [id, rule, message] = parts.as_slice() else {
+        return None;
+    };
+    let property = if rule == "no-before" {
+        Some(message.split_once(" has no expect=fails link")?.0)
+    } else {
+        None
+    };
+    Some(baseline_identity(id, rule, property))
+}
+/// Reads a baseline ledger, translating version 1 keys to stable identities in place. Translation
+/// keeps every hash, so it never adds a gap or changes a recorded one. The flag is true for
+/// version 1. The architecture ledger is optional; the others are required.
+pub(crate) fn read_baseline(text: &str) -> Option<(Value, bool)> {
+    let hex = |x: &Value| {
+        x.as_str().is_some_and(|h| {
+            h.len() == 64 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        })
+    };
+    let mut d: Value = serde_json::from_str(text).ok()?;
+    let legacy = d["version"] == 1;
+    if !(legacy || d["version"] == BASELINE_VERSION)
+        || !["sources", "findings", "architecture"]
+            .into_iter()
+            .filter(|&k| k != "architecture" || d.get(k).is_some())
+            .all(|k| d[k].as_object().is_some_and(|o| o.values().all(hex)))
+    {
+        return None;
+    }
+    if legacy {
+        let mut findings = serde_json::Map::new();
+        for (k, hash) in d["findings"].as_object()? {
+            let id = legacy_identity(k)?;
+            if findings.get(&id).is_some_and(|h| h != hash) {
+                return None;
+            }
+            findings.insert(id, hash.clone());
+        }
+        d["findings"] = Value::Object(findings);
+        d["version"] = json!(BASELINE_VERSION);
+    }
+    Some((d, legacy))
+}
+/// A version 1 baseline rewritten as version 2, for `upgrade` and `converge` to write in place.
+/// The gate accepts the rewrite because identities and hashes are unchanged.
+pub(crate) fn migrated_baseline(text: &str) -> Option<String> {
+    let (d, legacy) = read_baseline(text)?;
+    legacy.then(|| format!("{d:#}\n"))
+}

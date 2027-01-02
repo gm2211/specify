@@ -394,17 +394,32 @@
       "models": []
     },
     "adoption/Source budget": {
-      "intent": "ff8d6292feaaa05b",
+      "intent": "a5fcca98557f41f2",
       "tests": [
         "adoption/Source budget",
-        "legacy_baseline_keys",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap",
         "resolved_debt_only_warns",
         "warn_changed_gaps"
       ],
       "bindings": [
+        "Implementation src/workflow/debt.rs",
+        "Test-source src/workflow/tests.rs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "adoption/Stable baseline keys": {
+      "intent": "59e84807b6fd5bdd",
+      "tests": [
+        "legacy_baseline_keys",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
         "Implementation src/actions/install.rs",
+        "Implementation src/common.rs",
         "Implementation src/workflow/debt.rs",
         "Test-source src/workflow/tests.rs",
         "receipt: reports/receipt.json"

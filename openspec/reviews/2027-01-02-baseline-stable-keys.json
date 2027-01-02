@@ -1,6 +1,6 @@
 {
   "base": "6aec3da05591a89b75651f9389f72d1f3b7565a9",
-  "digest": "26a20eb42a9d45a85b1cdca21bc21fe73302daaf735b8037a098b22896befae9",
+  "digest": "5669c5091f11fb438bda6637cc21c36b6da6dd3b43a888bf5f9a9bb81ae307cc",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -70,17 +70,12 @@
     },
     {
       "path": "src/actions/install.rs",
-      "requirement": "adoption/Source budget",
-      "state": "changed",
+      "requirement": "adoption/Stable baseline keys",
+      "state": "new",
       "deleted": false,
-      "selectors": [
-        "adoption/Source budget",
-        "legacy_baseline_keys",
-        "resolved_debt_only_warns",
-        "warn_changed_gaps"
-      ],
-      "decision": "changed",
-      "reason": "upgrade, and converge through it, now rewrites a version 1 baseline to version 2 in place with the same hashes, so projects on 0.15 or 0.16.0 can upgrade without re-recording debt",
+      "selectors": ["legacy_baseline_keys"],
+      "decision": "new",
+      "reason": "upgrade, and converge through it, rewrites a version 1 baseline to version 2 in place with the same hashes, so projects on 0.15 or 0.16.0 upgrade without re-recording debt",
       "test": "legacy_baseline_keys",
       "staticRule": {
         "rule": "none",
@@ -379,18 +374,143 @@
       "test": "shadow pilot replays frozen observations"
     },
     {
-      "path": "src/workflow/debt.rs",
-      "requirement": "adoption/Source budget",
-      "state": "changed",
+      "path": "src/common.rs",
+      "requirement": "adoption/Policy ratchet",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["converge::tests::converge_ratchets_policy"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, config reading and the policy ratchet helpers are untouched; only baseline format helpers are appended.",
+      "test": "converge::tests::converge_ratchets_policy"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "adoption/Stable baseline keys",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["legacy_baseline_keys"],
+      "decision": "new",
+      "reason": "src/common.rs now holds the version 2 identity and the version 1 translation, shared by the gate and by upgrade; a version 1 key maps to requirement, rule and no-before property with its hash kept",
+      "test": "legacy_baseline_keys",
+      "staticRule": {
+        "rule": "none",
+        "reason": "the behavior depends on baseline file contents, Git history and file digests at run time, which the test drives"
+      }
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "change-review/Account for changed behavior",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, review reconciliation is not touched.",
+      "test": "ci-workflow/Base ref and test reports"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Boundary lint export",
+      "state": "unchanged",
       "deleted": false,
       "selectors": [
-        "adoption/Source budget",
-        "legacy_baseline_keys",
-        "resolved_debt_only_warns",
+        "architecture::lint::tests::boundary_exports_in_gate",
+        "architecture::lint::tests::boundary_lint_export",
+        "architecture::lint::tests::boundary_region_update",
+        "architecture::lint::tests::lint_exports_config_accepted"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, the LINTERS list and lint export helpers are untouched.",
+      "test": "architecture::lint::tests::boundary_exports_in_gate"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "formal-check/Project architecture coverage",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "actions::tests::architecture_migration",
+        "architecture::contract_batches_bound_argv_not_file_count",
+        "architecture::contract_coverage",
+        "checks::tests::architecture_control_must_fail_at_injected_import",
+        "checks::tests::architecture_without_links",
+        "workflow::tests::architecture_debt"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, architecture config defaults are untouched; the new helpers depend on nothing outside common, keeping setup independent of verification.",
+      "test": "actions::tests::architecture_migration"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Gate run records",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "gate_recording_never_fails_the_gate",
+        "gate_records_opt_out",
+        "gate_run_records_are_written"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, no helper used for gate run records changes.",
+      "test": "gate_recording_never_fails_the_gate"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Policy strictness",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "Policy strictness puts invalid Verify links",
+        "strict gate: closes on policy findings",
         "warn_changed_gaps"
       ],
-      "decision": "changed",
-      "reason": "Recorded gaps are keyed by requirement, rule and no-before property instead of message text; version 1 baselines read as the same gaps, so the reworded 0.16.0 unlinked message no longer turns every recorded gap into a new one",
+      "decision": "unaffected",
+      "reason": "In src/common.rs, policy configuration is read as before.",
+      "test": "Policy strictness puts invalid Verify links"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Required linters",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["checks::tests::linters_required_in_gate"],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, linter configuration helpers are untouched.",
+      "test": "checks::tests::linters_required_in_gate"
+    },
+    {
+      "path": "src/common.rs",
+      "requirement": "gate/Waivers need approval",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": [
+        "waiver_approval_by_listed_reviewer",
+        "waiver_approval_target_branch",
+        "waiver_approvers_come_from_the_target",
+        "waiver_list_for_the_pull_request",
+        "waivers_replay"
+      ],
+      "decision": "unaffected",
+      "reason": "In src/common.rs, waiver approver configuration is read as before.",
+      "test": "waiver_approval_by_listed_reviewer"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "adoption/Source budget",
+      "state": "unchanged",
+      "deleted": false,
+      "selectors": ["adoption/Source budget", "resolved_debt_only_warns", "warn_changed_gaps"],
+      "decision": "fix",
+      "reason": "In src/workflow/debt.rs, a reworded finding message no longer reads as expanded debt, restoring the rule that only new or changed gaps fail; growth, refresh and warn handling are otherwise unchanged",
+      "test": "resolved_debt_only_warns"
+    },
+    {
+      "path": "src/workflow/debt.rs",
+      "requirement": "adoption/Stable baseline keys",
+      "state": "new",
+      "deleted": false,
+      "selectors": ["legacy_baseline_keys"],
+      "decision": "new",
+      "reason": "Recorded gaps are keyed by requirement, rule and no-before property instead of message text, and version 1 baselines read as the same gaps, so the reworded 0.16.0 unlinked message no longer turns every recorded gap into a new one",
       "test": "legacy_baseline_keys",
       "staticRule": {
         "rule": "none",
