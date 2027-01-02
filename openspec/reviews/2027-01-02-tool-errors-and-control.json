@@ -7,10 +7,7 @@
       "requirement": "change-review/Account for changed behavior",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "ci-workflow/Base ref and test reports",
-        "review::tests::reconcile_changes"
-      ],
+      "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
       "reason": "In .github/workflows/formal.yml: Only the release pin and usage comment move to v0.16.2; review reconciliation is not touched.",
       "test": "ci-workflow/Base ref and test reports"
@@ -33,9 +30,7 @@
       "requirement": "ci-workflow/Release tarballs",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "ci-workflow/Release tarballs"
-      ],
+      "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
       "reason": "In Cargo.toml: Only the package version moves to 0.16.2.",
       "test": "ci-workflow/Release tarballs"
@@ -94,9 +89,7 @@
       "requirement": "adoption/Policy ratchet",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "converge::tests::converge_ratchets_policy"
-      ],
+      "selectors": ["converge::tests::converge_ratchets_policy"],
       "decision": "unaffected",
       "reason": "In src/actions/converge.rs: The policy ratchet code is not touched.",
       "test": "converge::tests::converge_ratchets_policy"
@@ -140,9 +133,7 @@
       "requirement": "adoption/Proactive assessment",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "workflow::tests::proactive_assessment"
-      ],
+      "selectors": ["workflow::tests::proactive_assessment"],
       "decision": "unaffected",
       "reason": "In src/actions/install.rs: The assess next step is not touched; only on_path, which fills the toolchain report, changes.",
       "test": "workflow::tests::proactive_assessment"
@@ -152,11 +143,7 @@
       "requirement": "adoption/Setup maintenance",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "init/Installation drift",
-        "init/Release integrity",
-        "init/Upgrade safety"
-      ],
+      "selectors": ["init/Installation drift", "init/Release integrity", "init/Upgrade safety"],
       "decision": "unaffected",
       "reason": "In src/actions/install.rs: Managed file refresh, drift detection and release integrity are not touched; doctor only stops counting a wrapper without a program as an installed tool.",
       "test": "init/Installation drift"
@@ -166,9 +153,7 @@
       "requirement": "adoption/Stable baseline keys",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "legacy_baseline_keys"
-      ],
+      "selectors": ["legacy_baseline_keys"],
       "decision": "unaffected",
       "reason": "In src/actions/install.rs: The baseline migration edit in the upgrade plan is not touched.",
       "test": "legacy_baseline_keys"
@@ -200,9 +185,7 @@
       "requirement": "init/Managed agent instructions",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "init/Managed agent instructions"
-      ],
+      "selectors": ["init/Managed agent instructions"],
       "decision": "unaffected",
       "reason": "In src/actions/install.rs: The managed instructions region and skills are generated as before.",
       "test": "init/Managed agent instructions"
@@ -212,9 +195,7 @@
       "requirement": "init/Pre-push hook",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "init/Portable bootstrap"
-      ],
+      "selectors": ["init/Portable bootstrap"],
       "decision": "unaffected",
       "reason": "In src/actions/install.rs: The pre-push hook script and its installation are not touched.",
       "test": "init/Portable bootstrap"
@@ -242,9 +223,7 @@
       "requirement": "formal-check/Architecture checks",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "formal-check/Architecture checks"
-      ],
+      "selectors": ["formal-check/Architecture checks"],
       "decision": "unaffected",
       "reason": "In src/checks/adapters.rs: AEL reports are judged as before; an executable that cannot start was already an error and now says so.",
       "test": "formal-check/Architecture checks"
@@ -280,9 +259,7 @@
       "requirement": "formal-check/Tool errors are explained",
       "state": "new",
       "deleted": false,
-      "selectors": [
-        "checks::tests::tool_errors_are_shown"
-      ],
+      "selectors": ["checks::tests::tool_errors_are_shown"],
       "decision": "new",
       "reason": "explain quotes the first error lines of a run without a result, and broken recognizes exit 126 or 127, a refused start and a missing Node module; the status stays error",
       "test": "checks::tests::tool_errors_are_shown",
@@ -309,9 +286,7 @@
       "requirement": "formal-check/Tool errors are explained",
       "state": "new",
       "deleted": false,
-      "selectors": [
-        "checks::tests::tool_errors_are_shown"
-      ],
+      "selectors": ["checks::tests::tool_errors_are_shown"],
       "decision": "new",
       "reason": "LemmaScript info and check failures now carry its error, and Lean reports an executable that cannot start as broken instead of a failed theorem",
       "test": "checks::tests::tool_errors_are_shown",
@@ -391,9 +366,7 @@
       "requirement": "adoption/Project rules per language",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "workflow::tests::project_rules_per_language"
-      ],
+      "selectors": ["workflow::tests::project_rules_per_language"],
       "decision": "unaffected",
       "reason": "In src/workflow/linters.rs: The mechanism named for each language and the Project rules line are the same; Specify still runs no rules and reads no lint results.",
       "test": "workflow::tests::project_rules_per_language"
@@ -403,9 +376,7 @@
       "requirement": "gate/Required linters",
       "state": "unchanged",
       "deleted": false,
-      "selectors": [
-        "checks::tests::linters_required_in_gate"
-      ],
+      "selectors": ["checks::tests::linters_required_in_gate"],
       "decision": "unaffected",
       "reason": "In src/workflow/linters.rs: The gate reads only the linter status of each row, which is computed as before.",
       "test": "checks::tests::linters_required_in_gate"
