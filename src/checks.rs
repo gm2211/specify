@@ -409,6 +409,7 @@ fn verify_code(status: &str) -> &'static str {
         "missing" => "verify:missing",
         "failed" => "verify:failed",
         "skipped" => "verify:skipped",
+        "inexact" => "verify:inexact",
         "no-report" => "verify:no-report",
         "incomplete-report" => "verify:incomplete-report",
         _ => "verify:invalid",
@@ -528,7 +529,7 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         .as_str()
         .map(|t| json!(t.split(',').filter(|x| !x.is_empty()).collect::<Vec<_>>()))
         .unwrap_or_else(|| cfg["testReports"].clone());
-    let verify = verify(root, &links, arr(&reports));
+    let mut verify = verify(root, &links, arr(&reports));
     let current = build_lock(root, scan)?;
     let path = root.join(LOCK);
     let mut status = if !path.exists() {
@@ -562,6 +563,29 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
                 base_lock = v;
             }
             _ => status = "invalid",
+        }
+    }
+    // A substring selector is tolerated only while the base lock already holds it. A new or
+    // retargeted selector must name one test exactly, so it cannot borrow an unrelated result.
+    for v in verify
+        .iter_mut()
+        .filter(|v| v["match"] == "legacy-substring")
+    {
+        let held = arr(&base_lock["review"][s(&v["requirementId"])]["tests"])
+            .iter()
+            .any(|t| t == &v["test"]);
+        let test = s(&v["test"]).to_owned();
+        if base_lock["version"] == 2 && !held {
+            v["status"] = json!("inexact");
+            v["ok"] = json!(false);
+            v["message"] = json!(format!(
+                "test \"{test}\" only matches part of a result name; a new or changed Verify selector must be the full test name"
+            ));
+        } else {
+            v["message"] = json!(format!(
+                "test \"{test}\" is a substring selector; replace it with the full test name"
+            ));
+            v["legacy"] = json!(true);
         }
     }
     let extra = sections
@@ -794,6 +818,9 @@ fn gate(root: &Path, opts: &Value, scan: &Value, ms: u64, jobs: usize) -> Result
         ))
     }
     for v in &verify {
+        if v["legacy"] == true {
+            warnings.push(format!("{}: {}", s(&v["requirementId"]), s(&v["message"])));
+        }
         if v["ok"] == true {
             continue;
         }

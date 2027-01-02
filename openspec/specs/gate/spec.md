@@ -124,8 +124,11 @@ fail under every policy.
 ### Requirement: Verify links read test reports
 
 A `Verify: test <name>` line SHALL pass only when the project's test reports (JUnit XML or TAP, from
-`testReports` or `--test-report`) hold a test case whose name contains `<name>`, with at least one
-match passed and none failed. Every requirement with a formal link SHALL have a `Verify:` line.
+`testReports` or `--test-report`) hold a test case named exactly `<name>` (the full result name, or the bare JUnit test name), with
+at least one match passed and none failed. A selector that only matches part of a result name is a
+legacy substring selector: it still passes while the base lock already holds it and the gate warns,
+but a new or retargeted one fails as `inexact`. Removing or retargeting a selector is a lock
+weakening that needs an OpenSpec change, including for waived requirements. Every requirement with a formal link SHALL have a `Verify:` line.
 Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of the verdict.
 
 - Verify: test report_failure_beats_pass_and_skips
@@ -139,6 +142,12 @@ Specify MUST NOT run tests itself; `--skip-verify` leaves test results out of th
 
 - **WHEN** no configured report file exists
 - **THEN** every `Verify:` link is reported as `no-report`
+
+#### Scenario: Selector replaced by a substring of an unrelated test
+
+- **WHEN** a `Verify:` selector is changed to a name that only appears inside another result's name
+- **THEN** the gate reports the selector as `inexact` and reports the lock weakening until an
+  OpenSpec change covers the requirement
 
 - Implementation: src/checks/evidence.rs
 

@@ -117,7 +117,8 @@ pub fn check_receipt(root: &Path, reports: &[Value]) -> Option<String> {
     }
     validate(root, reports).unwrap_or_else(|e| Some(format!("Cannot verify evidence receipt: {e}")))
 }
-type Case = (String, &'static str);
+/// Full name (with the JUnit class prefix), status and the bare test name.
+type Case = (String, &'static str, String);
 
 /// Reads one JUnit XML or TAP report. An error means the run that wrote it did not finish.
 fn cases(text: &str) -> Result<Vec<Case>, String> {
@@ -165,6 +166,7 @@ fn junit(text: &str) -> Result<Vec<Case>, String> {
         let Some(mut name) = value("name") else {
             continue;
         };
+        let bare = name.clone();
         if let Some(class) = value("classname").filter(|c| !c.is_empty()) {
             name = format!("{class} {name}")
         }
@@ -175,7 +177,7 @@ fn junit(text: &str) -> Result<Vec<Case>, String> {
         } else {
             "passed"
         };
-        out.push((name, status))
+        out.push((name, status, bare))
     }
     let end = text.trim_end();
     if closed != testcase.find_iter(&text).count()
@@ -270,7 +272,7 @@ fn tap(text: &str) -> Result<Vec<Case>, String> {
             } else {
                 "passed"
             };
-            out.push((m[2].trim().into(), status))
+            out.push((m[2].trim().into(), status, m[2].trim().into()))
         }
     }
     if yaml.is_some() {
@@ -299,9 +301,14 @@ pub fn verify(root: &Path, links: &[Value], reports: &[Value]) -> Vec<Value> {
     }
     links.iter().map(|l|{
 let mut v=subset(l,&["requirementId","source","test"]);let test=s(&l["test"]);
-let matched:Vec<_>=all.iter().filter(|(name,_)|!test.is_empty()&&name.contains(test)).map(|(_,status)|*status).collect();
+// A selector names one test exactly: the full result name or, for JUnit, the bare test name.
+// Without an exact match a substring still counts so existing selectors keep working, but the
+// gate reports it (and refuses it for a selector the base lock does not already hold).
+let pick=|f:&dyn Fn(&(String,&'static str,String))->bool|all.iter().filter(|c|!test.is_empty()&&f(c)).map(|c|c.1).collect::<Vec<_>>();
+let mut matched=pick(&|c|c.0==test||c.2==test);let mut how="exact";
+if matched.is_empty(){matched=pick(&|c|c.0.contains(test));how="legacy"}
 let status=if test.is_empty(){"invalid"}else if !incomplete.is_empty(){"incomplete-report"}else if !found{"no-report"}else if matched.is_empty(){"missing"}else if matched.contains(&"failed"){"failed"}else if !matched.contains(&"passed"){"skipped"}else{"passed"};
-v["status"]=json!(status);v["matched"]=json!(matched.len());v["ok"]=json!(status=="passed");
+v["status"]=json!(status);v["matched"]=json!(matched.len());if how=="legacy"&&!matched.is_empty(){v["match"]=json!("legacy-substring")}v["ok"]=json!(status=="passed");
 if status!="passed"{v["message"]=match status{"invalid"=>l["error"].clone(),"incomplete-report"=>json!(incomplete.join("; ")),"no-report"=>json!("no test report found; set testReports in formal/specify.json or pass --test-report"),_=>json!(format!("test \"{test}\" is {status}"))}}v
 }).collect()
 }

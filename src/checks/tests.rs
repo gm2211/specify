@@ -268,10 +268,17 @@ fn report_failure_beats_pass_and_skips() {
         "missing"
     );
     fs::write(root.join("report.tap"), "ok 1 - a longer name\n").unwrap();
-    assert_eq!(
-        verify(root, &links, &[json!("report.tap")])[0]["status"],
-        "passed"
-    );
+    let legacy = verify(root, &links, &[json!("report.tap")]);
+    assert_eq!(legacy[0]["status"], "passed");
+    assert_eq!(legacy[0]["match"], "legacy-substring");
+    fs::write(
+        root.join("report.tap"),
+        "ok 1 - name\nok 2 - a longer name\n",
+    )
+    .unwrap();
+    let exact = verify(root, &links, &[json!("report.tap")]);
+    assert_eq!(exact[0]["matched"], 1);
+    assert!(exact[0].get("match").is_none());
 }
 #[test]
 fn report_completeness_and_token_boundaries() {
@@ -883,7 +890,7 @@ fn gate_requires_delta_for_retargeted_test_selector() {
     fs::write(root.join("openspec/specs/sample/spec.md"), spec("worker")).unwrap();
     run("lock", root, &json!({})).unwrap();
     let (v, code) = gate();
-    assert_eq!((code, s(&v["verify"][0]["status"])), (1, "passed"), "{v}");
+    assert_eq!((code, s(&v["verify"][0]["status"])), (1, "inexact"), "{v}");
     assert!(
         arr(&v["lock"]["weakenings"])
             .iter()
@@ -894,9 +901,16 @@ fn gate_requires_delta_for_retargeted_test_selector() {
     fs::create_dir_all(&delta).unwrap();
     fs::write(
         delta.join("spec.md"),
-        format!("## MODIFIED Requirements\n\n{}", spec("worker")),
+        format!("## MODIFIED Requirements\n\n{}", spec("worker/Other")),
     )
     .unwrap();
+    // A reviewed replacement names the exact test and proceeds.
+    fs::write(
+        root.join("openspec/specs/sample/spec.md"),
+        spec("worker/Other"),
+    )
+    .unwrap();
+    run("lock", root, &json!({})).unwrap();
     let (v, code) = gate();
     assert_eq!(code, 0, "{v}");
 }
