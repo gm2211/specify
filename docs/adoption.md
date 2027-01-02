@@ -253,6 +253,13 @@ explicitly even if discovery missed them. Run CI with `--base origin/main` or th
 reviewed ref to detect rewritten baselines, retired evidence and removed requirements. Local HEAD
 alone cannot detect a change already committed.
 
+Each recorded gap is keyed by its requirement, rule and, for `no-before`, property. Message text is
+not part of the key, so a release that rewords a message keeps recorded gaps. Baselines written
+before 0.16.1 (version 1) keyed gaps by message. Specify still reads them as the same gaps, and
+`upgrade` or `converge` rewrites them to version 2 in place with the same hashes. Commit that
+rewrite: the gate accepts it against a base that still has version 1. Do not edit baseline messages
+by hand.
+
 ## Follow one change
 
 1. Run `impact --file src/queue.py` or `impact --base origin/main`. Review inferred imports and

@@ -89,8 +89,14 @@ pub use crate::common::config;
 pub fn policy(scan: &Value) -> Vec<Value> {
     let mut out = vec![];
     for id in arr(&scan["requirementIds"]) {
-        let mut add = |rule: &str, message: &str| {
-            out.push(json!({"rule":rule,"requirementId":id,"message":message}))
+        // A per-property rule records its property: with the rule and requirement it is the gap's
+        // baseline identity. The message is display text only.
+        let mut add = |rule: &str, message: &str, property: Option<&str>| {
+            let mut f = json!({"rule":rule,"requirementId":id,"message":message});
+            if let Some(p) = property {
+                f["property"] = json!(p)
+            }
+            out.push(f)
         };
         let mut refs = own(&scan["references"], id).peekable();
         let waived = own(&scan["waivers"], id).next().is_some();
@@ -100,6 +106,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
             add(
                 "invalid-exemption",
                 "Verify: none requires one modeling waiver and no test or formal links",
+                None,
             );
         }
         if refs.peek().is_none() {
@@ -107,6 +114,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                 add(
                     "no-verify",
                     "Formal: none waives modeling only. Add Verify: test <test name>",
+                    None,
                 );
             }
             let invariant = is_invariant(scan, id);
@@ -118,6 +126,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                     } else {
                         "no Verify test, no Formal link and no waiver; add \"Verify: test <test name>\" or a Formal link"
                     },
+                    None,
                 )
             }
             continue;
@@ -126,6 +135,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
             add(
                 "waived-with-links",
                 "has both a waiver and Formal links; remove one",
+                None,
             )
         }
         let checks: Vec<_> = refs.filter_map(|r| r.get("check")).collect();
@@ -144,6 +154,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
                     &format!(
                         "{p} has no expect=fails link, so nothing shows it can fail; link a before model or mutation"
                     ),
+                    Some(p),
                 )
             }
         }
@@ -151,6 +162,7 @@ pub fn policy(scan: &Value) -> Vec<Value> {
             add(
                 "no-verify",
                 "no Verify line ties its checks to a test; add \"Verify: test <test name>\"",
+                None,
             )
         }
     }

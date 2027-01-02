@@ -623,3 +623,117 @@ fn warn_changed_gaps() {
         "{report}"
     );
 }
+#[test]
+fn legacy_baseline_keys() {
+    // 0.15 keyed gaps by message text; a later release reworded the message.
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let covered = "\n### Requirement: Order\n\nThe queue SHALL keep order.\n- Verify: test order\n";
+    put(
+        root,
+        RULE,
+        &format!("{LEGACY}- Implementation: src/q.ts\n{covered}"),
+    );
+    put(root, "src/q.ts", "export default 1");
+    init(root);
+    let current: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(BASELINE)).unwrap()).unwrap();
+    assert_eq!(current["version"], 2);
+    let hash = current["findings"][r#"["queue/Retry","unlinked"]"#].clone();
+    assert!(hash.is_string(), "{current}");
+    let old = r#"["queue/Retry","unlinked","no Formal link and no waiver; add a link or \"Formal: none (reason)\""]"#;
+    let mut legacy = current.clone();
+    legacy["version"] = json!(1);
+    legacy["findings"] = json!({ old: hash });
+    let legacy_text = format!("{legacy:#}\n");
+    put(root, BASELINE, &legacy_text);
+    save(root);
+    let gate = |policy: &str| {
+        let opts = json!({"policy":policy,"skip-verify":true,"base":"HEAD"});
+        crate::checks::run("gate", root, &opts).unwrap()
+    };
+    let ledger = || {
+        let scan = spec::parse(root).unwrap();
+        assess_baseline(root, &scan, "HEAD", true, false, &[], &Value::Null)
+    };
+    // The unchanged 0.15 gap stays recorded: warn passes and the baseline raises no error.
+    let (report, exit) = gate("warn");
+    assert_eq!(exit, 0, "{report}");
+    assert!(!report.to_string().contains("coverage gap"), "{report}");
+    assert!(
+        report["warnings"]
+            .to_string()
+            .contains("uses the version 1 format"),
+        "{report}"
+    );
+    let (report, _) = gate("incremental");
+    assert!(!report.to_string().contains("coverage gap"), "{report}");
+    assert_eq!(ledger()["errors"], json!([]));
+    assert_eq!(ledger()["grandfathered"], json!(["queue/Retry"]));
+    // Upgrade rewrites the keys in place and keeps the hash.
+    let (report, code) = crate::install::run(
+        "upgrade",
+        root,
+        &json!({}),
+        crate::setup_inputs(root).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(code, 0, "{report}");
+    assert!(
+        arr(&report["changes"]).contains(&json!(BASELINE)),
+        "{report}"
+    );
+    let migrated: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(BASELINE)).unwrap()).unwrap();
+    assert_eq!(migrated["version"], 2);
+    assert_eq!(
+        migrated["findings"],
+        json!({r#"["queue/Retry","unlinked"]"#: hash})
+    );
+    assert_eq!(migrated["sources"], legacy["sources"]);
+    // Against the 0.15 baseline on the base branch, the migration is neither growth nor a rewrite.
+    let (report, exit) = gate("warn");
+    assert_eq!(exit, 0, "{report}");
+    assert!(!report.to_string().contains("coverage gap"), "{report}");
+    assert!(!report.to_string().contains("version 1 format"), "{report}");
+    assert_eq!(ledger()["errors"], json!([]));
+    assert_eq!(ledger()["grandfathered"], json!(["queue/Retry"]));
+    assert!(baseline(root, true).is_ok());
+    // Real growth still fails, and the failure shows the current message.
+    put(root, "src/q.ts", "export default 2");
+    let (report, exit) = gate("incremental");
+    assert_eq!(exit, 1, "{report}");
+    assert!(!arr(&ledger()["errors"]).is_empty());
+    assert!(
+        report["failures"]
+            .to_string()
+            .contains("New or changed coverage gap: queue/Retry (unlinked): no Verify test"),
+        "{report}"
+    );
+    assert!(baseline(root, true).is_err());
+    // baseline --refresh also accepts a version 1 file and writes version 2.
+    put(root, "src/q.ts", "export default 1");
+    put(root, BASELINE, &legacy_text);
+    assert_eq!(
+        baseline(root, true).unwrap()["findings"],
+        json!({r#"["queue/Retry","unlinked"]"#: hash})
+    );
+    // A version 1 entry that was hand-edited to the reworded message reads the same way, and a
+    // per-property gap keeps its property.
+    let h = "0".repeat(64);
+    let edited = json!({"version":1,"sources":{},"findings":{
+        r#"["a/B","unlinked","no Verify test, no Formal link and no waiver; add \"Verify: test <test name>\" or a Formal link"]"#: h,
+        r#"["a/B","no-before","Safe has no expect=fails link, so nothing shows it can fail; link a before model or mutation"]"#: h,
+    }});
+    let (d, legacy) = read_baseline(&edited.to_string()).unwrap();
+    assert!(legacy);
+    assert_eq!(
+        d["findings"],
+        json!({r#"["a/B","no-before","Safe"]"#: h, r#"["a/B","unlinked"]"#: h})
+    );
+    // Entries that do not have the version 1 shape are rejected, not silently dropped.
+    let bad = json!({"version":1,"sources":{},"findings":{r#"["a/B","unlinked"]"#: h}});
+    assert!(read_baseline(&bad.to_string()).is_err());
+    let bad = json!({"version":1,"sources":{},"findings":{r#"["a/B","no-before","reworded"]"#: h}});
+    assert!(read_baseline(&bad.to_string()).is_err());
+}

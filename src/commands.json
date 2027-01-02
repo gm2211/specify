@@ -1141,7 +1141,7 @@
       "when": "The installed CLI has changed or managed instructions are stale.",
       "prerequisites": "An initialized project. Review local edits and any breaking changes first.",
       "examples": ["specify upgrade --dry-run"],
-      "evidence": "A preview or result of updating managed files.",
+      "evidence": "A preview or result of updating managed files. A version 1 formal/specify.baseline.json is rewritten to version 2 with the same gaps and hashes.",
       "limits": "Downgrades and unknown schemas are refused. Check custom instructions, hooks and CI separately.",
       "failure": "Resolve customization conflicts and review the migration before allowing a breaking update.",
       "parameters": [
@@ -1177,8 +1177,8 @@
       "when": "Adopting Specify in a repository with known historical coverage gaps.",
       "prerequisites": "Review current gaps and decide which can be tracked temporarily.",
       "examples": ["specify baseline"],
-      "evidence": "A snapshot of existing debt in formal/specify.baseline.json for future comparisons.",
-      "limits": "Recorded gaps remain unverified. Refresh only removes resolved debt and rejects growth.",
+      "evidence": "A snapshot of existing debt in formal/specify.baseline.json for future comparisons. Each coverage gap is keyed by requirement, rule and property, not by its message, so reworded messages keep recorded gaps.",
+      "limits": "Recorded gaps remain unverified. Refresh only removes resolved debt and rejects growth. It reads a version 1 baseline (keyed by message, before 0.16.1) as the same gaps and writes version 2.",
       "failure": "Inspect the diff and resolve new gaps before explicitly refreshing reviewed debt.",
       "parameters": [
         {
