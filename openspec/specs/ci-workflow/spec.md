@@ -163,11 +163,9 @@ for any other reason SHALL NOT be retried.
 
 Specify SHALL share core checks with CI, including README lint and both demos. Local gates SHALL
 match hosted targets, use fresh reports, save tables and propagate failures without Actions.
-Maintainers SHALL be able to pack and smoke-test a host release with a checksum locally. One script,
-`scripts/check.sh`, SHALL install the pinned tools and run the whole check on an unprepared machine.
+Maintainers SHALL be able to pack and smoke-test a host release with a checksum locally.
 
 - Verify: test ci-workflow/Local and CI checks agree
-- Verify: test ci-workflow/One script prepares a machine and runs the whole check
 
 #### Scenario: Cloud minutes exhausted
 
@@ -182,8 +180,6 @@ Maintainers SHALL be able to pack and smoke-test a host release with a checksum 
   stay in sync)"
 
 - Implementation: scripts/bump-version.sh
-- Implementation: scripts/check.sh
-- Implementation: scripts/install-shellcheck.sh
 - Implementation: scripts/check-core.sh
 - Implementation: scripts/check-gates.mjs
 - Implementation: scripts/pack-local.sh
@@ -195,6 +191,20 @@ Maintainers SHALL be able to pack and smoke-test a host release with a checksum 
 - Implementation: eslint.config.mjs
 - Test-source: scripts/rust.test.mjs
 - Dependency: scripts/rust-tests.json
+
+### Requirement: One script runs the whole check
+
+`scripts/check.sh` SHALL install the pinned tools and run the whole check on an unprepared machine.
+
+- Verify: test ci-workflow/One script prepares a machine and runs the whole check
+
+#### Scenario: Argos checks a pull request on its own Mac
+
+- **WHEN** Argos runs `scripts/check.sh` in a fresh checkout
+- **THEN** the pinned tools are installed, every check runs and any failure fails the script
+
+- Implementation: scripts/check.sh
+- Implementation: scripts/install-shellcheck.sh
 - Test-source: scripts/merge.test.mjs
 
 ### Requirement: Agents leave merging to Argos

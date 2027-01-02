@@ -693,10 +693,9 @@
       "models": []
     },
     "ci-workflow/Local and CI checks agree": {
-      "intent": "7fad697b29fc3ee7",
+      "intent": "31444ba9d7ef31c0",
       "tests": [
         "ci-workflow/Local and CI checks agree",
-        "ci-workflow/One script prepares a machine and runs the whole check",
         "report: reports/junit.xml",
         "report: reports/quint-connect.tap"
       ],
@@ -709,12 +708,25 @@
         "Implementation scripts/check-core.sh",
         "Implementation scripts/check-demo.mjs",
         "Implementation scripts/check-gates.mjs",
-        "Implementation scripts/check.sh",
-        "Implementation scripts/install-shellcheck.sh",
         "Implementation scripts/lint-all.sh",
         "Implementation scripts/pack-local.sh",
-        "Test-source scripts/merge.test.mjs",
         "Test-source scripts/rust.test.mjs",
+        "receipt: reports/receipt.json"
+      ],
+      "bounds": [],
+      "models": []
+    },
+    "ci-workflow/One script runs the whole check": {
+      "intent": "17a28158431b0720",
+      "tests": [
+        "ci-workflow/One script prepares a machine and runs the whole check",
+        "report: reports/junit.xml",
+        "report: reports/quint-connect.tap"
+      ],
+      "bindings": [
+        "Implementation scripts/check.sh",
+        "Implementation scripts/install-shellcheck.sh",
+        "Test-source scripts/merge.test.mjs",
         "receipt: reports/receipt.json"
       ],
       "bounds": [],
@@ -2054,7 +2066,7 @@
         "report: reports/quint-connect.tap"
       ],
       "bindings": [
-        "Dependency Cargo.lock de2467040bd6d0eaf7362a9ee1bef2f024090b651ec55f5727a94ad2379ec945",
+        "Dependency Cargo.lock 7d56395966bd9573cb915f7ab24747358bc27f6358efe6f31067d8668940be53",
         "Implementation src/actions.rs",
         "Implementation src/main.rs",
         "Implementation src/workflow.rs",
