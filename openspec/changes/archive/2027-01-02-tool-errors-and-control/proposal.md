@@ -14,4 +14,4 @@ Three problems found while adopting 0.16.1.
   Python imports and accepted the forbidden one. The copy now keeps it, and `pnpm-workspace.yaml`
   and `.ignore`, which AEL also reads.
 
-The Cargo.lock dependency binding changes with the version bump to 0.16.2.
+The Cargo.lock dependency binding changes with the version bump to 0.16.3.

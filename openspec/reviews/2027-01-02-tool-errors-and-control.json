@@ -1,6 +1,6 @@
 {
   "base": "983730103b285fa0c0bb11394d36a410b3d426cc",
-  "digest": "0943355a8c46df94bd1152d339eb13d704956e23d4f77a87d312fba8da00e906",
+  "digest": "d76c62d62aaed596fb9ac917070f1f736003cab27bd819c3055aa836652a7a0e",
   "rows": [
     {
       "path": ".github/workflows/formal.yml",
@@ -9,7 +9,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Base ref and test reports", "review::tests::reconcile_changes"],
       "decision": "unaffected",
-      "reason": "In .github/workflows/formal.yml: Only the release pin and usage comment move to v0.16.2; review reconciliation is not touched.",
+      "reason": "In .github/workflows/formal.yml: Only the release pin and usage comment move to v0.16.3; review reconciliation is not touched.",
       "test": "ci-workflow/Base ref and test reports"
     },
     {
@@ -22,7 +22,7 @@
         "ci-workflow/Pull request spec preview"
       ],
       "decision": "unaffected",
-      "reason": "In .github/workflows/formal.yml: Only the release pin moves to v0.16.2; the spec preview step is the same.",
+      "reason": "In .github/workflows/formal.yml: Only the release pin moves to v0.16.3; the spec preview step is the same.",
       "test": "ci-workflow/Local pull request description"
     },
     {
@@ -32,7 +32,7 @@
       "deleted": false,
       "selectors": ["ci-workflow/Release tarballs"],
       "decision": "unaffected",
-      "reason": "In Cargo.toml: Only the package version moves to 0.16.2.",
+      "reason": "In Cargo.toml: Only the package version moves to 0.16.3.",
       "test": "ci-workflow/Release tarballs"
     },
     {
